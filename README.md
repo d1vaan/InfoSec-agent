@@ -40,7 +40,7 @@ make demo               # сквозной прогон S2 + UI
 | [`docs/07-plan.md`](docs/07-plan.md) | все | 14-дневный план и чекпоинты |
 | [`docs/08-tasks.md`](docs/08-tasks.md) | все | доска задач T-01…T-24 |
 | [`docs/09-open-questions.md`](docs/09-open-questions.md) | лид | что уточнить у заказчика |
-| [`docs/prompts/plan-builder.md`](docs/prompts/plan-builder.md) | все | промт для построения подробного плана на день |
+| [`docs/prompts/impl-plan.md`](docs/prompts/impl-plan.md) | агенты-разработчики | промт для технического плана сборки (юниты, контракты, срезы) |
 | [`docs/adr/`](docs/adr/) | все | принятые решения и их причины |
 
 ## Машиночитаемые артефакты
