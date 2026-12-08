@@ -41,6 +41,8 @@ make demo               # сквозной прогон S2 + UI
 | [`docs/08-tasks.md`](docs/08-tasks.md) | все | доска задач T-01…T-24 |
 | [`docs/09-open-questions.md`](docs/09-open-questions.md) | лид | что уточнить у заказчика |
 | [`docs/10-stack.md`](docs/10-stack.md) | все | стек: выбор, версии, причины, что не берём |
+| [`docs/11-requirements.md`](docs/11-requirements.md) | все | требования FR/NFR, приёмка, состав поставки, трассировка |
+| [`docs/12-protocol.md`](docs/12-protocol.md) | Р3, лид | гипотезы, пороги и правила анализа эксперимента |
 | [`docs/prompts/impl-plan.md`](docs/prompts/impl-plan.md) | агенты-разработчики | промт для технического плана сборки (юниты, контракты, срезы) |
 | [`docs/adr/`](docs/adr/) | все | принятые решения и их причины |
 
