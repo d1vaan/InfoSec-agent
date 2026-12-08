@@ -1,0 +1,250 @@
+version: 1
+# Каталог правил v0. Коды мер сверить с действующей редакцией Приказа ФСТЭК №17
+# (см. docs/09-open-questions.md, Т1). Версия правил фиксируется в прогоне.
+
+rules:
+  - id: FSTEC17-IAF.1
+    kind: control
+    ref: "Приказ ФСТЭК России №17, меры ИАФ.1"
+    description: "MFA для удалённого и привилегированного доступа к активам с ПДн"
+    scope:
+      asset_types: [Host, Service, Application, Database]
+    when:
+      all:
+        - asset.inZone: [zone:internet-facing, zone:dmz]
+        - asset.processes: [cat:PDn]
+    require:
+      control: ctl:MFA
+      status: [implemented]
+      evidence: required
+    on_fail:
+      severity: high
+      type: missing_control
+    on_partial:
+      severity: medium
+      type: unconfirmed_control
+    rationale: >
+      Удалённый доступ к активам с ПДн без второго фактора позволяет
+      скомпрометировать учётную запись одним паролем.
+
+  - id: FSTEC17-IAF.2
+    kind: control
+    ref: "Приказ ФСТЭК России №17, меры ИАФ.2"
+    description: "Запрет общих учётных записей для административного доступа"
+    scope:
+      asset_types: [Host, Account]
+    when:
+      all:
+        - asset.hasPrivilege: [admin]
+    require:
+      control: ctl:UniqueAccounts
+      status: [implemented]
+      evidence: optional
+    on_fail:
+      severity: medium
+      type: missing_control
+    rationale: >
+      Общая административная учётная запись делает невозможным
+      атрибуцию действий и нарушает принцип персональной ответственности.
+
+  - id: FSTEC17-IAF.3
+    kind: control
+    ref: "Приказ ФСТЭК России №17, меры ИАФ.3"
+    description: "Политика сложности и срока действия паролей"
+    scope:
+      asset_types: [Account]
+    when:
+      all:
+        - asset.hasPrivilege: [admin, user]
+    require:
+      control: ctl:PasswordPolicy
+      status: [implemented]
+      evidence: required
+    on_fail:
+      severity: medium
+      type: missing_control
+    rationale: >
+      Без требований к сложности и сроку действия пароля перебор
+      и повторное использование учётных данных остаются тривиальными.
+
+  - id: FSTEC17-UPD.1
+    kind: control
+    ref: "Приказ ФСТЭК России №17, меры УПД.1"
+    description: "Минимальные привилегии при доступе к БД с ПДн"
+    scope:
+      asset_types: [Database]
+    when:
+      all:
+        - asset.processes: [cat:PDn]
+    require:
+      control: ctl:LeastPrivilege
+      status: [implemented]
+      evidence: required
+    on_fail:
+      severity: high
+      type: missing_control
+    rationale: >
+      Приложение с избыточными правами на БД превращает любую уязвимость
+      приложения в компрометацию всех данных.
+
+  - id: FSTEC17-RSB.1
+    kind: control
+    ref: "Приказ ФСТЭК России №17, меры РСБ.1"
+    description: "Регистрация событий безопасности на хостах контура"
+    scope:
+      asset_types: [Host]
+    when:
+      all:
+        - asset.inZone: [zone:internet-facing, zone:dmz, zone:lan]
+    require:
+      control: ctl:Logging
+      status: [implemented]
+      evidence: required
+    on_fail:
+      severity: high
+      type: missing_control
+    on_partial:
+      severity: medium
+      type: unconfirmed_control
+    rationale: >
+      Без журналов нельзя ни обнаружить инцидент, ни восстановить
+      хронологию, ни доказать факт отсутствия компрометации.
+
+  - id: FSTEC17-RSB.2
+    kind: control
+    ref: "Приказ ФСТЭК России №17, меры РСБ.2"
+    description: "Централизованный сбор журналов и защита от изменения"
+    scope:
+      asset_types: [Host, Service]
+    when:
+      all:
+        - asset.inZone: [zone:dmz, zone:lan]
+    require:
+      control: ctl:CentralLogging
+      status: [implemented]
+      evidence: required
+    on_fail:
+      severity: medium
+      type: missing_control
+    rationale: >
+      Локальные журналы исчезают вместе с компрометированным узлом,
+      поэтому они не являются доказательством.
+
+  - id: FSTEC17-ANZ.1
+    kind: control
+    ref: "Приказ ФСТЭК России №17, меры АНЗ.1"
+    description: "Антивирусная защита на узлах, обрабатывающих ПДн"
+    scope:
+      asset_types: [Host, Application]
+    when:
+      all:
+        - asset.processes: [cat:PDn]
+    require:
+      control: ctl:Antivirus
+      status: [implemented]
+      evidence: required
+    on_fail:
+      severity: high
+      type: missing_control
+    rationale: >
+      Узел с ПДн без антивирусной защиты — типовой вектор
+      распространения вредоносного кода внутри контура.
+
+  - id: FSTEC17-ZNI.1
+    kind: control
+    ref: "Приказ ФСТЭК России №17, меры ЗНИ.1"
+    description: "Контроль съёмных носителей на АРМ администраторов"
+    scope:
+      asset_types: [Host]
+    when:
+      all:
+        - asset.inZone: [zone:admin]
+    require:
+      control: ctl:RemovableMedia
+      status: [implemented]
+      evidence: optional
+    on_fail:
+      severity: medium
+      type: missing_control
+    rationale: >
+      Съёмные носители на административных АРМ — канал утечки
+      и занесения вредоносного кода в обход сетевых средств защиты.
+
+  - id: ISO-A.8.13
+    kind: control
+    ref: "ISO/IEC 27001:2022, A.8.13"
+    description: "Резервное копирование БД с ПДн и проверка восстановления"
+    scope:
+      asset_types: [Database]
+    when:
+      all:
+        - asset.processes: [cat:PDn]
+    require:
+      control: ctl:Backup
+      status: [implemented]
+      evidence: required
+    on_fail:
+      severity: high
+      type: missing_control
+    on_partial:
+      severity: medium
+      type: unconfirmed_control
+    rationale: >
+      Резервная копия без проверки восстановления — это гипотеза,
+      а не средство обеспечения доступности.
+
+  - id: ISO-A.8.8
+    kind: control
+    ref: "ISO/IEC 27001:2022, A.8.8"
+    description: "Управление техническими уязвимостями интернет-сервисов"
+    scope:
+      asset_types: [Service, Application]
+    when:
+      all:
+        - asset.inZone: [zone:internet-facing, zone:dmz]
+    require:
+      control: ctl:VulnManagement
+      status: [implemented]
+      evidence: required
+    on_fail:
+      severity: high
+      type: missing_control
+    rationale: >
+      Интернет-доступный сервис без процесса устранения уязвимостей
+      накапливает известные дыры быстрее, чем их успевают закрывать.
+
+  - id: X-UNCONFIRMED
+    kind: meta
+    description: "Мера заявлена внедрённой, но доказательств нет"
+    check:
+      function: unconfirmed
+    rationale: >
+      Неподтверждённая мера не может считаться выполненной: это
+      ключевое отличие проверяемой оценки от декларативной.
+
+  - id: X-CONTRADICTION
+    kind: meta
+    description: "Одно и то же утверждение встречается с разными значениями"
+    check:
+      function: contradiction
+    rationale: >
+      Противоречие в источниках должно быть показано пользователю,
+      а не разрешено молчаливым выбором «более свежего» документа.
+
+  - id: X-UNCLASSIFIED
+    kind: meta
+    description: "Актив с ПДн не отнесён к зоне"
+    check:
+      function: unclassified
+    rationale: >
+      Без зоны невозможно определить применимые требования,
+      поэтому оценка такого актива была бы произвольной.
+
+  - id: X-NO-OWNER
+    kind: meta
+    description: "Интернет-доступный сервис без ответственного хоста"
+    check:
+      function: orphan
+    rationale: >
+      Сервис без владельца не попадает в периметр обслуживания
+      и выпадает из процессов обновления и мониторинга.

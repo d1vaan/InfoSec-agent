@@ -1,0 +1,142 @@
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix sec:  <https://uniit.ru/ontology/sec#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# Валидация запускается с inference='rdfs', иначе subClassOf-таргеты не сработают.
+# sh:Violation → сущность в карантин, оценка не считается.
+# sh:Warning  → попадает в отчёт как риск качества данных.
+
+sec:AssetShape a sh:NodeShape ;
+    sh:targetClass sec:Asset ;
+    sh:property [
+        sh:path sec:name ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "Актив без имени или с несколькими именами"@ru ;
+    ] ;
+    sh:property [
+        sh:path sec:inZone ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class sec:Zone ;
+        sh:severity sh:Violation ;
+        sh:message "Актив должен принадлежать ровно одной зоне"@ru ;
+    ] .
+
+sec:ControlImplementationShape a sh:NodeShape ;
+    sh:targetClass sec:ControlImplementation ;
+    sh:property [
+        sh:path sec:instanceOf ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class sec:Control ;
+        sh:severity sh:Violation ;
+        sh:message "Внедрение меры должно ссылаться ровно на один тип меры"@ru ;
+    ] ;
+    sh:property [
+        sh:path sec:status ;
+        sh:minCount 1 ;
+        sh:in ( "planned" "implemented" "failed" "unconfirmed" ) ;
+        sh:severity sh:Violation ;
+        sh:message "Недопустимый статус внедрения меры"@ru ;
+    ] ;
+    sh:property [
+        sh:path sec:protects ;
+        sh:minCount 1 ;
+        sh:class sec:Asset ;
+        sh:severity sh:Violation ;
+        sh:message "Внедрение меры должно указывать защищаемый актив"@ru ;
+    ] .
+
+sec:FindingShape a sh:NodeShape ;
+    sh:targetClass sec:Finding ;
+    sh:property [
+        sh:path sec:justifiedBy ;
+        sh:minCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "Находка без обоснования недопустима"@ru ;
+    ] ;
+    sh:property [
+        sh:path sec:severity ;
+        sh:in ( "critical" "high" "medium" "low" "info" ) ;
+        sh:severity sh:Violation ;
+        sh:message "Недопустимая тяжесть находки"@ru ;
+    ] .
+
+sec:StatementShape a sh:NodeShape ;
+    sh:targetClass sec:Statement ;
+    sh:property [
+        sh:path rdf:subject ;
+        sh:minCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "Утверждение без субъекта"@ru ;
+    ] ;
+    sh:property [
+        sh:path rdf:predicate ;
+        sh:minCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "Утверждение без предиката"@ru ;
+    ] ;
+    sh:property [
+        sh:path rdf:object ;
+        sh:minCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "Утверждение без объекта"@ru ;
+    ] ;
+    sh:property [
+        sh:path sec:recordedAt ;
+        sh:minCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "Утверждение должно иметь дату фиксации"@ru ;
+    ] ;
+    sh:property [
+        sh:path sec:assertedBy ;
+        sh:minCount 1 ;
+        sh:class sec:Document ;
+        sh:severity sh:Violation ;
+        sh:message "Утверждение должно ссылаться на документ-источник"@ru ;
+    ] .
+
+sec:RequirementShape a sh:NodeShape ;
+    sh:targetClass sec:Requirement ;
+    sh:property [
+        sh:path sec:code ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:severity sh:Violation ;
+        sh:message "Требование без кода"@ru ;
+    ] ;
+    sh:property [
+        sh:path sec:partOf ;
+        sh:minCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "Требование без ссылки на нормативный документ"@ru ;
+    ] .
+
+# Мера заявлена внедрённой, но доказательства нет — это не violation,
+# а предупреждение: правило X-UNCONFIRMED превратит её в находку.
+sec:ImplementedNeedsEvidenceShape a sh:NodeShape ;
+    sh:targetClass sec:ControlImplementation ;
+    sh:sparql [
+        sh:severity sh:Warning ;
+        sh:message "Мера помечена как implemented, но не имеет доказательства"@ru ;
+        sh:select """
+            SELECT $this WHERE {
+                $this sec:status "implemented" .
+                FILTER NOT EXISTS { $this sec:evidencedBy ?e }
+            }
+        """ ;
+    ] .
+
+# База данных с ПДн обязана быть классифицирована по зоне.
+sec:PdnDatabaseShape a sh:NodeShape ;
+    sh:targetClass sec:Database ;
+    sh:property [
+        sh:path sec:inZone ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning ;
+        sh:message "БД без зоны: невозможно оценить применимые требования"@ru ;
+    ] .

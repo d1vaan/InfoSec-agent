@@ -1,0 +1,149 @@
+# 01. Архитектура и контракты стадий
+
+## Поток
+
+```
+data/scenarios/<S>/  ──► [1] ingest ──► Document[], Chunk[]
+                                          │
+                                          ▼
+                                   [2] extract (LLM)
+                                          │  ExtractionResult (JSON Schema)
+                                          ▼
+                                   [3] resolve
+                                          │  canonical entities + aliases
+                                          ▼
+                                   [4] graph
+                                          │  TTL: entities, Statement(provenance)
+                                          ▼
+                                   [5] validate (SHACL) ──► quarantine
+                                          │
+                                          ▼
+                                   [6] assess (rules → SPARQL)
+                                          │  Finding[], coverage
+                                          ▼
+                                   [7] explain (LLM + citation check)
+                                          │  Explanation(claims[+ids])
+                                          ▼
+                                   [8] ui / api / report
+```
+
+## Стадии и контракты
+
+### [1] ingest
+
+**Вход:** каталог сценария (`manifest.yaml` + документы).
+**Выход:** `Document` и `Chunk`.
+
+```python
+class Document(BaseModel):
+    id: str                 # doc:policy2025
+    path: str
+    kind: Literal["registry","architecture","policy","config","evidence","noise"]
+    date: date | None
+    text: str
+    meta: dict[str, str]
+
+class Chunk(BaseModel):
+    id: str                 # doc:policy2025#c03
+    doc_id: str
+    text: str
+    span: tuple[int, int]
+    page: int | None
+```
+
+**Правила:** не интерпретировать; сохранять смещения; формат MVP — `.md`, `.txt`,
+`.csv`, `.docx`; PDF — опционально.
+
+### [2] extract (единственное место, где LLM читает текст)
+
+**Вход:** `Chunk` + `schemas/extraction.schema.json` + версия промпта.
+**Выход:** `ExtractionResult` (см. `03-data-contracts.md`).
+
+**Правила:**
+- ответ валидируется схемой; ошибка → 1 retry с текстом ошибки → при повторной
+  ошибке `ExtractionError`, чанк в карантин;
+- каждая сущность и связь обязана иметь `source.quote` — дословный фрагмент;
+- модель, промпт и `temperature` пишутся в метаданные результата;
+- кэш: ключ `sha256(chunk.text + model + prompt_version)`.
+
+### [3] resolve
+
+**Вход:** все `ExtractionResult` корпуса.
+**Выход:** канонические ID + таблица `alias → id`.
+**Правила:** нормализация имени, сравнение по типу, ручные алиасы из
+`data/aliases.yaml`. Конфликт без уверенного решения → `AMBIGUOUS`, сущность
+не участвует в оценке, но попадает в отчёт как «требует проверки».
+
+### [4] graph
+
+**Вход:** канонические сущности + связи.
+**Выход:** тройки в store; каждая связь реифицируется в `Statement` с
+`validFrom`, `recordedAt`, `assertedBy`, `confidence`, `quote`.
+
+**Правила:** граф — единственный источник правды для оценки; материализация
+не идёт через LLM.
+
+### [5] validate (SHACL)
+
+**Вход:** граф.
+**Выход:** отчёт валидации.
+**Правила:** `sh:Violation` → сущность в карантин, оценка по ней не считается;
+`sh:Warning` → попадает в отчёт как риск качества данных. Оценка не запускается
+на графе с violation (fail fast).
+
+### [6] assess
+
+**Вход:** граф + `rules/*.yaml`.
+**Выход:** `Finding[]`, `coverage`, `checklist` (требование × актив × статус).
+
+**Правила:** никаких обращений к LLM и текстам; только SPARQL; детерминированный
+порядок; каждое `Finding` несёт `justifiedBy` (узлы/утверждения).
+
+### [7] explain
+
+**Вход:** `Finding` + подграф (≤ 40 троек) + рубрика.
+**Выход:** `Explanation`:
+
+```python
+class Claim(BaseModel):
+    text: str
+    cites: list[str]        # ID узлов/утверждений
+
+class Explanation(BaseModel):
+    finding_id: str
+    summary: str
+    claims: list[Claim]
+    dropped: list[str]      # предложения, выброшенные проверкой
+```
+
+**Постпроверка:** предложение без `cites` или с ID вне подграфа — выбрасывается.
+Доля выброшенных пишется в метрики (`unsupported_claim_rate`).
+
+### [8] ui
+
+Streamlit: граф, список находок, панель «почему», трассировка до цитаты,
+переключатель сценария. Никакой бизнес-логики.
+
+## Отказы и деградация
+
+| Отказ | Поведение |
+|---|---|
+| LLM недоступна | локальный провайдер → кэш → остановка с понятной ошибкой |
+| Невалидный JSON | 1 retry, затем карантин чанка |
+| SHACL violation | граф не оценивается, отчёт о нарушении |
+| Нет доказательства | статус `unconfirmed`, находка `medium`, не «выполнено» |
+| Противоречие в документах | `AMBIGUOUS` + отдельная находка `contradiction` |
+
+## Детерминизм
+
+Фиксируются: версия модели, версия промпта, `temperature`, версия правил, версия
+онтологии, хэш корпуса. Прогон без хэша не считается воспроизводимым.
+
+## Каталоги
+
+```
+agent/ingest.py     agent/extract.py   agent/resolve.py
+agent/graph.py      agent/assess.py    agent/explain.py
+agent/llm/client.py agent/llm/cache.py
+rules/              ontology/          schemas/
+```

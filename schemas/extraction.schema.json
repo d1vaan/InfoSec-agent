@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uniit.ru/schemas/extraction.schema.json",
+  "title": "ExtractionResult",
+  "description": "Ответ LLM-экстрактора на один чанк документа.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["document_id", "chunk_id", "entities", "relations"],
+  "properties": {
+    "document_id": { "type": "string", "minLength": 1 },
+    "chunk_id": { "type": "string", "minLength": 1 },
+    "entities": {
+      "type": "array",
+      "maxItems": 60,
+      "items": { "$ref": "#/$defs/entity" }
+    },
+    "relations": {
+      "type": "array",
+      "maxItems": 120,
+      "items": { "$ref": "#/$defs/relation" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["doc", "quote"],
+      "properties": {
+        "doc": { "type": "string", "minLength": 1 },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "span": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "quote": { "type": "string", "minLength": 3, "maxLength": 500 }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["local_id", "type", "name", "source"],
+      "properties": {
+        "local_id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{1,63}$" },
+        "type": {
+          "enum": [
+            "System", "Zone", "Host", "Service", "Application", "Database",
+            "Account", "NetworkDevice", "DataCategory", "Requirement",
+            "Threat", "Control", "ControlImplementation", "Evidence", "Risk"
+          ]
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        },
+        "confidence": {
+          "enum": ["EXTRACTED", "INFERRED", "AMBIGUOUS"],
+          "default": "EXTRACTED"
+        },
+        "source": { "$ref": "#/$defs/source" }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "predicate", "to", "source"],
+      "properties": {
+        "from": { "type": "string", "minLength": 1 },
+        "predicate": {
+          "enum": [
+            "hosts", "runsOn", "inZone", "processes", "requires",
+            "applicableTo", "implements", "mitigates", "instanceOf",
+            "protects", "evidencedBy", "derivedFrom"
+          ]
+        },
+        "to": { "type": "string", "minLength": 1 },
+        "confidence": {
+          "enum": ["EXTRACTED", "INFERRED", "AMBIGUOUS"],
+          "default": "EXTRACTED"
+        },
+        "source": { "$ref": "#/$defs/source" }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+data/graph/*.ttl
+data/graph/*.sqlite
+eval/results/*
+!eval/results/.gitkeep
+*.log
+.DS_Store
+
+# локальная конфигурация harness с ключами
+opencode.json

@@ -1,0 +1,112 @@
+# Мета-схема каталога правил. Валидируется в rules/compile.py перед компиляцией.
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: RuleFile
+type: object
+additionalProperties: false
+required: [version, rules]
+properties:
+  version:
+    type: integer
+    enum: [1]
+  rules:
+    type: array
+    minItems: 1
+    items:
+      $ref: "#/$defs/rule"
+
+$defs:
+  rule:
+    type: object
+    additionalProperties: false
+    required: [id, kind, description]
+    properties:
+      id:
+        type: string
+        pattern: "^[A-Z][A-Za-z0-9.-]*$"
+      kind:
+        enum: [control, meta]
+      ref:
+        type: string
+      description:
+        type: string
+        minLength: 10
+      rationale:
+        type: string
+        minLength: 20
+      scope:
+        type: object
+        additionalProperties: false
+        properties:
+          asset_types:
+            type: array
+            items:
+              enum: [Host, Service, Application, Database, Account, NetworkDevice]
+      when:
+        $ref: "#/$defs/selector"
+      require:
+        type: object
+        additionalProperties: false
+        required: [control]
+        properties:
+          control:
+            type: string
+            pattern: "^ctl:[A-Za-z]+$"
+          status:
+            type: array
+            items:
+              enum: [planned, implemented, failed, unconfirmed]
+          evidence:
+            enum: [required, optional, forbidden]
+      on_fail:
+        $ref: "#/$defs/finding"
+      on_partial:
+        $ref: "#/$defs/finding"
+      check:
+        type: object
+        additionalProperties: false
+        required: [function]
+        properties:
+          function:
+            enum: [unconfirmed, contradiction, unclassified, orphan]
+
+  selector:
+    type: object
+    additionalProperties: false
+    properties:
+      all:
+        type: array
+        items:
+          $ref: "#/$defs/selector"
+      any:
+        type: array
+        items:
+          $ref: "#/$defs/selector"
+      not:
+        $ref: "#/$defs/selector"
+      # Предикаты вида "asset.inZone: [zone:dmz]" разворачиваются
+      # в тройку ?asset sec:inZone ?v . FILTER(?v IN (...)).
+      asset.inZone:
+        type: array
+        items: { type: string }
+      asset.processes:
+        type: array
+        items: { enum: [cat:PDn, cat:KII, cat:ST] }
+      asset.hasPrivilege:
+        type: array
+        items: { enum: [admin, user, service] }
+
+  finding:
+    type: object
+    additionalProperties: false
+    required: [severity, type]
+    properties:
+      severity:
+        enum: [critical, high, medium, low, info]
+      type:
+        enum:
+          - missing_control
+          - unconfirmed_control
+          - failed_control
+          - contradiction
+          - data_gap
+          - orphan_asset

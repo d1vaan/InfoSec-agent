@@ -1,0 +1,273 @@
+@prefix sec:  <https://uniit.ru/ontology/sec#> .
+@prefix ctl:  <https://uniit.ru/ontology/ctl#> .
+@prefix cat:  <https://uniit.ru/ontology/cat#> .
+@prefix zone: <https://uniit.ru/ontology/zone#> .
+@prefix fstec: <https://uniit.ru/reg/fstec17/> .
+@prefix iso:  <https://uniit.ru/reg/iso27001-2022/> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<https://uniit.ru/ontology/sec> a owl:Ontology ;
+    rdfs:label "Security Assessment Ontology"@en ;
+    rdfs:label "Онтология оценки защищённости"@ru ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:comment "Версия фиксируется в метаданных каждого прогона. Расширение — только через ADR."@ru .
+
+# ─────────────────────────────────────────────────────────────
+# Классы: система и активы
+# ─────────────────────────────────────────────────────────────
+
+sec:Organization a owl:Class ;
+    rdfs:label "Организация"@ru .
+
+sec:System a owl:Class ;
+    rdfs:label "Информационная система"@ru ;
+    rdfs:comment "Оцениваемая ИС. Один сценарий — одна система."@ru .
+
+sec:Zone a owl:Class ;
+    rdfs:label "Зона"@ru ;
+    rdfs:comment "Сегмент сети или зона доверия."@ru .
+
+sec:Asset a owl:Class ;
+    rdfs:label "Актив"@ru .
+
+sec:Host a owl:Class ; rdfs:subClassOf sec:Asset ;
+    rdfs:label "Хост"@ru .
+
+sec:Service a owl:Class ; rdfs:subClassOf sec:Asset ;
+    rdfs:label "Сервис"@ru .
+
+sec:Application a owl:Class ; rdfs:subClassOf sec:Asset ;
+    rdfs:label "Приложение"@ru .
+
+sec:Database a owl:Class ; rdfs:subClassOf sec:Asset ;
+    rdfs:label "База данных"@ru .
+
+sec:Account a owl:Class ; rdfs:subClassOf sec:Asset ;
+    rdfs:label "Учётная запись"@ru .
+
+sec:NetworkDevice a owl:Class ; rdfs:subClassOf sec:Asset ;
+    rdfs:label "Сетевое устройство"@ru .
+
+# ─────────────────────────────────────────────────────────────
+# Классы: нормативка и модель
+# ─────────────────────────────────────────────────────────────
+
+sec:DataCategory a owl:Class ;
+    rdfs:label "Категория данных"@ru .
+
+sec:RegulatoryDocument a owl:Class ;
+    rdfs:label "Нормативный документ"@ru .
+
+sec:Requirement a owl:Class ;
+    rdfs:label "Требование"@ru ;
+    rdfs:comment "Положение норматива. Текст не дублируется: хранится код и ссылка."@ru .
+
+sec:Threat a owl:Class ;
+    rdfs:label "Угроза"@ru .
+
+sec:Control a owl:Class ;
+    rdfs:label "Мера защиты (тип)"@ru ;
+    rdfs:comment "Тип меры: MFA, журналирование, резервное копирование."@ru .
+
+sec:ControlImplementation a owl:Class ;
+    rdfs:label "Внедрение меры"@ru ;
+    rdfs:comment "Мера, применённая к конкретному активу, со статусом и доказательствами."@ru .
+
+sec:Evidence a owl:Class ;
+    rdfs:label "Доказательство"@ru ;
+    rdfs:comment "Артефакт: конфиг, выгрузка, акт, скриншот-описание."@ru .
+
+sec:Risk a owl:Class ;
+    rdfs:label "Риск"@ru .
+
+sec:Finding a owl:Class ;
+    rdfs:label "Находка"@ru ;
+    rdfs:comment "Вывод агента. Обязан нести justifiedBy."@ru .
+
+sec:Document a owl:Class ;
+    rdfs:label "Документ"@ru .
+
+sec:Assessment a owl:Class ;
+    rdfs:label "Прогон оценки"@ru .
+
+sec:Statement a owl:Class ;
+    rdfs:subClassOf rdf:Statement ;
+    rdfs:label "Утверждение"@ru ;
+    rdfs:comment "Реификация связи: источник, даты, уверенность, цитата."@ru .
+
+# ─────────────────────────────────────────────────────────────
+# Объектные свойства
+# ─────────────────────────────────────────────────────────────
+
+sec:inZone a owl:ObjectProperty ;
+    rdfs:domain sec:Asset ;
+    rdfs:range sec:Zone ;
+    rdfs:label "находится в зоне"@ru .
+
+sec:hosts a owl:ObjectProperty ;
+    rdfs:domain sec:Host ;
+    rdfs:range sec:Asset ;
+    owl:inverseOf sec:runsOn ;
+    rdfs:label "размещает"@ru .
+
+sec:runsOn a owl:ObjectProperty ;
+    rdfs:domain sec:Asset ;
+    rdfs:range sec:Host ;
+    rdfs:label "запущен на"@ru .
+
+sec:processes a owl:ObjectProperty ;
+    rdfs:domain sec:Asset ;
+    rdfs:range sec:DataCategory ;
+    rdfs:label "обрабатывает данные"@ru .
+
+sec:requires a owl:ObjectProperty ;
+    rdfs:domain sec:System ;
+    rdfs:range sec:Requirement ;
+    rdfs:label "требует"@ru .
+
+sec:applicableTo a owl:ObjectProperty ;
+    rdfs:domain sec:Requirement ;
+    rdfs:range owl:Class ;
+    rdfs:label "применимо к классу"@ru .
+
+sec:implements a owl:ObjectProperty ;
+    rdfs:domain sec:Control ;
+    rdfs:range sec:Requirement ;
+    rdfs:label "закрывает требование"@ru .
+
+sec:mitigates a owl:ObjectProperty ;
+    rdfs:domain sec:Control ;
+    rdfs:range sec:Threat ;
+    rdfs:label "нейтрализует угрозу"@ru .
+
+sec:instanceOf a owl:ObjectProperty ;
+    rdfs:domain sec:ControlImplementation ;
+    rdfs:range sec:Control ;
+    rdfs:label "является внедрением"@ru .
+
+sec:protects a owl:ObjectProperty ;
+    rdfs:domain sec:ControlImplementation ;
+    rdfs:range sec:Asset ;
+    rdfs:label "защищает"@ru .
+
+sec:hasControlImplementation a owl:ObjectProperty ;
+    owl:inverseOf sec:protects ;
+    rdfs:domain sec:Asset ;
+    rdfs:range sec:ControlImplementation ;
+    rdfs:label "имеет внедрённую меру"@ru .
+
+sec:evidencedBy a owl:ObjectProperty ;
+    rdfs:domain sec:ControlImplementation ;
+    rdfs:range sec:Evidence ;
+    rdfs:label "подтверждается"@ru .
+
+sec:locatedAt a owl:ObjectProperty ;
+    rdfs:domain sec:Evidence ;
+    rdfs:range sec:Document ;
+    rdfs:label "расположено в документе"@ru .
+
+sec:justifiedBy a owl:ObjectProperty ;
+    rdfs:domain sec:Finding ;
+    rdfs:label "обосновано"@ru .
+
+sec:about a owl:ObjectProperty ;
+    rdfs:domain sec:Finding ;
+    rdfs:label "касается"@ru .
+
+sec:derivedFrom a owl:ObjectProperty ;
+    rdfs:label "происходит из"@ru .
+
+sec:assertedBy a owl:ObjectProperty ;
+    rdfs:domain sec:Statement ;
+    rdfs:range sec:Document ;
+    rdfs:label "утверждается документом"@ru .
+
+sec:partOf a owl:ObjectProperty ;
+    rdfs:domain sec:Requirement ;
+    rdfs:range sec:RegulatoryDocument ;
+    rdfs:label "часть документа"@ru .
+
+sec:hasThreat a owl:ObjectProperty ;
+    rdfs:domain sec:Risk ;
+    rdfs:range sec:Threat ;
+    rdfs:label "связан с угрозой"@ru .
+
+sec:affects a owl:ObjectProperty ;
+    rdfs:domain sec:Risk ;
+    rdfs:range sec:Asset ;
+    rdfs:label "затрагивает"@ru .
+
+sec:onSystem a owl:ObjectProperty ;
+    rdfs:domain sec:Assessment ;
+    rdfs:range sec:System ;
+    rdfs:label "оценивает систему"@ru .
+
+# ─────────────────────────────────────────────────────────────
+# Свойства данных
+# ─────────────────────────────────────────────────────────────
+
+sec:name a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "название"@ru .
+sec:code a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "код"@ru .
+sec:path a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "путь к файлу"@ru .
+sec:kind a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "тип"@ru .
+sec:quote a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "цитата"@ru .
+sec:status a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "статус"@ru ;
+    rdfs:comment "planned | implemented | failed | unconfirmed"@ru .
+sec:severity a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "тяжесть"@ru ;
+    rdfs:comment "critical | high | medium | low | info"@ru .
+sec:confidence a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "уверенность"@ru ;
+    rdfs:comment "EXTRACTED | INFERRED | AMBIGUOUS"@ru .
+sec:likelihood a owl:DatatypeProperty ; rdfs:range xsd:decimal ; rdfs:label "вероятность"@ru .
+sec:impact a owl:DatatypeProperty ; rdfs:range xsd:decimal ; rdfs:label "ущерб"@ru .
+sec:validFrom a owl:DatatypeProperty ; rdfs:range xsd:date ; rdfs:label "верно с"@ru .
+sec:validTo a owl:DatatypeProperty ; rdfs:range xsd:date ; rdfs:label "верно по"@ru .
+sec:recordedAt a owl:DatatypeProperty ; rdfs:range xsd:date ; rdfs:label "зафиксировано"@ru .
+sec:date a owl:DatatypeProperty ; rdfs:range xsd:date ; rdfs:label "дата"@ru .
+sec:hasPrivilege a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "уровень привилегий"@ru .
+sec:rulesVersion a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "версия правил"@ru .
+
+# ─────────────────────────────────────────────────────────────
+# Словарь: категории данных
+# ─────────────────────────────────────────────────────────────
+
+cat:PDn a sec:DataCategory ; rdfs:label "Персональные данные"@ru .
+cat:KII a sec:DataCategory ; rdfs:label "Объекты КИИ"@ru .
+cat:ST  a sec:DataCategory ; rdfs:label "Служебная тайна"@ru .
+
+# ─────────────────────────────────────────────────────────────
+# Словарь: зоны (типовые, уточняются манифестом сценария)
+# ─────────────────────────────────────────────────────────────
+
+zone:internet-facing a sec:Zone ; rdfs:label "Интернет-доступная"@ru .
+zone:dmz    a sec:Zone ; rdfs:label "ДМЗ"@ru .
+zone:lan    a sec:Zone ; rdfs:label "ЛВС"@ru .
+zone:admin  a sec:Zone ; rdfs:label "Административный сегмент"@ru .
+zone:monitoring a sec:Zone ; rdfs:label "Мониторинг"@ru .
+zone:backup a sec:Zone ; rdfs:label "Резервное копирование"@ru .
+zone:dev    a sec:Zone ; rdfs:label "Разработка"@ru .
+
+# ─────────────────────────────────────────────────────────────
+# Словарь: типы мер
+# ─────────────────────────────────────────────────────────────
+
+ctl:MFA a sec:Control ; sec:code "MFA" ; rdfs:label "Многофакторная аутентификация"@ru .
+ctl:PasswordPolicy a sec:Control ; sec:code "PWD" ; rdfs:label "Политика паролей"@ru .
+ctl:LeastPrivilege a sec:Control ; sec:code "LEASTPRIV" ; rdfs:label "Минимальные привилегии"@ru .
+ctl:Logging a sec:Control ; sec:code "LOG" ; rdfs:label "Регистрация событий"@ru .
+ctl:CentralLogging a sec:Control ; sec:code "CEF" ; rdfs:label "Централизованный сбор журналов"@ru .
+ctl:Antivirus a sec:Control ; sec:code "AV" ; rdfs:label "Антивирусная защита"@ru .
+ctl:RemovableMedia a sec:Control ; sec:code "ZNI" ; rdfs:label "Контроль съёмных носителей"@ru .
+ctl:Backup a sec:Control ; sec:code "BACKUP" ; rdfs:label "Резервное копирование"@ru .
+ctl:RestoreTest a sec:Control ; sec:code "RESTORE" ; rdfs:label "Проверка восстановления"@ru .
+ctl:VulnManagement a sec:Control ; sec:code "VULN" ; rdfs:label "Управление уязвимостями"@ru .
+ctl:UniqueAccounts a sec:Control ; sec:code "UNIQUEID" ; rdfs:label "Уникальные учётные записи"@ru .
+ctl:IntegrityControl a sec:Control ; sec:code "INTEGRITY" ; rdfs:label "Контроль целостности"@ru .
