@@ -9,6 +9,7 @@ dependencies = [
     "rdflib>=7.0",
     "pyshacl>=0.25",
     "pyoxigraph>=0.4",
+    "oxrdflib>=0.4",
     "litellm>=1.40",
     "streamlit>=1.36",
     "pyvis>=0.3",
