@@ -1,5 +1,8 @@
 S ?= S2
 R ?=
+# `make graph` по умолчанию идёт по записанным ответам (без сети и ключей).
+# Живой прогон: `make graph S=S2 OFFLINE=`.
+OFFLINE ?= --offline
 
 .PHONY: setup test lint fmt graph assess explain demo eval ui clean
 
@@ -18,7 +21,7 @@ fmt:
 	uv run ruff check --fix .
 
 graph:
-	uv run python -m agent.build --scenario $(S)
+	uv run python -m agent.build --scenario $(S) $(OFFLINE)
 
 assess:
 	uv run python -m agent.assess --scenario $(S) $(if $(R),--only-rule $(R),)
@@ -27,7 +30,7 @@ eval:
 	uv run python -m eval.harness --config eval/configs/default.yaml
 
 demo:
-	uv run python -m agent.build --scenario $(S)
+	uv run python -m agent.build --scenario $(S) $(OFFLINE)
 	uv run python -m agent.assess --scenario $(S)
 	uv run python -m agent.explain --scenario $(S)
 
@@ -38,4 +41,4 @@ ui:
 	uv run streamlit run ui/app.py
 
 clean:
-	rm -rf data/graph/*.ttl eval/results/*.json
+	rm -rf data/graph/*.ttl eval/results/*.json eval/results/*/ eval/results/cache

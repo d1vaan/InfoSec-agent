@@ -662,19 +662,60 @@ ID сущности (`asset:`, `zone:`, `cat:`, `ctl:`, `req:`, `ci:`, `ev:`, `d
 **Ответственность:** сборка графа сценария одной командой.
 
 ```python
-def build_scenario(scenario_dir: Path, settings: Settings, llm: LLMClient) -> BuildSummary: ...
+def build_scenario(
+    scenario_dir: Path,
+    settings: Settings,
+    llm: LLMClient,
+    *,
+    run_date: date | None = None,  # None → date.today()
+) -> BuildSummary: ...
+
+class BuildError(Exception):  # сценарий не собран: вход или окружение
+class BuildInvalid(BuildError):  # прогон недействителен (карантин выше порога)
+
+class BuildSummary(BaseModel):
+    scenario_id: str
+    run_date: date
+    documents: int
+    chunks: int
+    extracted: int
+    quarantined_chunks: list[str]   # ID чанков вида doc:<slug>#cNN
+    quarantine_share: float         # доля чанков в карантине, 4 знака
+    entities: int
+    statements: int
+    triples: int
+    conforms: bool                  # SHACL без Violation
+    quarantined_nodes: list[str]    # узлы, выброшенные validate
+    canonical_hash: str             # хэш графа после карантина (ADR-0007)
+    graph_path: Path
+    shacl_path: Path
+    extractions_path: Path
+    warnings: list[str]             # отсортированы; префикс = стадия
 ```
 
-**Алгоритм:** ingest → extract по чанкам (через `CachedClient`) → resolve →
-materialize → validate → quarantine → запись `data/graph/<S>.ttl`,
-`<S>.shacl.json`, `eval/results/<run_id>/extractions.json`.
-**Инварианты:** `ExtractionError` по чанку → чанк в карантин, прогон продолжается;
-карантин > 20% чанков → `BuildInvalid` (правило протокола); повторный прогон на
-кэше → тот же `canonical_hash`.
-**CLI:** `python -m agent.build --scenario S9 [--offline]`.
-**Тесты:** `tests/test_build.py` — мини-сценарий собирается, TTL непустой, хэш
-стабилен на повторном прогоне.
-**Acceptance:** `make graph S=S9` — код 0, файл непустой.
+**Алгоритм:** ingest → extract по чанкам (через `CachedClient` и `JsonCache` в
+`settings.runs_dir / "cache"`) → resolve → materialize (`run_date`) → validate →
+quarantine → запись. Кэш ключуется версией промпта `extract-<prompt_version>` —
+той же строкой, что и каталог фикстур.
+**Запись:** `settings.graph_dir / <S>.ttl` (граф после карантина),
+`settings.runs_dir / "<S>-build" / "shacl.json"` (полный `ValidationReport`),
+`.../extractions.json` (список `ExtractionResult`, порядок чанков). Каталог
+`<S>-build` — временный: в `U-15` его сменит `eval/results/<run_id>/`.
+**Инварианты:** `ExtractionError` / `LLMUnavailable` по чанку → чанк в карантин,
+warning `chunk_quarantined:<id>:<причина>`, прогон продолжается; карантин
+> 20% чанков → `BuildInvalid` и **ни один** файл не пишется; повторный прогон на
+кэше не зовёт модель и даёт тот же `canonical_hash`.
+**CLI:** `python -m agent.build --scenario S9 [--offline] [--run-date YYYY-MM-DD]
+[--scenario-dir PATH]`. `--offline` собирает `Settings` без env-переменных и
+берёт `RecordedClient`. Коды: `0` — собрано, `2` — нет сценария / нет фикстур /
+конфиг не готов, `3` — `BuildInvalid`.
+**Тесты:** `tests/test_build.py` — summary описывает прогон, хэш совпадает с
+`data/fixtures/graph/S9.expected.ttl`, записаны граф/SHACL/extractions, повтор на
+кэше без вызовов модели, карантин одного чанка из ≥ 5 проходит, карантин всех
+чанков → `BuildInvalid` без файла, CLI: `--offline` → 0, нет сценария → 2,
+нет фикстур → 3.
+**Acceptance:** `make graph S=S9` — код 0, файл непустой; `make demo S=S9`
+проходит build → assess → explain.
 
 ### U-15. runmeta
 
@@ -777,6 +818,7 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
 | 9 | `data/fixtures/expected/S9.findings.yaml` — 5 находок полного каталога на S9 (2 актива: `db-pdn-s2`, `web-pay-01`) |
 | 10 | `data/fixtures/llm/explain-v1/fnd_FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
+| 11 | новых файлов нет: `build` собирает S9 на уже записанном `extract-v1`; сценарий для проверки порога карантина (≥ 5 чанков, один сбойный) создаётся тестом в `tmp_path` |
 
 Имя файла фикстуры — `request_id`, у которого всё вне `[A-Za-z0-9._-]` заменено
 на `_` (`agent/llm/client.py::fixture_path`). Поэтому `doc:registry#c00`

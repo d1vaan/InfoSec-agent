@@ -65,6 +65,13 @@ def compact_iri(value: str) -> str:
     return value
 
 
+def _n3(term: object) -> str:
+    """Терм для канонического хэша: `xsd:string` и простой литерал — одно и то же."""
+    if isinstance(term, RDFLiteral) and term.language is None and term.datatype == XSD.string:
+        return RDFLiteral(str(term)).n3()
+    return term.n3()
+
+
 def _object(value: str) -> URIRef | RDFLiteral:
     """Объект: IRI, если разворачивается, иначе строковый литерал."""
     prefix, _, _ = value.partition(":")
@@ -123,7 +130,7 @@ class RdflibStore:
         return self._graph.serialize(format="turtle")
 
     def canonical_hash(self) -> str:
-        lines = sorted(f"{s.n3()} {p.n3()} {o.n3()} ." for s, p, o in self._graph)
+        lines = sorted(f"{s.n3()} {p.n3()} {_n3(o)} ." for s, p, o in self._graph)
         return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
     def __len__(self) -> int:

@@ -18,6 +18,8 @@
 | 2026-12-09 | T-05 | done | `agent/validate.py`: SHACL с онтологией отдельным графом, разбор отчёта, карантин узлов и утверждений; `sh:severity` перенесён на форму (ADR-0005); `make test` — 198 passed |
 | 2026-12-09 | T-14 | done | `agent/assess.py`: статусная матрица, `alternatives`, `unknown`, coverage по ADR-0003, CLI `make assess S=S9`; `make test` — 222 passed |
 | 2026-12-09 | T-15 | done | `agent/explain.py`: подграф ≤ 40 троек, промпт со списком допустимых ID, 1 retry, `postcheck` и `unsupported_claim_rate`; `make test` — 244 passed |
+| 2026-12-09 | T-16 | done | `rules/fstec17-core.yaml`: 10 правил ФСТЭК №17 + ISO и 4 сквозных `X-*`; `rules/_schema.yaml`, все компилируются в SPARQL (`tests/test_rules_compile.py`) |
+| 2026-12-09 | T-31 | done | `agent/build.py`: ingest → extract (кэш) → resolve → graph → validate → файлы; порог карантина 20% (Т8 в `docs/09`); `make graph S=S9` и `make demo S=S9` — код 0; `make test` — 255 passed |
 
 ## Инфраструктура
 
@@ -49,6 +51,7 @@
 | T-14 | Assessment engine + coverage | Р2+Р1 | T-11, T-13 | `agent/assess.py` | детерминизм: 2 прогона = 1 результат |
 | T-15 | Explainer + постпроверка цитат | Р2 | T-14 | `agent/explain.py` | `unsupported_claim_rate` считается |
 | T-16 | Каталог правил v0 (10 + 4 сквозных) | Р1 | T-13 | `rules/fstec17-core.yaml` | каждый пункт с rationale и тестом |
+| T-31 | Сборка графа сценария одной командой (U-14) | Р2 | T-11, T-14, T-15 | `agent/build.py` | `make graph S=S9` — код 0, файл непустой |
 
 ## Данные
 

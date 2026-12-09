@@ -64,6 +64,26 @@ def test_canonical_hash_changes_with_content(store) -> None:
     assert store.canonical_hash() != before
 
 
+def test_canonical_hash_ignores_backend_literal_typing() -> None:
+    """Oxigraph пишет `"x"^^xsd:string` там, где память держит простое `"x"`;
+    хэш графа от этого зависеть не должен."""
+    ttl = (
+        "@prefix sec: <https://uniit.ru/ontology/sec#> .\n"
+        "<https://uniit.ru/id/asset/db1> sec:confidence "
+        '"EXTRACTED"^^<http://www.w3.org/2001/XMLSchema#string> .\n'
+    )
+    plain = open_store(backend="memory")
+    plain.load(
+        "@prefix sec: <https://uniit.ru/ontology/sec#> .\n"
+        '<https://uniit.ru/id/asset/db1> sec:confidence "EXTRACTED" .\n'
+    )
+
+    typed = open_store(backend="memory")
+    typed.load(ttl)
+
+    assert typed.canonical_hash() == plain.canonical_hash()
+
+
 def test_serialize_non_empty(store) -> None:
     store.add(TRIPLES)
 
