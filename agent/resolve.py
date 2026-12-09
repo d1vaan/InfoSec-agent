@@ -115,7 +115,16 @@ class AliasTable(BaseModel):
     @model_validator(mode="after")
     def _build_index(self) -> AliasTable:
         index: dict[tuple[str, str], str] = {}
+        owners: dict[str, str] = {}
         for record in self.records:
+            known_owner = owners.get(record.canonical)
+            if known_owner is not None:
+                raise ValueError(
+                    f"{record.canonical}: запись объявлена дважды "
+                    f"(имя {known_owner!r} и {record.aliases[0]!r}); "
+                    "дополнительное имя — алиас в той же записи"
+                )
+            owners[record.canonical] = record.aliases[0]
             for alias in record.aliases:
                 key = (normalize_name(alias), str(record.type))
                 known = index.get(key)

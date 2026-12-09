@@ -173,6 +173,7 @@
 - canonical: ev:vuln-report-2025
   aliases:
     - Отчёт о закрытии уязвимостей за 2025 год
+    - Отчёт о закрытии уязвимостей шлюза удалённого доступа
 
 - canonical: ev:legacy-av-2025
   aliases:
@@ -439,10 +440,6 @@
 - canonical: ev:av-report-2025
   aliases:
     - Отчёт о проверке антивирусной защиты веб-интерфейса реестра
-
-- canonical: ev:vuln-report-2025
-  aliases:
-    - Отчёт о закрытии уязвимостей шлюза удалённого доступа
 
 - canonical: ev:vpn-config-2025
   aliases:

@@ -110,6 +110,21 @@ def test_alias_file_with_duplicate_alias_is_rejected(tmp_path: Path) -> None:
     assert "общее имя" in str(info.value)
 
 
+def test_alias_file_with_duplicate_canonical_is_rejected(tmp_path: Path) -> None:
+    """Один ID — одна запись: иначе у сущности два «канонических» имени."""
+    path = tmp_path / "aliases.yaml"
+    path.write_text(
+        "- canonical: ev:report\n  aliases: [Отчёт за 2025 год]\n"
+        "- canonical: ev:report\n  aliases: [Отчёт о закрытии уязвимостей]\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ResolveError) as info:
+        AliasTable.load(path)
+
+    assert "ev:report" in str(info.value)
+
+
 def test_alias_file_with_bad_canonical_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "aliases.yaml"
     path.write_text("- canonical: not-an-id\n  aliases: [x]\n", encoding="utf-8")

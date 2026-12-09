@@ -93,7 +93,7 @@ ontology/         core.ttl, shapes.ttl [+]
 data/
   scenarios/      [+] S9-фикстура, S1 (10 документов), S2 (8), S3 (9)
   fixtures/llm/   [+] записанные ответы extract-v1 и explain-v1 по подкаталогам сценариев
-  gold/           [ ] эталон для метрик (замораживается на Д8)
+  gold/           [+] S1.ttl — ручная разметка, 144 тройки (заморозка — Д8)
   graph/          [ ] собранные TTL (в .gitignore)
 
 eval/             [ ] dataset, metrics, harness, baselines (U-18..U-21)
@@ -101,7 +101,8 @@ ui/               [ ] Streamlit-приложение (U-17)
 
 tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client,
                       cache, ingest, extract, resolve, graph, shacl, assess, explain,
-                      build, runmeta, meta, scenario_s1, scenario_s2, scenario_s3
+                      build, runmeta, meta, gold_s1, scenario_s1, scenario_s2,
+                      scenario_s3
 docs/             документация, ADR, промты
 ```
 
@@ -145,6 +146,13 @@ make assess S=S2`. Карантин пуст: литералы со снимко
 `unsupported_claim_rate 0.00`. Эталон — только запрещающие ассерты
 (`data/scenarios/S1/expected/findings.yaml`).
 
-`make test` (335 тестов) и `make lint` зелёные. Каждый прогон сборки получает
+Эталон для метрик извлечения — `data/gold/S1.ttl` (T-18): 45 сущностей и 54 связи,
+размечены вручную по текстам документов. На этом корпусе извлечение совпадает с
+разметкой полностью (P = R = F1 = 1.00 по сущностям и по связям); корпус писался
+как однозначный, поэтому цифра говорит о пригодности контрольного сценария, а не
+о качестве модели на реальных документах. Gold есть только у S1 (Т11 в
+`docs/09-open-questions.md`).
+
+`make test` (346 тестов) и `make lint` зелёные. Каждый прогон сборки получает
 паспорт `eval/results/<run_id>/run.json` (модель, промпт, температура, версии
 правил и онтологии, хэш корпуса). Остальные юниты `U-17…U-21` — в работе по плану.

@@ -1,0 +1,259 @@
+# Gold-граф сценария S1 «Реестр обращений» (T-18).
+#
+# Ручная разметка по текстам data/scenarios/S1/docs/*.md. Замораживается тегом
+# gold-v1 (T-22); после заморозки не редактируется — правка означает новую
+# версию датасета и пересчёт всех метрик (docs/05-eval.md).
+#
+# Что входит:
+#   • сущности: тип и каноническое имя (asset:, zone:, cat:, ctl:, ci:, ev:);
+#   • связи: inZone, runsOn, processes, instanceOf, protects, evidencedBy.
+#
+# Чего не входит:
+#   • атрибуты сущностей (sec:status, sec:hasPrivilege) — метрики извлечения в
+#     docs/05 считаются по (тип, имя) и по тройкам связей, не по атрибутам;
+#   • реификация sec:Statement и узлы sec:Document — это провенанс, который
+#     механизм добавляет сам, а не факт из текста;
+#   • выводы: метаправила X-*, находки, «БД без зоны — нарушение». Gold хранит
+#     только то, что утверждают документы.
+#
+# Правило включения связи `evidencedBy`: она стоит там, где документ называет
+# идентификатор доказательства (`ev:...`) либо сам зарегистрирован как
+# доказательство и утверждает наличие меры. Домыслов «документ подтверждает
+# смежную меру» в gold нет.
+#
+# Канонические ID и имена взяты из data/aliases.yaml (блок S1) и ontology/core.ttl,
+# чтобы сравнение не зависело от того, как модель назвала сущность в ответе.
+
+@prefix asset: <https://uniit.ru/id/asset/> .
+@prefix ci:    <https://uniit.ru/id/ci/> .
+@prefix ev:    <https://uniit.ru/id/ev/> .
+@prefix cat:   <https://uniit.ru/ontology/cat#> .
+@prefix ctl:   <https://uniit.ru/ontology/ctl#> .
+@prefix sec:   <https://uniit.ru/ontology/sec#> .
+@prefix zone:  <https://uniit.ru/ontology/zone#> .
+
+# ─────────────────────────────────────────────────────────────
+# Активы — docs/registry.md, таблица «Состав контура»
+# ─────────────────────────────────────────────────────────────
+
+asset:web-s1 a sec:Application ;
+    sec:name "Веб-интерфейс реестра обращений" .
+
+asset:app-s1 a sec:Service ;
+    sec:name "Сервер приложений реестра обращений" .
+
+asset:db-s1 a sec:Database ;
+    sec:name "База данных реестра обращений" .
+
+asset:admws-s1 a sec:Host ;
+    sec:name "АРМ администратора реестра обращений" .
+
+asset:fw-s1 a sec:NetworkDevice ;
+    sec:name "Межсетевой экран контура" .
+
+asset:siem-s1 a sec:Service ;
+    sec:name "Сервер сбора журналов" .
+
+asset:bkp-s1 a sec:Service ;
+    sec:name "Сервер резервного копирования реестра" .
+
+asset:ad-s1 a sec:Service ;
+    sec:name "Служба каталога контура" .
+
+asset:vpn-s1 a sec:Service ;
+    sec:name "Шлюз удалённого доступа" .
+
+asset:jump-s1 a sec:Host ;
+    sec:name "Хост перехода" .
+
+# ─────────────────────────────────────────────────────────────
+# Зоны — docs/registry.md, docs/network-scheme.md
+# ─────────────────────────────────────────────────────────────
+
+zone:lan a sec:Zone ;
+    sec:name "Локальная сеть" .
+
+zone:admin a sec:Zone ;
+    sec:name "Административный сегмент" .
+
+zone:internet-facing a sec:Zone ;
+    sec:name "Интернет-сегмент" .
+
+zone:monitoring a sec:Zone ;
+    sec:name "Зона мониторинга" .
+
+zone:backup a sec:Zone ;
+    sec:name "Зона резервного копирования" .
+
+# ─────────────────────────────────────────────────────────────
+# Категория данных — docs/registry.md, «Пометки»
+# ─────────────────────────────────────────────────────────────
+
+cat:PDn a sec:DataCategory ;
+    sec:name "Персональные данные" .
+
+# ─────────────────────────────────────────────────────────────
+# Типы мер — понятия, названные в docs/policy-2025.md, docs/access-order.md,
+# docs/backup-regulation.md
+# ─────────────────────────────────────────────────────────────
+
+ctl:MFA a sec:Control ;
+    sec:name "Многофакторная аутентификация" .
+
+ctl:UniqueAccounts a sec:Control ;
+    sec:name "Уникальные учётные записи" .
+
+ctl:Antivirus a sec:Control ;
+    sec:name "Антивирусная защита" .
+
+ctl:LeastPrivilege a sec:Control ;
+    sec:name "Минимальные привилегии" .
+
+ctl:Backup a sec:Control ;
+    sec:name "Резервное копирование" .
+
+ctl:CentralLogging a sec:Control ;
+    sec:name "Централизованный сбор журналов" .
+
+ctl:VulnManagement a sec:Control ;
+    sec:name "Управление уязвимостями" .
+
+ctl:RemovableMedia a sec:Control ;
+    sec:name "Контроль съёмных носителей" .
+
+# ─────────────────────────────────────────────────────────────
+# Внедрения мер — docs/policy-2025.md, docs/access-order.md
+# ─────────────────────────────────────────────────────────────
+
+ci:mfa-vpn-s1-01 a sec:ControlImplementation ;
+    sec:name "Многофакторная аутентификация шлюза удалённого доступа реестра" ;
+    sec:instanceOf ctl:MFA ;
+    sec:protects asset:vpn-s1 ;
+    sec:evidencedBy ev:vpn-config-2025 .
+
+ci:mfa-admin-s1-01 a sec:ControlImplementation ;
+    sec:name "Многофакторная аутентификация административного доступа реестра" ;
+    sec:instanceOf ctl:MFA ;
+    sec:protects asset:admws-s1 ;
+    sec:evidencedBy ev:access-order-2025 .
+
+ci:unique-admws-s1-01 a sec:ControlImplementation ;
+    sec:name "Уникальные учётные записи на АРМ администратора реестра" ;
+    sec:instanceOf ctl:UniqueAccounts ;
+    sec:protects asset:admws-s1 ;
+    sec:evidencedBy ev:access-order-2025 .
+
+ci:unique-jump-s1-01 a sec:ControlImplementation ;
+    sec:name "Уникальные учётные записи на хосте перехода" ;
+    sec:instanceOf ctl:UniqueAccounts ;
+    sec:protects asset:jump-s1 ;
+    sec:evidencedBy ev:access-order-2025 .
+
+ci:zni-admws-s1-01 a sec:ControlImplementation ;
+    sec:name "Контроль съёмных носителей на АРМ администратора реестра" ;
+    sec:instanceOf ctl:RemovableMedia ;
+    sec:protects asset:admws-s1 ;
+    sec:evidencedBy ev:media-log-2025 .
+
+ci:zni-jump-s1-01 a sec:ControlImplementation ;
+    sec:name "Контроль съёмных носителей на хосте перехода" ;
+    sec:instanceOf ctl:RemovableMedia ;
+    sec:protects asset:jump-s1 ;
+    sec:evidencedBy ev:media-log-2025 .
+
+ci:av-web-s1-01 a sec:ControlImplementation ;
+    sec:name "Антивирусная защита веб-интерфейса реестра" ;
+    sec:instanceOf ctl:Antivirus ;
+    sec:protects asset:web-s1 ;
+    sec:evidencedBy ev:av-report-2025 .
+
+ci:leastpriv-db-s1-01 a sec:ControlImplementation ;
+    sec:name "Минимальные привилегии при доступе к базе реестра" ;
+    sec:instanceOf ctl:LeastPrivilege ;
+    sec:protects asset:db-s1 ;
+    sec:evidencedBy ev:db-roles-2025 .
+
+ci:backup-db-s1-01 a sec:ControlImplementation ;
+    sec:name "Резервное копирование базы реестра" ;
+    sec:instanceOf ctl:Backup ;
+    sec:protects asset:db-s1 ;
+    sec:evidencedBy ev:restore-act-2025 .
+
+ci:logs-app-s1-01 a sec:ControlImplementation ;
+    sec:name "Централизованный сбор журналов на сервере приложений реестра" ;
+    sec:instanceOf ctl:CentralLogging ;
+    sec:protects asset:app-s1 ;
+    sec:evidencedBy ev:siem-export-2025 .
+
+ci:logs-ad-s1-01 a sec:ControlImplementation ;
+    sec:name "Централизованный сбор журналов на службе каталога реестра" ;
+    sec:instanceOf ctl:CentralLogging ;
+    sec:protects asset:ad-s1 ;
+    sec:evidencedBy ev:siem-export-2025 .
+
+ci:logs-bkp-s1-01 a sec:ControlImplementation ;
+    sec:name "Централизованный сбор журналов на сервере резервного копирования реестра" ;
+    sec:instanceOf ctl:CentralLogging ;
+    sec:protects asset:bkp-s1 ;
+    sec:evidencedBy ev:siem-export-2025 .
+
+ci:vuln-vpn-s1-01 a sec:ControlImplementation ;
+    sec:name "Управление уязвимостями шлюза удалённого доступа реестра" ;
+    sec:instanceOf ctl:VulnManagement ;
+    sec:protects asset:vpn-s1 ;
+    sec:evidencedBy ev:vuln-report-2025 .
+
+# ─────────────────────────────────────────────────────────────
+# Доказательства — идентификаторы названы в тексте документов
+# ─────────────────────────────────────────────────────────────
+
+ev:vpn-config-2025 a sec:Evidence ;
+    sec:name "Выгрузка конфигурации шлюза удалённого доступа" .
+
+ev:access-order-2025 a sec:Evidence ;
+    sec:name "Приказ о допуске к административному сегменту" .
+
+ev:av-report-2025 a sec:Evidence ;
+    sec:name "Отчёт о проверке антивирусной защиты веб-интерфейса реестра" .
+
+ev:db-roles-2025 a sec:Evidence ;
+    sec:name "Выгрузка ролей доступа к базе реестра" .
+
+ev:restore-act-2025 a sec:Evidence ;
+    sec:name "Акт проверки восстановления базы реестра" .
+
+ev:siem-export-2025 a sec:Evidence ;
+    sec:name "Выгрузка SIEM за 2025 год" .
+
+ev:media-log-2025 a sec:Evidence ;
+    sec:name "Журнал учёта носителей за 2025 год" .
+
+ev:vuln-report-2025 a sec:Evidence ;
+    sec:name "Отчёт о закрытии уязвимостей шлюза удалённого доступа" .
+
+# ─────────────────────────────────────────────────────────────
+# Размещение по зонам — docs/registry.md (таблица) и docs/network-scheme.md
+# ─────────────────────────────────────────────────────────────
+
+asset:web-s1 sec:inZone zone:lan .
+asset:app-s1 sec:inZone zone:lan .
+asset:db-s1 sec:inZone zone:lan .
+asset:admws-s1 sec:inZone zone:admin .
+asset:ad-s1 sec:inZone zone:admin .
+asset:jump-s1 sec:inZone zone:admin .
+asset:fw-s1 sec:inZone zone:internet-facing .
+asset:vpn-s1 sec:inZone zone:internet-facing .
+asset:siem-s1 sec:inZone zone:monitoring .
+asset:bkp-s1 sec:inZone zone:backup .
+
+# docs/network-scheme.md: «работает на межсетевом экране asset:fw-s1»
+asset:vpn-s1 sec:runsOn asset:fw-s1 .
+
+# ─────────────────────────────────────────────────────────────
+# Обработка персональных данных — docs/registry.md, «Пометки»
+# ─────────────────────────────────────────────────────────────
+
+asset:web-s1 sec:processes cat:PDn .
+asset:app-s1 sec:processes cat:PDn .
+asset:db-s1 sec:processes cat:PDn .
+asset:bkp-s1 sec:processes cat:PDn .
