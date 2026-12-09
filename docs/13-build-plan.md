@@ -668,6 +668,7 @@ def build_scenario(
     llm: LLMClient,
     *,
     run_date: date | None = None,  # None → date.today()
+    now: datetime | None = None,   # метка времени прогона, None → текущий UTC
 ) -> BuildSummary: ...
 
 class BuildError(Exception):  # сценарий не собран: вход или окружение
@@ -675,6 +676,8 @@ class BuildInvalid(BuildError):  # прогон недействителен (к
 
 class BuildSummary(BaseModel):
     scenario_id: str
+    run_id: str                     # из U-15, задаёт каталог прогона
+    corpus_hash: str                # sha256 корпуса сценария
     run_date: date
     documents: int
     chunks: int
@@ -690,6 +693,7 @@ class BuildSummary(BaseModel):
     graph_path: Path
     shacl_path: Path
     extractions_path: Path
+    run_meta_path: Path             # run.json
     warnings: list[str]             # отсортированы; префикс = стадия
 ```
 
@@ -698,13 +702,16 @@ class BuildSummary(BaseModel):
 quarantine → запись. Кэш ключуется версией промпта `extract-<prompt_version>` —
 той же строкой, что и каталог фикстур.
 **Запись:** `settings.graph_dir / <S>.ttl` (граф после карантина),
-`settings.runs_dir / "<S>-build" / "shacl.json"` (полный `ValidationReport`),
-`.../extractions.json` (список `ExtractionResult`, порядок чанков). Каталог
-`<S>-build` — временный: в `U-15` его сменит `eval/results/<run_id>/`.
+`settings.runs_dir / <run_id> / "shacl.json"` (полный `ValidationReport`),
+`.../extractions.json` (список `ExtractionResult`, порядок чанков) и
+`.../run.json` (паспорт прогона из `U-15` плюс поле `scenario`). Каталог
+прогона создаётся заново каждый раз: повторные прогоны не перетирают друг
+друга, пока различается метка времени.
 **Инварианты:** `ExtractionError` / `LLMUnavailable` по чанку → чанк в карантин,
 warning `chunk_quarantined:<id>:<причина>`, прогон продолжается; карантин
 > 20% чанков → `BuildInvalid` и **ни один** файл не пишется; повторный прогон на
-кэше не зовёт модель и даёт тот же `canonical_hash`.
+кэше не зовёт модель и даёт тот же `canonical_hash`; `corpus_hash` не зависит от
+метки времени, `run_id` — зависит.
 **CLI:** `python -m agent.build --scenario S9 [--offline] [--run-date YYYY-MM-DD]
 [--scenario-dir PATH]`. `--offline` собирает `Settings` без env-переменных и
 берёт `RecordedClient`. Коды: `0` — собрано, `2` — нет сценария / нет фикстур /
@@ -724,29 +731,64 @@ warning `chunk_quarantined:<id>:<причина>`, прогон продолжа
 
 ```python
 @dataclass(frozen=True)
-class RunMeta:
+class RunMeta:                     # __post_init__ валидирует все поля
     run_id: str
     architecture: Literal["graph", "llm_only"]
-    model: str
-    model_version: str
+    model: str                     # исходное имя модели, например "qwen3:8b"
+    model_version: str             # по умолчанию равно model
     prompt_version: str
     temperature: float
-    corpus_hash: str
+    corpus_hash: str               # sha256, нижний регистр
     rules_version: str
     ontology_version: str
-    started_at: datetime
+    started_at: datetime           # UTC, без микросекунд
 
-def corpus_hash(paths: Iterable[Path]) -> str: ...
-def ontology_version(path: Path = Path("ontology/core.ttl")) -> str: ...
-def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> RunMeta: ...
+@dataclass(frozen=True)
+class RunIdParts:
+    started_at: datetime
+    model: str                     # slug из run_id, не исходное имя
+    architecture: str
+    temperature: float
+
+class RunMetaError(Exception):     # поле/файл не найден или невалиден
+
+def corpus_hash(paths: Iterable[Path], *, root: Path | None = None) -> str: ...
+def ontology_version(path: Path = ONTOLOGY_PATH) -> str: ...
+def rules_version(path: Path = RULES_PATH) -> str: ...
+def build_run_meta(
+    settings: Settings,
+    corpus: Path,
+    *,
+    architecture: Literal["graph", "llm_only"],
+    model: str | None = None,          # None → extractor_model
+    model_version: str | None = None,  # None → model
+    now: datetime | None = None,       # None → текущий UTC
+) -> RunMeta: ...
+def parse_run_id(run_id: str) -> RunIdParts: ...
 ```
 
-**Инварианты:** `run_id = "<UTC ts>__<model>__<architecture>__t<temperature>"`;
-`corpus_hash` — sha256 содержимого отсортированных путей; отсутствие любого поля
-→ `RunMetaError`.
-**Тесты:** `tests/test_runmeta.py` — перестановка файлов не меняет хэш; изменение
-файла меняет; `run_id` разбирается обратно в компоненты.
-**Acceptance:** `uv run pytest tests/test_runmeta.py -q`.
+**`run_id`:** `<UTC ts>__<model-slug>__<architecture>__t<temperature>`, например
+`20261209T153005Z__qwen3-8b__graph__t0`. Метка времени — `%Y%m%dT%H%M%SZ`,
+температура — `:g` (`t0`, `t0.2`), модель — всё вне `[A-Za-z0-9._-]` заменено на
+`-`, чтобы имя годилось для каталога. Поэтому `parse_run_id` возвращает slug, а
+не исходное имя модели: исходное лежит в `RunMeta.model`.
+**`corpus_hash`:** sha256 по отсортированным парам «путь внутри корпуса + sha256
+содержимого». Порядок аргументов не влияет, переименование файла — влияет,
+перенос корня в другой каталог — нет. Пустой список, каталог вместо файла и
+файл вне `root` → `RunMetaError`.
+**Версии:** онтология — `owl:versionInfo` из `ontology/core.ttl`; правила — поле
+`version` в `rules/fstec17-core.yaml`. Нет файла или поля → `RunMetaError`.
+**Инварианты:** отсутствие или пустота любого поля, отрицательная температура,
+хэш не в формате sha256, `started_at` без часового пояса, неизвестная
+архитектура → `RunMetaError`; `now` без пояса → `RunMetaError`; `started_at`
+приводится к UTC и обрезается до секунд, чтобы `run_id` и `parse_run_id`
+сходились.
+**Тесты:** `tests/test_runmeta.py` — 23 кейса: порядок файлов не меняет хэш,
+изменение содержимого и переименование меняют, пустой/битый вход, версии
+онтологии и правил, формат и безопасность `run_id`, разбор обратно, отказ на
+naive-времени и пустых полях.
+**Acceptance:** `uv run pytest tests/test_runmeta.py -q`; `make graph S=S9`
+пишет `eval/results/<run_id>/run.json`.
 
 ### U-16. meta (V1–V2, сокращённо)
 
@@ -819,6 +861,7 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 | 9 | `data/fixtures/expected/S9.findings.yaml` — 5 находок полного каталога на S9 (2 актива: `db-pdn-s2`, `web-pay-01`) |
 | 10 | `data/fixtures/llm/explain-v1/fnd_FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
 | 11 | новых файлов нет: `build` собирает S9 на уже записанном `extract-v1`; сценарий для проверки порога карантина (≥ 5 чанков, один сбойный) создаётся тестом в `tmp_path` |
+| 12 | новых файлов нет: корпус для `corpus_hash` — каталог `data/scenarios/S9` целиком; `run_id` в тестах фиксируется через `now=2026-12-09T15:30:05Z` |
 
 Имя файла фикстуры — `request_id`, у которого всё вне `[A-Za-z0-9._-]` заменено
 на `_` (`agent/llm/client.py::fixture_path`). Поэтому `doc:registry#c00`

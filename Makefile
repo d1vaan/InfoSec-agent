@@ -41,4 +41,4 @@ ui:
 	uv run streamlit run ui/app.py
 
 clean:
-	rm -rf data/graph/*.ttl eval/results/*.json eval/results/*/ eval/results/cache
+	rm -rf data/graph/*.ttl eval/results/*/ eval/results/*.json

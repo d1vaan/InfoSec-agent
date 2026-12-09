@@ -75,7 +75,7 @@ agent/            пайплайн оценки
   explain.py      [+] подграф → объяснение с цитатами (U-13)
   build.py        [+] сборка графа сценария одной командой (U-14)
   settings.py     [+] конфиг из окружения (U-02)
-  runmeta.py      [ ] метаданные прогона, run_id (U-15)
+  runmeta.py      [+] метаданные прогона, run_id, хэш корпуса (U-15)
   meta.py         [ ] сквозные проверки X-* (U-16)
   llm/            [+] client.py, cache.py (U-03, U-04)
 
@@ -100,7 +100,7 @@ ui/               [ ] Streamlit-приложение (U-17)
 
 tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client,
                       cache, ingest, extract, resolve, graph, shacl, assess, explain,
-                      build
+                      build, runmeta
 docs/             документация, ADR, промты
 ```
 
@@ -110,11 +110,13 @@ docs/             документация, ADR, промты
 `docs/13-build-plan.md`. Окружение поднято (`uv`, Python 3.11). Реализованы
 `U-01 models`, `U-02 settings`, `U-03 llm_client`, `U-04 cache`, `U-05 ingest`,
 `U-06 extract`, `U-07 resolve`, `U-08 store`, `U-09 graph`, `U-10 validate`,
-`U-11 rules_compile`, `U-12 assess`, `U-13 explain`, `U-14 build`; фикстура `S9`
+`U-11 rules_compile`, `U-12 assess`, `U-13 explain`, `U-14 build`, `U-15 runmeta`;
+фикстура `S9`
 проходит путь одной командой `make demo S=S9`: «документ → чанки → проверенные
 факты → канонические сущности → граф с провенансом → SHACL без нарушений →
 checklist и находки с покрытием → объяснение с проверенными ссылками» (42 тройки,
 3 утверждения, карантин пуст, 5 применимых правил из 10, 1 записанное
 объяснение: 2 утверждения из 3, одно отброшено как ссылка вне подграфа).
-`make test` (255 тестов) и `make lint` зелёные. Остальные юниты `U-15…U-21` —
-в работе по плану.
+`make test` (279 тестов) и `make lint` зелёные. Каждый прогон сборки получает
+паспорт `eval/results/<run_id>/run.json` (модель, промпт, температура, версии
+правил и онтологии, хэш корпуса). Остальные юниты `U-16…U-21` — в работе по плану.

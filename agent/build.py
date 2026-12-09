@@ -5,7 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date
+from dataclasses import asdict
+from datetime import date, datetime
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,6 +18,7 @@ from agent.llm.cache import CachedClient, JsonCache
 from agent.llm.client import LiteLLMClient, LLMClient, LLMUnavailable, RecordedClient
 from agent.models import ExtractionResult
 from agent.resolve import AliasTable, ResolveError, resolve
+from agent.runmeta import RunMetaError, build_run_meta
 from agent.settings import Settings, SettingsError, load_settings
 from agent.store import open_store
 from agent.validate import ValidateError, apply_quarantine, validate
@@ -46,6 +48,8 @@ class BuildSummary(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     scenario_id: str
+    run_id: str
+    corpus_hash: str
     run_date: date
     documents: int = 0
     chunks: int = 0
@@ -61,6 +65,7 @@ class BuildSummary(BaseModel):
     graph_path: Path
     shacl_path: Path
     extractions_path: Path
+    run_meta_path: Path
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -105,12 +110,14 @@ def build_scenario(
     llm: LLMClient,
     *,
     run_date: date | None = None,
+    now: datetime | None = None,
 ) -> BuildSummary:
-    """Собрать граф сценария и записать граф, отчёт SHACL и извлечения."""
+    """Собрать граф сценария и записать граф, отчёт SHACL, извлечения и паспорт."""
     scenario_dir = Path(scenario_dir)
     ingested = ingest_scenario(scenario_dir)
     scenario_id = ingested.manifest.id
     today = run_date or date.today()
+    meta = build_run_meta(settings, scenario_dir, architecture="graph", now=now)
 
     prompt_version = _prompt_version(settings)
     cache = JsonCache(settings.runs_dir / "cache")
@@ -140,10 +147,11 @@ def build_scenario(
     report = validate(store)
     clean = apply_quarantine(store, report)
 
-    runs_dir = settings.runs_dir / f"{scenario_id}-build"
+    runs_dir = settings.runs_dir / meta.run_id
     graph_path = settings.graph_dir / f"{scenario_id}.ttl"
     shacl_path = runs_dir / "shacl.json"
     extractions_path = runs_dir / "extractions.json"
+    run_meta_path = runs_dir / "run.json"
 
     _write(graph_path, clean.serialize())
     _write(shacl_path, _dump(report.model_dump(mode="json")))
@@ -151,9 +159,12 @@ def build_scenario(
         extractions_path,
         _dump([item.model_dump(mode="json") for item in extractions]),
     )
+    _write(run_meta_path, _dump({**asdict(meta), "scenario": scenario_id}))
 
     return BuildSummary(
         scenario_id=scenario_id,
+        run_id=meta.run_id,
+        corpus_hash=meta.corpus_hash,
         run_date=today,
         documents=len(ingested.documents),
         chunks=total,
@@ -169,12 +180,21 @@ def build_scenario(
         graph_path=graph_path,
         shacl_path=shacl_path,
         extractions_path=extractions_path,
+        run_meta_path=run_meta_path,
         warnings=sorted(warnings),
     )
 
 
+def _json_default(value: object) -> object:
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, Path):
+        return str(value)
+    raise TypeError(f"не сериализуется в JSON: {type(value).__name__}")
+
+
 def _dump(payload: object) -> str:
-    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    return json.dumps(payload, ensure_ascii=False, indent=2, default=_json_default) + "\n"
 
 
 def _offline_settings() -> Settings:
@@ -233,7 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     except BuildInvalid as exc:
         print(f"прогон недействителен: {exc}", file=sys.stderr)
         return 3
-    except (IngestError, ResolveError, ValidateError, BuildError) as exc:
+    except (IngestError, ResolveError, RunMetaError, ValidateError, BuildError) as exc:
         print(f"сборка не удалась: {exc}", file=sys.stderr)
         return 2
 
@@ -242,6 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         f"карантин {len(summary.quarantined_chunks)} ({summary.quarantine_share:.0%}), "
         f"троек {summary.triples}, утверждений {summary.statements}"
     )
+    print(f"прогон: {summary.run_id}")
     print(f"канонический хэш: {summary.canonical_hash}")
     print(f"записано: {summary.graph_path}")
     if not summary.conforms:

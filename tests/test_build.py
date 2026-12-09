@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,7 @@ FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1"
 GOLDEN = ROOT / "data" / "fixtures" / "graph" / "S9.expected.ttl"
 GOLDEN_TRIPLES = 42
 RUN_DATE = date(2026, 12, 9)
+NOW = datetime(2026, 12, 9, 15, 30, 5, tzinfo=UTC)
 
 
 def settings_for(root: Path, **overrides: Any) -> Settings:
@@ -137,14 +138,15 @@ def test_build_graph_matches_golden(tmp_path: Path) -> None:
 
 def test_build_writes_graph_shacl_and_extractions(tmp_path: Path) -> None:
     summary = build_scenario(
-        S9, settings_for(tmp_path), RecordedClient(FIXTURES), run_date=RUN_DATE
+        S9, settings_for(tmp_path), RecordedClient(FIXTURES), run_date=RUN_DATE, now=NOW
     )
 
+    runs = tmp_path / "eval" / "results" / summary.run_id
+    assert summary.run_id == "20261209T153005Z__recorded__graph__t0"
     assert summary.graph_path == tmp_path / "data" / "graph" / "S9.ttl"
-    assert summary.shacl_path == tmp_path / "eval" / "results" / "S9-build" / "shacl.json"
-    assert summary.extractions_path == (
-        tmp_path / "eval" / "results" / "S9-build" / "extractions.json"
-    )
+    assert summary.shacl_path == runs / "shacl.json"
+    assert summary.extractions_path == runs / "extractions.json"
+    assert summary.run_meta_path == runs / "run.json"
 
     turtle = summary.graph_path.read_text(encoding="utf-8")
     assert "sec:Statement" in turtle
@@ -158,6 +160,26 @@ def test_build_writes_graph_shacl_and_extractions(tmp_path: Path) -> None:
         "doc:registry#c00",
         "doc:registry#c01",
     ]
+
+    meta = json.loads(summary.run_meta_path.read_text(encoding="utf-8"))
+    assert meta["run_id"] == summary.run_id
+    assert meta["architecture"] == "graph"
+    assert meta["prompt_version"] == "v1"
+    assert meta["rules_version"] == "1"
+    assert meta["ontology_version"] == "0.1.1"
+    assert meta["corpus_hash"] == summary.corpus_hash
+
+
+def test_build_run_meta_distinguishes_repeats(tmp_path: Path) -> None:
+    settings = settings_for(tmp_path)
+    client = RecordedClient(FIXTURES)
+
+    first = build_scenario(S9, settings, client, run_date=RUN_DATE, now=NOW)
+    second = build_scenario(S9, settings, client, run_date=RUN_DATE, now=NOW + timedelta(seconds=1))
+
+    assert first.run_id != second.run_id
+    assert first.shacl_path.parent != second.shacl_path.parent
+    assert first.corpus_hash == second.corpus_hash
 
 
 def test_repeat_build_is_served_from_cache(tmp_path: Path) -> None:

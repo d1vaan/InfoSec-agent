@@ -20,6 +20,7 @@
 | 2026-12-09 | T-15 | done | `agent/explain.py`: подграф ≤ 40 троек, промпт со списком допустимых ID, 1 retry, `postcheck` и `unsupported_claim_rate`; `make test` — 244 passed |
 | 2026-12-09 | T-16 | done | `rules/fstec17-core.yaml`: 10 правил ФСТЭК №17 + ISO и 4 сквозных `X-*`; `rules/_schema.yaml`, все компилируются в SPARQL (`tests/test_rules_compile.py`) |
 | 2026-12-09 | T-31 | done | `agent/build.py`: ingest → extract (кэш) → resolve → graph → validate → файлы; порог карантина 20% (Т8 в `docs/09`); `make graph S=S9` и `make demo S=S9` — код 0; `make test` — 255 passed |
+| 2026-12-09 | T-32 | done | `agent/runmeta.py`: `RunMeta`, `run_id`, `corpus_hash`, версии правил и онтологии, `parse_run_id`; `build` пишет `eval/results/<run_id>/run.json`; `make test` — 279 passed |
 
 ## Инфраструктура
 
@@ -52,6 +53,7 @@
 | T-15 | Explainer + постпроверка цитат | Р2 | T-14 | `agent/explain.py` | `unsupported_claim_rate` считается |
 | T-16 | Каталог правил v0 (10 + 4 сквозных) | Р1 | T-13 | `rules/fstec17-core.yaml` | каждый пункт с rationale и тестом |
 | T-31 | Сборка графа сценария одной командой (U-14) | Р2 | T-11, T-14, T-15 | `agent/build.py` | `make graph S=S9` — код 0, файл непустой |
+| T-32 | Паспорт прогона и `run_id` (U-15) | Р2 | T-01, T-02 | `agent/runmeta.py` | `run_id` разбирается обратно, хэш корпуса стабилен |
 
 ## Данные
 
