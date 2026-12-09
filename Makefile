@@ -1,4 +1,5 @@
 S ?= S2
+R ?=
 
 .PHONY: setup test lint fmt graph assess explain demo eval ui clean
 
@@ -20,7 +21,7 @@ graph:
 	uv run python -m agent.build --scenario $(S)
 
 assess:
-	uv run python -m agent.assess --scenario $(S)
+	uv run python -m agent.assess --scenario $(S) $(if $(R),--only-rule $(R),)
 
 eval:
 	uv run python -m eval.harness --config eval/configs/default.yaml

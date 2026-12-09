@@ -237,6 +237,7 @@ class ChecklistRow(_Strict):
     score: float = Field(ge=0.0, le=1.0)
     ci_id: CiId | None = None
     evidence: list[EvId] = Field(default_factory=list)
+    alternatives: list[CiId] = Field(default_factory=list)
 
 
 class Coverage(_Strict):

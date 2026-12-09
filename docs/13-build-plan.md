@@ -564,28 +564,41 @@ def compile_file(path: Path) -> list[CompiledRule]: ...
 
 ```python
 def assess(store: GraphStore, compiled: list[CompiledRule], *,
-           only_rule: str | None = None) -> AssessmentResult: ...
+           only_rule: str | None = None,
+           scenario_id: str = "unknown") -> AssessmentResult: ...
 def coverage(rows: list[ChecklistRow]) -> Coverage: ...
 ```
 
 **Статусная матрица** (из `docs/04-rules.md`, не переписывается): `implemented` +
 доказательство → `compliant`; `implemented` без доказательства → `unconfirmed`;
-`planned` → `planned`; `failed` → `failed`; меры нет → `missing`. Несколько
+`planned` → `planned`; `failed` → `failed`; меры нет → `missing`. Статус меры
+берётся из `sec:status`, отсутствующий или незнакомый статус трактуется как
+`unconfirmed`. Если у правила `require.evidence: optional`, доказательство не
+требуется; если `forbidden` — доказательства не попадают в строку. Несколько
 внедрений → приоритет `compliant > unconfirmed > planned > failed`, остальные в
-`alternatives`.
+`alternatives` (поле `ChecklistRow`). Актив с `sec:confidence "AMBIGUOUS"` даёт
+статус `unknown` и в знаменатель покрытия не входит.
 **Находки:** `missing`/`failed` → `on_fail`; `unconfirmed`/`planned` →
-`on_partial` (при отсутствии — `on_fail`); `compliant` — нет. ID —
-`fnd:<rule>-<asset-slug>`, `justifiedBy` — узел актива, `Statement` связи и узел
-`req:<rule>`.
+`on_partial` (при отсутствии — `on_fail`); `compliant`/`unknown` — нет. ID —
+`fnd:<rule>-<asset-slug>`, `justifiedBy` — узел актива, `Statement` связи
+(`rdf:subject` = актив) и узел `req:<rule>`.
 **Coverage:** формула `ADR-0003`; `unknown` из знаменателя исключается,
 считается `data_coverage`; `top_gaps` — 5 наибольших вкладов потерь.
+**Meta-правила пропускаются:** компилятор отдаёт для `kind: meta` заглушку
+`FILTER(false)`, поэтому `assess` их не исполняет; `X-*`-находки приходят из
+`U-16` и сливаются на этапе `build`. `only_rule` с meta-ID или неизвестным ID →
+`AssessError`.
 **Порядок:** сортировка `(rule_id, asset_id)`; два прогона → идентичный JSON.
-**CLI:** `python -m agent.assess --scenario S2 [--only-rule ID]` — читает
-`data/graph/<S>.ttl`, пишет `eval/results/<run_id>/assess.json`, печатает таблицу
-и coverage.
+**CLI:** `python -m agent.assess --scenario S2 [--only-rule ID] [--graph PATH]
+[--out PATH] [--rules PATH]` — читает `data/graph/<S>.ttl`, пишет
+`eval/results/<S>-assess/assess.json`, печатает таблицу и coverage; нет графа →
+код 2 и сообщение в stderr.
 **Тесты:** `tests/test_assess.py` — матрица статусов на мини-графе, поведение при
-двух внедрениях, `only_rule`, детерминизм JSON, покрытие на известном ответе.
-**Acceptance:** `uv run pytest tests/test_assess.py -q`.
+двух внедрениях, `only_rule`, детерминизм JSON, покрытие на известном ответе,
+`unknown`-актив вне знаменателя, золотой `S9`, CLI.
+**Acceptance:** `uv run pytest tests/test_assess.py -q`. Проверка руками до `U-14`
+(пока нет `data/graph/S9.ttl`):
+`uv run python -m agent.assess --scenario S9 --graph data/fixtures/graph/S9.expected.ttl`.
 
 ### U-13. explain
 
@@ -733,7 +746,7 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 | 6 | `data/aliases.yaml` — 4 записи (две базы, зона, категория; для asset нужен явный `type`); второй чанк реального документа `doc:registry#c01` и его ответ `doc_registry_c01.json` с алиасом |
 | 7 | `data/fixtures/graph/S9.expected.ttl` — золотой граф S9: 42 тройки, 3 утверждения (сверка по `canonical_hash`, `run_date=2026-12-09`) |
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
-| 9 | `data/fixtures/expected/S9.findings.yaml` — одна находка `fnd:FSTEC17-IAF.1-db-pdn-s2` |
+| 9 | `data/fixtures/expected/S9.findings.yaml` — 5 находок полного каталога на S9 (2 актива: `db-pdn-s2`, `web-pay-01`) |
 | 10 | `data/fixtures/llm/explain-v1/fnd-FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
 
 Имя файла фикстуры — `request_id`, у которого всё вне `[A-Za-z0-9._-]` заменено
