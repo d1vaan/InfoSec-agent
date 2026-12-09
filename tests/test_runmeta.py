@@ -114,7 +114,7 @@ def test_corpus_hash_rejects_path_outside_root(tmp_path: Path) -> None:
 
 
 def test_ontology_version_reads_ttl() -> None:
-    assert ontology_version() == "0.1.1"
+    assert ontology_version() == "0.1.2"
     assert ontology_version() == ontology_version(ONTOLOGY_PATH)
 
 
@@ -161,7 +161,7 @@ def test_build_run_meta_describes_run(tmp_path: Path) -> None:
     assert meta.prompt_version == "v1"
     assert meta.temperature == 0.0
     assert meta.rules_version == "1"
-    assert meta.ontology_version == "0.1.1"
+    assert meta.ontology_version == "0.1.2"
     assert meta.started_at == NOW
 
 
@@ -283,7 +283,7 @@ def test_run_meta_rejects_empty_fields() -> None:
         "temperature": 0.0,
         "corpus_hash": "a" * 64,
         "rules_version": "1",
-        "ontology_version": "0.1.1",
+        "ontology_version": "0.1.2",
         "started_at": NOW,
     }
 
@@ -303,7 +303,7 @@ def test_run_meta_rejects_bad_hash_and_architecture() -> None:
         "temperature": 0.0,
         "corpus_hash": "a" * 64,
         "rules_version": "1",
-        "ontology_version": "0.1.1",
+        "ontology_version": "0.1.2",
         "started_at": NOW,
     }
 

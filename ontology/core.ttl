@@ -12,7 +12,7 @@
 <https://uniit.ru/ontology/sec> a owl:Ontology ;
     rdfs:label "Security Assessment Ontology"@en ;
     rdfs:label "Онтология оценки защищённости"@ru ;
-    owl:versionInfo "0.1.1" ;
+    owl:versionInfo "0.1.2" ;
     rdfs:comment "Версия фиксируется в метаданных каждого прогона. Расширение — только через ADR."@ru .
 
 # ─────────────────────────────────────────────────────────────

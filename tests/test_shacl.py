@@ -10,7 +10,6 @@ from agent.store import GraphStore, StoreError, open_store
 from agent.validate import (
     ValidateError,
     ValidationReport,
-    Violation,
     apply_quarantine,
     validate,
 )
@@ -26,6 +25,7 @@ STMT = f"{ID}/stmt/0123456789abcdef"
 PREFIXES = """
 @prefix sec: <https://uniit.ru/ontology/sec#> .
 @prefix ctl: <https://uniit.ru/ontology/ctl#> .
+@prefix cat: <https://uniit.ru/ontology/cat#> .
 @prefix zone: <https://uniit.ru/ontology/zone#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 """
@@ -33,7 +33,8 @@ PREFIXES = """
 DOC_NODE = f'<{DOC}> a sec:Document ; sec:path "docs/registry.md" ; sec:kind "registry" .'
 
 MISSING_ZONE = "Актив должен принадлежать ровно одной зоне"
-PDN_WARNING = "БД без зоны: невозможно оценить применимые требования"
+TWO_ZONES = "Актив не должен принадлежать нескольким зонам сразу"
+PDN_WARNING = "БД с ПДн без зоны: невозможно оценить применимые требования"
 NO_DATE = "Утверждение должно иметь дату фиксации"
 NO_EVIDENCE = "Мера помечена как implemented, но не имеет доказательства"
 
@@ -44,12 +45,29 @@ def store_of(*fragments: str) -> GraphStore:
     return store
 
 
-def asset(slug: str = "db01", type_name: str = "Database", zone: str | None = "zone:dmz") -> str:
+def asset(
+    slug: str = "db01",
+    type_name: str = "Database",
+    zone: str | None = "zone:dmz",
+    pdn: bool = True,
+) -> str:
     membership = f"sec:inZone {zone} ;" if zone else ""
+    data = "sec:processes cat:PDn ;" if pdn else ""
     return (
         f"<{ID}/asset/{slug}> a sec:{type_name} ;"
         f'    sec:name "Актив {slug}" ;'
         f"    {membership}"
+        f"    {data}"
+        f'    sec:confidence "EXTRACTED" .'
+    )
+
+
+def two_zone_asset(slug: str = "web01", type_name: str = "Host") -> str:
+    """Актив в двух зонах сразу — гарантированный violation для тестов карантина."""
+    return (
+        f"<{ID}/asset/{slug}> a sec:{type_name} ;"
+        f'    sec:name "Актив {slug}" ;'
+        f"    sec:inZone zone:dmz, zone:monitoring ;"
         f'    sec:confidence "EXTRACTED" .'
     )
 
@@ -134,34 +152,41 @@ def test_golden_s9_conforms() -> None:
 # --- нарушения -----------------------------------------------------------
 
 
-def test_asset_without_zone_is_violation() -> None:
+def test_asset_without_zone_is_warning() -> None:
+    """Не-Database без зоны остаётся в графе: meta-правило X-UNCLASSIFIED объяснит пробел."""
     report = validate(store_of(DOC_NODE, asset(type_name="Host", zone=None)))
 
-    assert report.conforms is False
-    assert report.violations == [
-        Violation(
-            focus_node="asset:db01",
-            path="sec:inZone",
-            message=MISSING_ZONE,
-            severity="Violation",
-        )
+    assert report.conforms is True
+    assert report.violations == []
+    assert report.quarantined == []
+    assert [(item.focus_node, item.path, item.severity) for item in report.warnings] == [
+        ("asset:db01", "sec:inZone", "Warning")
     ]
-    assert report.quarantined == ["asset:db01"]
+    assert report.warnings[0].message == MISSING_ZONE
 
 
 def test_asset_in_two_zones_is_violation() -> None:
-    two_zones = (
-        f"<{ID}/asset/db01> a sec:Database ;"
-        f'    sec:name "БД" ;'
-        f"    sec:inZone zone:dmz, zone:monitoring ;"
+    report = validate(store_of(DOC_NODE, two_zone_asset(slug="db01")))
+
+    assert [(item.focus_node, item.path, item.message) for item in report.violations] == [
+        ("asset:db01", "sec:inZone", TWO_ZONES)
+    ]
+
+
+def test_typed_string_status_is_accepted() -> None:
+    """`"planned"^^xsd:string` — тот же литерал, что и `"planned"` (RDF 1.1)."""
+    typed = (
+        f"<{ID}/ci/mfa-01> a sec:ControlImplementation ;"
+        f"    sec:instanceOf ctl:MFA ;"
+        f"    sec:protects <{ASSET}> ;"
+        f'    sec:status "planned"^^<http://www.w3.org/2001/XMLSchema#string> ;'
         f'    sec:confidence "EXTRACTED" .'
     )
 
-    report = validate(store_of(DOC_NODE, two_zones))
+    report = validate(store_of(DOC_NODE, asset(), typed))
 
-    assert [(item.focus_node, item.path) for item in report.violations] == [
-        ("asset:db01", "sec:inZone")
-    ]
+    assert report.conforms is True
+    assert report.violations == []
 
 
 def test_warning_does_not_break_conformance() -> None:
@@ -189,11 +214,19 @@ def test_planned_implementation_has_no_warning() -> None:
     assert report.warnings == []
 
 
-def test_database_without_zone_gives_violation_and_warning() -> None:
+def test_database_with_pdn_without_zone_gives_violation_and_warning() -> None:
     report = validate(store_of(DOC_NODE, asset(zone=None)))
 
-    assert [item.message for item in report.violations] == [MISSING_ZONE]
-    assert [item.message for item in report.warnings] == [PDN_WARNING]
+    assert [item.message for item in report.violations] == [PDN_WARNING]
+    assert report.quarantined == ["asset:db01"]
+    assert [item.message for item in report.warnings] == [MISSING_ZONE]
+
+
+def test_database_without_pdn_and_zone_is_only_warning() -> None:
+    report = validate(store_of(DOC_NODE, asset(type_name="Database", zone=None, pdn=False)))
+
+    assert report.violations == []
+    assert [item.message for item in report.warnings] == [MISSING_ZONE]
 
 
 def test_statement_without_date_is_violation() -> None:
@@ -210,8 +243,8 @@ def test_violations_are_sorted_and_unique() -> None:
     report = validate(
         store_of(
             DOC_NODE,
-            asset(slug="db02", type_name="Host", zone=None),
-            asset(slug="db01", type_name="Host", zone=None),
+            two_zone_asset(slug="db02"),
+            two_zone_asset(slug="db01"),
         )
     )
 
@@ -232,7 +265,7 @@ def quarantined_pair() -> GraphStore:
     return store_of(
         DOC_NODE,
         asset(slug="db01"),
-        asset(slug="web01", type_name="Host", zone=None),
+        two_zone_asset(slug="web01"),
         statement(),
     )
 
@@ -257,11 +290,12 @@ def test_quarantine_keeps_healthy_nodes() -> None:
     clean = apply_quarantine(store, validate(store))
 
     assert clean.query("SELECT ?a WHERE { ?a a sec:Database ; sec:name ?n }") == [{"a": ASSET}]
-    assert len(clean) == len(store) - 3
+    doomed = store.query(f"SELECT ?p ?o WHERE {{ <{ID}/asset/web01> ?p ?o }}")
+    assert len(clean) == len(store) - len(doomed)
 
 
 def test_quarantine_drops_statements_about_removed_node() -> None:
-    store = store_of(DOC_NODE, asset(type_name="Host", zone=None), statement())
+    store = store_of(DOC_NODE, two_zone_asset(slug="db01"), statement())
 
     clean = apply_quarantine(store, validate(store))
 
@@ -314,7 +348,7 @@ def test_quarantine_keeps_url_literals_intact() -> None:
         DOC_NODE,
         asset(slug="db01"),
         statement(quote=quote),
-        asset(slug="web01", type_name="Host", zone=None),
+        two_zone_asset(slug="web01"),
     )
 
     clean = apply_quarantine(store, validate(store))

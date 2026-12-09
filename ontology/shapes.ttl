@@ -1,5 +1,6 @@
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix sec:  <https://uniit.ru/ontology/sec#> .
+@prefix cat:  <https://uniit.ru/ontology/cat#> .
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
@@ -20,10 +21,15 @@ sec:AssetShape a sh:NodeShape ;
     sh:property [
         sh:path sec:inZone ;
         sh:minCount 1 ;
-        sh:maxCount 1 ;
         sh:class sec:Zone ;
-        sh:severity sh:Violation ;
+        sh:severity sh:Warning ;
         sh:message "Актив должен принадлежать ровно одной зоне"@ru ;
+    ] ;
+    sh:property [
+        sh:path sec:inZone ;
+        sh:maxCount 1 ;
+        sh:severity sh:Violation ;
+        sh:message "Актив не должен принадлежать нескольким зонам сразу"@ru ;
     ] .
 
 sec:ControlImplementationShape a sh:NodeShape ;
@@ -133,12 +139,21 @@ sec:ImplementedNeedsEvidenceShape a sh:NodeShape ;
         """ ;
     ] .
 
-# База данных с ПДн обязана быть классифицирована по зоне.
+# База данных с ПДн обязана быть классифицирована по зоне: без неё непонятно,
+# применимы ли требования интернет-сегмента. Для остальных активов отсутствие
+# зоны — предупреждение (его объясняет meta-правило X-UNCLASSIFIED), иначе узел
+# уходил бы в карантин раньше, чем проверки успевали бы о нём сказать.
 sec:PdnDatabaseShape a sh:NodeShape ;
     sh:targetClass sec:Database ;
-    sh:property [
-        sh:path sec:inZone ;
-        sh:minCount 1 ;
-        sh:severity sh:Warning ;
-        sh:message "БД без зоны: невозможно оценить применимые требования"@ru ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        sh:message "БД с ПДн без зоны: невозможно оценить применимые требования"@ru ;
+        sh:select """
+            PREFIX sec: <https://uniit.ru/ontology/sec#>
+            PREFIX cat: <https://uniit.ru/ontology/cat#>
+            SELECT $this WHERE {
+                $this sec:processes cat:PDn .
+                FILTER NOT EXISTS { $this sec:inZone ?zone }
+            }
+        """ ;
     ] .

@@ -251,15 +251,18 @@ def test_only_rule_unknown_raises(compiled) -> None:
         assess(store_of(asset()), compiled, only_rule="FSTEC17-NOPE")
 
 
-def test_only_rule_meta_raises(compiled) -> None:
-    with pytest.raises(AssessError):
-        assess(store_of(asset()), compiled, only_rule="X-UNCONFIRMED")
+def test_only_rule_meta_returns_meta_findings(compiled) -> None:
+    report = assess(store_of(asset(), control()), compiled, only_rule="X-UNCONFIRMED")
+
+    assert report.checklist == []
+    assert [item.rule_id for item in report.findings] == ["X-UNCONFIRMED"]
 
 
-def test_meta_rules_are_skipped(compiled) -> None:
+def test_meta_rules_do_not_create_checklist_rows(compiled) -> None:
     report = assess(store_of(asset()), compiled, scenario_id="S9")
 
     assert "X-UNCONFIRMED" not in {row.rule_id for row in report.checklist}
+    assert "X-UNCONFIRMED" not in {item.rule_id for item in report.findings}
 
 
 # --- покрытие -------------------------------------------------------------

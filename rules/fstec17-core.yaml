@@ -218,6 +218,9 @@ rules:
     description: "Мера заявлена внедрённой, но доказательств нет"
     check:
       function: unconfirmed
+    on_fail:
+      severity: medium
+      type: unconfirmed_control
     rationale: >
       Неподтверждённая мера не может считаться выполненной: это
       ключевое отличие проверяемой оценки от декларативной.
@@ -227,6 +230,9 @@ rules:
     description: "Одно и то же утверждение встречается с разными значениями"
     check:
       function: contradiction
+    on_fail:
+      severity: high
+      type: contradiction
     rationale: >
       Противоречие в источниках должно быть показано пользователю,
       а не разрешено молчаливым выбором «более свежего» документа.
@@ -236,6 +242,9 @@ rules:
     description: "Актив с ПДн не отнесён к зоне"
     check:
       function: unclassified
+    on_fail:
+      severity: medium
+      type: data_gap
     rationale: >
       Без зоны невозможно определить применимые требования,
       поэтому оценка такого актива была бы произвольной.
@@ -245,6 +254,9 @@ rules:
     description: "Интернет-доступный сервис без ответственного хоста"
     check:
       function: orphan
+    on_fail:
+      severity: medium
+      type: orphan_asset
     rationale: >
       Сервис без владельца не попадает в периметр обслуживания
       и выпадает из процессов обновления и мониторинга.

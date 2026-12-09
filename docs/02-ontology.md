@@ -1,7 +1,7 @@
 # 02. Онтология
 
 Источник правды: `ontology/core.ttl` (классы и свойства), `ontology/shapes.ttl`
-(SHACL). Версия 0.1.1. Расширение — только через ADR.
+(SHACL). Версия 0.1.2. Расширение — только через ADR.
 
 Таблицы ниже объясняют смысл и не являются перечнем: при расхождении верна
 онтология, а таблица правится.
@@ -86,8 +86,10 @@
    иначе валидатор переводит её в `unconfirmed` (warning + правило).
 3. `Finding` имеет минимум один `justifiedBy`.
 4. `Statement` имеет `recordedAt` и `assertedBy`.
-5. `Asset` принадлежит ровно одной `Zone` (MVP).
-6. `Database` с `processes PDn` обязан иметь `inZone`.
+5. `Asset` принадлежит не более чем одной `Zone`: две зоны — Violation (карантин),
+   отсутствие зоны — Warning (пробел объясняет meta-правило `X-UNCLASSIFIED`).
+6. `Database` с `processes PDn` обязан иметь `inZone` — Violation, без зоны актив
+   нельзя оценить.
 7. `Requirement` имеет `code` и `partOf`.
 
 ## Пример

@@ -8,6 +8,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+from agent.meta import meta_findings
 from agent.models import (
     AssessmentResult,
     ChecklistRow,
@@ -167,13 +168,8 @@ def assess(
         raise AssessError(f"правила {only_rule!r} нет в каталоге")
 
     rules = [known[only_rule]] if only_rule else compiled
-    control_rules = []
-    for item in rules:
-        if item.kind == "meta":
-            if only_rule:
-                raise AssessError(f"{item.id}: meta-правило считает U-16 (agent/meta.py)")
-            continue
-        control_rules.append(item)
+    control_rules = [item for item in rules if item.kind != "meta"]
+    meta_rules = [item for item in rules if item.kind == "meta"]
 
     statements = _statements_by_asset(store)
     ambiguous = _ambiguous_assets(store)
@@ -226,6 +222,7 @@ def assess(
             if finding is not None:
                 findings.append(finding)
 
+    findings.extend(meta_findings(store, [item.rule for item in meta_rules]))
     rows.sort(key=lambda item: (item.rule_id, item.asset_id))
     findings.sort(key=lambda item: (item.rule_id, item.id))
     return AssessmentResult(

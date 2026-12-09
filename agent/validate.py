@@ -12,7 +12,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from pyshacl import validate as shacl_validate
 from rdflib import RDF, Graph, URIRef
-from rdflib.namespace import SH
+from rdflib import Literal as RdfLiteral
+from rdflib.namespace import SH, XSD
 
 from agent.store import NAMESPACES, GraphStore, StoreError, compact_iri, expand_iri, open_store
 
@@ -65,7 +66,21 @@ def _graph_of(store: GraphStore) -> Graph:
     graph = Graph()
     if ttl.strip():
         graph.parse(data=ttl, format="turtle")
+    _untag_strings(graph)
     return graph
+
+
+def _untag_strings(graph: Graph) -> None:
+    """Снимает явный `^^xsd:string`: в RDF 1.1 это тот же литерал, что простой.
+
+    Oxigraph при сериализации пишет тип явно, memory — нет. `sh:in` в pyshacl
+    сравнивает литералы с учётом дататипа и на `"implemented"^^xsd:string`
+    не находит совпадения, поэтому снимок приводится к одному виду.
+    """
+    for subject, predicate, obj in list(graph):
+        if isinstance(obj, RdfLiteral) and obj.datatype == XSD.string and not obj.language:
+            graph.remove((subject, predicate, obj))
+            graph.add((subject, predicate, RdfLiteral(str(obj))))
 
 
 def _load(path: Path, what: str) -> Graph:
