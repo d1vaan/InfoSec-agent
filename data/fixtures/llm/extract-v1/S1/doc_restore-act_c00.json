@@ -1,0 +1,49 @@
+{
+  "request_id": "doc:restore-act#c00",
+  "model": "recorded",
+  "tokens_in": 1400,
+  "tokens_out": 420,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:restore-act",
+    "chunk_id": "doc:restore-act#c00",
+    "entities": [
+      {
+        "local_id": "db_s1",
+        "type": "Database",
+        "name": "База данных реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:restore-act",
+          "quote": "Проверено восстановление базы данных `asset:db-s1` из резервной копии, созданной 30.03.2025 на сервере `asset:bkp-s1`. Восстановление выполнено на тестовом стенде, целостность проверена, расхождений нет."
+        }
+      },
+      {
+        "local_id": "bkp_s1",
+        "type": "Service",
+        "name": "Сервер резервного копирования реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:restore-act",
+          "quote": "Проверено восстановление базы данных `asset:db-s1` из резервной копии, созданной 30.03.2025 на сервере `asset:bkp-s1`. Восстановление выполнено на тестовом стенде, целостность проверена, расхождений нет."
+        }
+      },
+      {
+        "local_id": "ev_act",
+        "type": "Evidence",
+        "name": "Акт проверки восстановления базы реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:restore-act",
+          "quote": "Проверка признана успешной. Акт зарегистрирован как доказательство `ev:restore-act-2025`."
+        }
+      }
+    ],
+    "relations": [],
+    "warnings": []
+  }
+}

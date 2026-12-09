@@ -1,0 +1,104 @@
+{
+  "request_id": "doc:backup-regulation#c00",
+  "model": "recorded",
+  "tokens_in": 1400,
+  "tokens_out": 420,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:backup-regulation",
+    "chunk_id": "doc:backup-regulation#c00",
+    "entities": [
+      {
+        "local_id": "db_s1",
+        "type": "Database",
+        "name": "База данных реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно, полная копия создаётся еженедельно и хранится на сервере `asset:bkp-s1` в зоне резервного копирования."
+        }
+      },
+      {
+        "local_id": "bkp_s1",
+        "type": "Service",
+        "name": "Сервер резервного копирования реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно, полная копия создаётся еженедельно и хранится на сервере `asset:bkp-s1` в зоне резервного копирования."
+        }
+      },
+      {
+        "local_id": "ctl_backup",
+        "type": "Control",
+        "name": "Резервное копирование",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно, полная копия создаётся еженедельно и хранится на сервере `asset:bkp-s1` в зоне резервного копирования."
+        }
+      },
+      {
+        "local_id": "ev_act",
+        "type": "Evidence",
+        "name": "Акт проверки восстановления базы реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Восстановление проверяется ежеквартально на тестовом стенде. Акт за 2025 год приложен как доказательство `ev:restore-act-2025`."
+        }
+      },
+      {
+        "local_id": "ci_backup",
+        "type": "ControlImplementation",
+        "name": "Резервное копирование базы реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно, полная копия создаётся еженедельно и хранится на сервере `asset:bkp-s1` в зоне резервного копирования."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_backup",
+        "predicate": "instanceOf",
+        "to": "ctl_backup",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно, полная копия создаётся еженедельно и хранится на сервере `asset:bkp-s1` в зоне резервного копирования."
+        }
+      },
+      {
+        "from": "ci_backup",
+        "predicate": "protects",
+        "to": "db_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно, полная копия создаётся еженедельно и хранится на сервере `asset:bkp-s1` в зоне резервного копирования."
+        }
+      },
+      {
+        "from": "ci_backup",
+        "predicate": "evidencedBy",
+        "to": "ev_act",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Восстановление проверяется ежеквартально на тестовом стенде. Акт за 2025 год приложен как доказательство `ev:restore-act-2025`."
+        }
+      }
+    ],
+    "warnings": []
+  }
+}

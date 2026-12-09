@@ -330,13 +330,14 @@ def main(argv: list[str] | None = None) -> int:
     # Ответы объяснений лежат в подкаталоге сценария: id находок повторяются
     # между корпусами (`fnd:FSTEC17-IAF.1-db-pdn-s2` есть и в S9, и в S2).
     fixtures = args.fixtures or FIXTURES_DIR / args.scenario
-    if not fixtures.is_dir():
-        print(f"нет каталога фикстур: {fixtures}", file=sys.stderr)
-        return 2
 
     store = open_store(backend="memory")
     store.load(graph_path.read_text(encoding="utf-8"))
     report = assess(store, compile_file(args.rules), scenario_id=args.scenario)
+    # Контрольный сценарий без находок объяснять нечего: каталог фикстур ему не нужен.
+    if report.findings and not fixtures.is_dir():
+        print(f"нет каталога фикстур: {fixtures}", file=sys.stderr)
+        return 2
     client = RecordedClient(fixtures)
 
     explanations: list[Explanation] = []

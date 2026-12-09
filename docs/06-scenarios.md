@@ -20,11 +20,11 @@
 | `asset:app-s1` | Service | `zone:lan` | ПДн |
 | `asset:db-s1` | Database | `zone:lan` | ПДн |
 | `asset:admws-s1` | Host | `zone:admin` | — |
-| `asset:fw-s1` | NetworkDevice | `zone:perimeter` | — |
+| `asset:fw-s1` | NetworkDevice | `zone:internet-facing` | — |
 | `asset:siem-s1` | Service | `zone:monitoring` | — |
 | `asset:bkp-s1` | Service | `zone:backup` | ПДн |
 | `asset:ad-s1` | Service | `zone:admin` | — |
-| `asset:vpn-s1` | Service | `zone:perimeter` | — |
+| `asset:vpn-s1` | Service | `zone:internet-facing` | — |
 | `asset:jump-s1` | Host | `zone:admin` | — |
 
 Меры: MFA (VPN + админы), централизованные логи, антивирус, бэкап с проверкой
@@ -35,8 +35,25 @@
 копирования, конфиг VPN (фрагмент), выгрузка SIEM, акт проверки восстановления,
 приказ о допуске, шум: устав, регламент техподдержки.
 
-**Ожидаемо:** coverage ≥ 0.85, findings 0–2 уровня `info`/`low`, ни одного
-`high` без основания.
+**Ожидаемо:** coverage 1.00, findings 0. В каталоге правил нет severity `info`/`low`,
+поэтому «мягких» строк у зрелого контура быть не может: любая находка здесь — ложное
+срабатывание. Эталон (`data/scenarios/S1/expected/findings.yaml`) состоит только из
+запрещающих ассертов; фактический результат — 9 строк чек-листа `compliant` из 9,
+`data_coverage` 1.00.
+
+**Фактически (2026-12-10):** 10 документов, 10 чанков, карантин чанков 0, 756 троек,
+64 утверждения, 45 сущностей; 9 строк чек-листа, все `compliant`; находок 0,
+метаправила без срабатываний, coverage 1.00, data_coverage 1.00. Запрещённые к выдаче
+находки — `data/scenarios/S1/expected/findings.yaml`, проверка —
+`tests/test_scenario_s1.py`, демо — `make demo S=S1` (объяснять нечего: `explain`
+пишет пустой список и `unsupported_claim_rate 0.00`).
+
+**Что доказывает контрольная группа.** Каждое правило каталога на этом корпусе либо
+применимо и выполнено, либо не применимо по зоне/типу — и агент не подставляет
+«на всякий случай» меру туда, где условие не выполнено (`docs/04-rules.md`).
+Не применимы: `FSTEC17-IAF.1` (ПДн-активы не в ДМЗ и не в интернет-сегменте),
+`FSTEC17-RSB.1` и `FSTEC17-IAF.3` (в корпусе нет узлов `Account`, а `Host`
+административного сегмента вне области правила).
 
 ## S2. «Типичные дыры» — основной демо-кейс
 
@@ -132,7 +149,7 @@
 
 | Сценарий | Готов | Используется в |
 |---|---|---|
-| S1 | Д3 (корпус), Д5 (gold) | smoke, precision |
+| S1 | Д3 — корпус и эталон (gold — `T-18`) | smoke, precision |
 | S2 | Д7 | основной демо-кейс |
 | S3 | Д7 | объяснимость, защита |
 

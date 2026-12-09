@@ -1,0 +1,494 @@
+{
+  "request_id": "doc:policy-2025#c00",
+  "model": "recorded",
+  "tokens_in": 1400,
+  "tokens_out": 420,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:policy-2025",
+    "chunk_id": "doc:policy-2025#c00",
+    "entities": [
+      {
+        "local_id": "vpn_s1",
+        "type": "Service",
+        "name": "Шлюз удалённого доступа",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз `asset:vpn-s1` и для административных учётных записей. Второй фактор на шлюзе настроен, конфигурация приложена как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "local_id": "web_s1",
+        "type": "Application",
+        "name": "Веб-интерфейс реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`, отчёт о проверке приложен как доказательство `ev:av-report-2025`."
+        }
+      },
+      {
+        "local_id": "db_s1",
+        "type": "Database",
+        "name": "База данных реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу минимальных привилегий; выгрузка ролей приложена как доказательство `ev:db-roles-2025`."
+        }
+      },
+      {
+        "local_id": "app_s1",
+        "type": "Service",
+        "name": "Сервер приложений реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`; выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "local_id": "ad_s1",
+        "type": "Service",
+        "name": "Служба каталога контура",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "local_id": "bkp_s1",
+        "type": "Service",
+        "name": "Сервер резервного копирования реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "Многофакторная аутентификация",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз `asset:vpn-s1` и для административных учётных записей. Второй фактор на шлюзе настроен, конфигурация приложена как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "local_id": "ctl_av",
+        "type": "Control",
+        "name": "Антивирусная защита",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`, отчёт о проверке приложен как доказательство `ev:av-report-2025`."
+        }
+      },
+      {
+        "local_id": "ctl_lp",
+        "type": "Control",
+        "name": "Минимальные привилегии",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу минимальных привилегий; выгрузка ролей приложена как доказательство `ev:db-roles-2025`."
+        }
+      },
+      {
+        "local_id": "ctl_logs",
+        "type": "Control",
+        "name": "Централизованный сбор журналов",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`; выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "local_id": "ctl_vuln",
+        "type": "Control",
+        "name": "Управление уязвимостями",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует для шлюза `asset:vpn-s1`; отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      },
+      {
+        "local_id": "ev_vpn",
+        "type": "Evidence",
+        "name": "Выгрузка конфигурации шлюза удалённого доступа",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз `asset:vpn-s1` и для административных учётных записей. Второй фактор на шлюзе настроен, конфигурация приложена как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "local_id": "ev_av",
+        "type": "Evidence",
+        "name": "Отчёт о проверке антивирусной защиты веб-интерфейса реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`, отчёт о проверке приложен как доказательство `ev:av-report-2025`."
+        }
+      },
+      {
+        "local_id": "ev_db",
+        "type": "Evidence",
+        "name": "Выгрузка ролей доступа к базе реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу минимальных привилегий; выгрузка ролей приложена как доказательство `ev:db-roles-2025`."
+        }
+      },
+      {
+        "local_id": "ev_siem",
+        "type": "Evidence",
+        "name": "Выгрузка SIEM за 2025 год",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`; выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "local_id": "ev_vuln",
+        "type": "Evidence",
+        "name": "Отчёт о закрытии уязвимостей шлюза удалённого доступа",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует для шлюза `asset:vpn-s1`; отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      },
+      {
+        "local_id": "ci_mfa_vpn",
+        "type": "ControlImplementation",
+        "name": "Многофакторная аутентификация шлюза удалённого доступа реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз `asset:vpn-s1` и для административных учётных записей. Второй фактор на шлюзе настроен, конфигурация приложена как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "local_id": "ci_av",
+        "type": "ControlImplementation",
+        "name": "Антивирусная защита веб-интерфейса реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`, отчёт о проверке приложен как доказательство `ev:av-report-2025`."
+        }
+      },
+      {
+        "local_id": "ci_lp",
+        "type": "ControlImplementation",
+        "name": "Минимальные привилегии при доступе к базе реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу минимальных привилегий; выгрузка ролей приложена как доказательство `ev:db-roles-2025`."
+        }
+      },
+      {
+        "local_id": "ci_logs_app",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на сервере приложений реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`; выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "local_id": "ci_logs_ad",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на службе каталога реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "local_id": "ci_logs_bkp",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на сервере резервного копирования реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "local_id": "ci_vuln",
+        "type": "ControlImplementation",
+        "name": "Управление уязвимостями шлюза удалённого доступа реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует для шлюза `asset:vpn-s1`; отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз `asset:vpn-s1` и для административных учётных записей. Второй фактор на шлюзе настроен, конфигурация приложена как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "protects",
+        "to": "vpn_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз `asset:vpn-s1` и для административных учётных записей. Второй фактор на шлюзе настроен, конфигурация приложена как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "evidencedBy",
+        "to": "ev_vpn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз `asset:vpn-s1` и для административных учётных записей. Второй фактор на шлюзе настроен, конфигурация приложена как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "from": "ci_av",
+        "predicate": "instanceOf",
+        "to": "ctl_av",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`, отчёт о проверке приложен как доказательство `ev:av-report-2025`."
+        }
+      },
+      {
+        "from": "ci_av",
+        "predicate": "protects",
+        "to": "web_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`, отчёт о проверке приложен как доказательство `ev:av-report-2025`."
+        }
+      },
+      {
+        "from": "ci_av",
+        "predicate": "evidencedBy",
+        "to": "ev_av",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`, отчёт о проверке приложен как доказательство `ev:av-report-2025`."
+        }
+      },
+      {
+        "from": "ci_lp",
+        "predicate": "instanceOf",
+        "to": "ctl_lp",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу минимальных привилегий; выгрузка ролей приложена как доказательство `ev:db-roles-2025`."
+        }
+      },
+      {
+        "from": "ci_lp",
+        "predicate": "protects",
+        "to": "db_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу минимальных привилегий; выгрузка ролей приложена как доказательство `ev:db-roles-2025`."
+        }
+      },
+      {
+        "from": "ci_lp",
+        "predicate": "evidencedBy",
+        "to": "ev_db",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу минимальных привилегий; выгрузка ролей приложена как доказательство `ev:db-roles-2025`."
+        }
+      },
+      {
+        "from": "ci_logs_app",
+        "predicate": "instanceOf",
+        "to": "ctl_logs",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`; выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "from": "ci_logs_app",
+        "predicate": "protects",
+        "to": "app_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`; выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "from": "ci_logs_app",
+        "predicate": "evidencedBy",
+        "to": "ev_siem",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`; выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "from": "ci_logs_ad",
+        "predicate": "instanceOf",
+        "to": "ctl_logs",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "from": "ci_logs_ad",
+        "predicate": "protects",
+        "to": "ad_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "from": "ci_logs_ad",
+        "predicate": "evidencedBy",
+        "to": "ev_siem",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "from": "ci_logs_bkp",
+        "predicate": "instanceOf",
+        "to": "ctl_logs",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "from": "ci_logs_bkp",
+        "predicate": "protects",
+        "to": "bkp_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "from": "ci_logs_bkp",
+        "predicate": "evidencedBy",
+        "to": "ev_siem",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1` и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "from": "ci_vuln",
+        "predicate": "instanceOf",
+        "to": "ctl_vuln",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует для шлюза `asset:vpn-s1`; отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      },
+      {
+        "from": "ci_vuln",
+        "predicate": "protects",
+        "to": "vpn_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует для шлюза `asset:vpn-s1`; отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      },
+      {
+        "from": "ci_vuln",
+        "predicate": "evidencedBy",
+        "to": "ev_vuln",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует для шлюза `asset:vpn-s1`; отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      }
+    ],
+    "warnings": []
+  }
+}

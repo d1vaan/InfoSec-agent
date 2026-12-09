@@ -24,6 +24,7 @@
 | 2026-12-09 | T-14 (meta) | done | `agent/meta.py`: `unconfirmed`/`contradiction`/`unclassified`/`orphan`, `on_fail` в четырёх `X-*`; нормализация `xsd:string` и зона как Warning для актива (ADR-0008); `make test` — 314 passed |
 | 2026-12-09 | T-19 | done | `data/scenarios/S2/` (8 документов, 8 чанков, карантин 0), `expected/findings.yaml` — 12 находок; `tests/test_scenario_s2.py` — 6 сквозных тестов; фикстуры по сценариям |
 | 2026-12-09 | T-20 | done | `data/scenarios/S3/` (9 документов, 9 чанков, 580 троек, 56 утверждений), `expected/findings.yaml` — 6 находок + 6 `forbidden`; `explain-v1/S3/` — 6 объяснений, 2 ссылки вне подграфа отброшены; `make demo S=S3` — код 0; `tests/test_scenario_s3.py` — 10 тестов; `make test` — 324 passed |
+| 2026-12-10 | T-17 | done | `data/scenarios/S1/`: 10 документов, 10 чанков, 756 троек, 64 утверждения, 45 сущностей; `expected/findings.yaml` — 14 `forbidden` и ни одной положительной находки; `explain` без каталога фикстур на пустом списке (код 0); `tests/test_scenario_s1.py` — 11 тестов; `make demo S=S1` — код 0, coverage 1.00; `make test` — 335 passed |
 
 ## Инфраструктура
 

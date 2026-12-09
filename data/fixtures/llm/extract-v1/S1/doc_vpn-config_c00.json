@@ -1,0 +1,60 @@
+{
+  "request_id": "doc:vpn-config#c00",
+  "model": "recorded",
+  "tokens_in": 1400,
+  "tokens_out": 420,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:vpn-config",
+    "chunk_id": "doc:vpn-config#c00",
+    "entities": [
+      {
+        "local_id": "vpn_s1",
+        "type": "Service",
+        "name": "Шлюз удалённого доступа",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Шлюз развёрнут на межсетевом экране `asset:fw-s1`."
+        }
+      },
+      {
+        "local_id": "fw_s1",
+        "type": "NetworkDevice",
+        "name": "Межсетевой экран контура",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Шлюз развёрнут на межсетевом экране `asset:fw-s1`."
+        }
+      },
+      {
+        "local_id": "ev_cfg",
+        "type": "Evidence",
+        "name": "Выгрузка конфигурации шлюза удалённого доступа",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Второй фактор обязателен для всех учётных записей шлюза. Выгрузка конфигурации зарегистрирована как доказательство `ev:vpn-config-2025`."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "vpn_s1",
+        "predicate": "runsOn",
+        "to": "fw_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Шлюз развёрнут на межсетевом экране `asset:fw-s1`."
+        }
+      }
+    ],
+    "warnings": []
+  }
+}

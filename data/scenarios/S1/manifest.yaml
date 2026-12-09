@@ -1,0 +1,92 @@
+id: S1
+title: "Зрелый контур: реестр обращений"
+system:
+  id: sys-registry
+  name: "Реестр обращений"
+  zone: zone:lan
+assets:
+  - id: asset:web-s1
+    type: Application
+    name: "Веб-интерфейс реестра обращений"
+    zone: zone:lan
+    data_categories: [cat:PDn]
+    description: "Веб-интерфейс для сотрудников, обрабатывает ПДн"
+  - id: asset:app-s1
+    type: Service
+    name: "Сервер приложений реестра обращений"
+    zone: zone:lan
+    data_categories: [cat:PDn]
+    description: "Сервер приложений, обрабатывает обращения сотрудников"
+  - id: asset:db-s1
+    type: Database
+    name: "База данных реестра обращений"
+    zone: zone:lan
+    data_categories: [cat:PDn]
+    description: "СУБД с ПДн сотрудников"
+  - id: asset:admws-s1
+    type: Host
+    name: "АРМ администратора реестра обращений"
+    zone: zone:admin
+    description: "Рабочая станция администратора, привилегии admin"
+  - id: asset:fw-s1
+    type: NetworkDevice
+    name: "Межсетевой экран контура"
+    zone: zone:internet-facing
+    description: "Граница контура, на нём же работает шлюз удалённого доступа"
+  - id: asset:siem-s1
+    type: Service
+    name: "Сервер сбора журналов"
+    zone: zone:monitoring
+    description: "Централизованное хранение журналов"
+  - id: asset:bkp-s1
+    type: Service
+    name: "Сервер резервного копирования реестра"
+    zone: zone:backup
+    data_categories: [cat:PDn]
+    description: "Хранит копии базы обращений"
+  - id: asset:ad-s1
+    type: Service
+    name: "Служба каталога контура"
+    zone: zone:admin
+    description: "Аутентификация сотрудников"
+  - id: asset:vpn-s1
+    type: Service
+    name: "Шлюз удалённого доступа"
+    zone: zone:internet-facing
+    description: "VPN для удалённых сотрудников, работает на межсетевом экране"
+  - id: asset:jump-s1
+    type: Host
+    name: "Хост перехода"
+    zone: zone:admin
+    description: "Промежуточный узел для административного доступа"
+documents:
+  - path: docs/registry.md
+    kind: registry
+    date: "2025-01-15"
+  - path: docs/network-scheme.md
+    kind: architecture
+    date: "2025-01-20"
+  - path: docs/policy-2025.md
+    kind: policy
+    date: "2025-02-01"
+  - path: docs/backup-regulation.md
+    kind: policy
+    date: "2025-02-10"
+  - path: docs/access-order.md
+    kind: policy
+    date: "2025-02-20"
+  - path: docs/vpn-config.md
+    kind: config
+    date: "2025-03-05"
+  - path: docs/siem-export.md
+    kind: evidence
+    date: "2025-03-10"
+  - path: docs/restore-act.md
+    kind: evidence
+    date: "2025-04-02"
+  - path: docs/charter.md
+    kind: noise
+    date: "2024-12-01"
+  - path: docs/support-regulation.md
+    kind: noise
+    date: "2024-10-15"

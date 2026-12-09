@@ -1,0 +1,282 @@
+{
+  "request_id": "doc:network-scheme#c00",
+  "model": "recorded",
+  "tokens_in": 1400,
+  "tokens_out": 420,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:network-scheme",
+    "chunk_id": "doc:network-scheme#c00",
+    "entities": [
+      {
+        "local_id": "web_s1",
+        "type": "Application",
+        "name": "Веб-интерфейс реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в локальной сети. База данных `asset:db-s1` доступна только из локальной сети."
+        }
+      },
+      {
+        "local_id": "app_s1",
+        "type": "Service",
+        "name": "Сервер приложений реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в локальной сети. База данных `asset:db-s1` доступна только из локальной сети."
+        }
+      },
+      {
+        "local_id": "db_s1",
+        "type": "Database",
+        "name": "База данных реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в локальной сети. База данных `asset:db-s1` доступна только из локальной сети."
+        }
+      },
+      {
+        "local_id": "admws_s1",
+        "type": "Host",
+        "name": "АРМ администратора реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`, хост перехода `asset:jump-s1` и службу каталога `asset:ad-s1`."
+        }
+      },
+      {
+        "local_id": "jump_s1",
+        "type": "Host",
+        "name": "Хост перехода",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`, хост перехода `asset:jump-s1` и службу каталога `asset:ad-s1`."
+        }
+      },
+      {
+        "local_id": "ad_s1",
+        "type": "Service",
+        "name": "Служба каталога контура",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`, хост перехода `asset:jump-s1` и службу каталога `asset:ad-s1`."
+        }
+      },
+      {
+        "local_id": "vpn_s1",
+        "type": "Service",
+        "name": "Шлюз удалённого доступа",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Шлюз удалённого доступа `asset:vpn-s1` опубликован в интернет-сегменте и работает на межсетевом экране `asset:fw-s1`: отдельного хоста под VPN нет."
+        }
+      },
+      {
+        "local_id": "fw_s1",
+        "type": "NetworkDevice",
+        "name": "Межсетевой экран контура",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Шлюз удалённого доступа `asset:vpn-s1` опубликован в интернет-сегменте и работает на межсетевом экране `asset:fw-s1`: отдельного хоста под VPN нет."
+        }
+      },
+      {
+        "local_id": "siem_s1",
+        "type": "Service",
+        "name": "Сервер сбора журналов",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер сбора журналов `asset:siem-s1` размещён в зоне мониторинга."
+        }
+      },
+      {
+        "local_id": "bkp_s1",
+        "type": "Service",
+        "name": "Сервер резервного копирования реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер резервного копирования `asset:bkp-s1` размещён в зоне резервного копирования и доступен только из административного сегмента."
+        }
+      },
+      {
+        "local_id": "lan_zone",
+        "type": "Zone",
+        "name": "Локальная сеть",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в локальной сети. База данных `asset:db-s1` доступна только из локальной сети."
+        }
+      },
+      {
+        "local_id": "admin_zone",
+        "type": "Zone",
+        "name": "Административный сегмент",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`, хост перехода `asset:jump-s1` и службу каталога `asset:ad-s1`."
+        }
+      },
+      {
+        "local_id": "inet_zone",
+        "type": "Zone",
+        "name": "Интернет-сегмент",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Шлюз удалённого доступа `asset:vpn-s1` опубликован в интернет-сегменте и работает на межсетевом экране `asset:fw-s1`: отдельного хоста под VPN нет."
+        }
+      },
+      {
+        "local_id": "mon_zone",
+        "type": "Zone",
+        "name": "Зона мониторинга",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер сбора журналов `asset:siem-s1` размещён в зоне мониторинга."
+        }
+      },
+      {
+        "local_id": "bkp_zone",
+        "type": "Zone",
+        "name": "Зона резервного копирования",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер резервного копирования `asset:bkp-s1` размещён в зоне резервного копирования и доступен только из административного сегмента."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "web_s1",
+        "predicate": "inZone",
+        "to": "lan_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в локальной сети. База данных `asset:db-s1` доступна только из локальной сети."
+        }
+      },
+      {
+        "from": "app_s1",
+        "predicate": "inZone",
+        "to": "lan_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в локальной сети. База данных `asset:db-s1` доступна только из локальной сети."
+        }
+      },
+      {
+        "from": "db_s1",
+        "predicate": "inZone",
+        "to": "lan_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в локальной сети. База данных `asset:db-s1` доступна только из локальной сети."
+        }
+      },
+      {
+        "from": "admws_s1",
+        "predicate": "inZone",
+        "to": "admin_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`, хост перехода `asset:jump-s1` и службу каталога `asset:ad-s1`."
+        }
+      },
+      {
+        "from": "jump_s1",
+        "predicate": "inZone",
+        "to": "admin_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`, хост перехода `asset:jump-s1` и службу каталога `asset:ad-s1`."
+        }
+      },
+      {
+        "from": "ad_s1",
+        "predicate": "inZone",
+        "to": "admin_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`, хост перехода `asset:jump-s1` и службу каталога `asset:ad-s1`."
+        }
+      },
+      {
+        "from": "vpn_s1",
+        "predicate": "inZone",
+        "to": "inet_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Шлюз удалённого доступа `asset:vpn-s1` опубликован в интернет-сегменте и работает на межсетевом экране `asset:fw-s1`: отдельного хоста под VPN нет."
+        }
+      },
+      {
+        "from": "siem_s1",
+        "predicate": "inZone",
+        "to": "mon_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер сбора журналов `asset:siem-s1` размещён в зоне мониторинга."
+        }
+      },
+      {
+        "from": "bkp_s1",
+        "predicate": "inZone",
+        "to": "bkp_zone",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер резервного копирования `asset:bkp-s1` размещён в зоне резервного копирования и доступен только из административного сегмента."
+        }
+      },
+      {
+        "from": "vpn_s1",
+        "predicate": "runsOn",
+        "to": "fw_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Шлюз удалённого доступа `asset:vpn-s1` опубликован в интернет-сегменте и работает на межсетевом экране `asset:fw-s1`: отдельного хоста под VPN нет."
+        }
+      }
+    ],
+    "warnings": []
+  }
+}

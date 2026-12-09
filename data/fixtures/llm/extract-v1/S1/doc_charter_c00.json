@@ -1,0 +1,17 @@
+{
+  "request_id": "doc:charter#c00",
+  "model": "recorded",
+  "tokens_in": 1400,
+  "tokens_out": 420,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:charter",
+    "chunk_id": "doc:charter#c00",
+    "entities": [],
+    "relations": [],
+    "warnings": [
+      "документ не описывает активы контура"
+    ]
+  }
+}

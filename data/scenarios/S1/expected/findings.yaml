@@ -1,0 +1,158 @@
+# Ожидаемые находки S1 «Зрелый контур» — контрольная группа.
+# Формат — docs/03-data-contracts.md §5. Получены детерминированной оценкой
+# (agent/assess.py) по записанным ответам extract-v1/S1, без живого LLM.
+#
+# В каталоге правил нет severity `info`/`low`, поэтому у зрелого контура нет
+# «мягких» строк: правильное поведение механизма — ноль находок и coverage 1.00.
+# Здесь только запрещающие ассерты: они фиксируют то, что агент НЕ должен
+# выдавать, и превращаются в счётчик ложных срабатываний при eval.
+- id: fnd:FSTEC17-IAF.1-web-s1
+  rule: FSTEC17-IAF.1
+  asset: asset:web-s1
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Веб-интерфейс с ПДн стоит в `zone:lan`, а не в ДМЗ или интернет-сегменте:
+    условие правила не выполнено, MFA для него не требуется.
+
+- id: fnd:FSTEC17-IAF.1-bkp-s1
+  rule: FSTEC17-IAF.1
+  asset: asset:bkp-s1
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Сервер резервного копирования хранит ПДн, но находится в `zone:backup`
+    и не имеет удалённого доступа: подстановка «ПДн — значит ИАФ.1» запрещена.
+
+- id: fnd:FSTEC17-IAF.2-db-s1
+  rule: FSTEC17-IAF.2
+  asset: asset:db-s1
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    База данных не является административным хостом и не имеет
+    `hasPrivilege`: правило применимо только к `Host` и `Account`.
+
+- id: fnd:FSTEC17-IAF.3-admws-s1
+  rule: FSTEC17-IAF.3
+  asset: asset:admws-s1
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    В корпусе нет узлов `Account`: требования к парольной политике
+    не на чем проверять, придумывать учётные записи агент не должен.
+
+- id: fnd:FSTEC17-RSB.1-admws-s1
+  rule: FSTEC17-RSB.1
+  asset: asset:admws-s1
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    АРМ администратора в `zone:admin` не входит в область правила
+    (`internet-facing`, `dmz`, `lan`): ложное срабатывание по зоне.
+
+- id: fnd:FSTEC17-RSB.2-bkp-s1
+  rule: FSTEC17-RSB.2
+  asset: asset:bkp-s1
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Мера `ci:logs-bkp-s1-01` внедрена и подтверждена выгрузкой SIEM, но
+    `zone:backup` вне области правила — строки чек-листа быть не должно.
+
+- id: fnd:FSTEC17-ZNI.1-db-s1
+  rule: FSTEC17-ZNI.1
+  asset: asset:db-s1
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Съёмные носители контролируются на АРМ (`Host`), а не на СУБД.
+
+- id: fnd:ISO-A.8.8-web-s1
+  rule: ISO-A.8.8
+  asset: asset:web-s1
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Веб-интерфейс не опубликован в интернет: `zone:lan` вне области правила,
+    хотя процесс управления уязвимостями в контуре есть (`ci:vuln-vpn-s1-01`).
+
+- id: fnd:ISO-A.8.13-bkp-s1
+  rule: ISO-A.8.13
+  asset: asset:bkp-s1
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Сервер копий — `Service`, а не `Database`: резервное копирование
+    проверяется по узлу-источнику `asset:db-s1`.
+
+- id: fnd:X-UNCONFIRMED-logs-bkp-s1-01
+  rule: X-UNCONFIRMED
+  asset: ci:logs-bkp-s1-01
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Все меры в статусе `implemented` имеют `evidencedBy` — неподтверждённых нет.
+
+- id: fnd:X-UNCONFIRMED-backup-db-s1-01
+  rule: X-UNCONFIRMED
+  asset: ci:backup-db-s1-01
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Мера подтверждена актом `ev:restore-act-2025`: декларация и доказательство
+    сходятся, срабатывания быть не должно.
+
+- id: fnd:X-CONTRADICTION-web-s1
+  rule: X-CONTRADICTION
+  asset: asset:web-s1
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Зоны во всех документах корпуса совпадают (реестр, схема сети, политика):
+    противоречия нет.
+
+- id: fnd:X-NO-OWNER-vpn-s1
+  rule: X-NO-OWNER
+  asset: asset:vpn-s1
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Шлюз в интернет-сегменте имеет ответственный хост: `runsOn` → `asset:fw-s1`
+    подтверждено и схемой сети, и конфигурацией шлюза.
+
+- id: fnd:X-UNCLASSIFIED-bkp-s1
+  rule: X-UNCLASSIFIED
+  asset: asset:bkp-s1
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: >
+    Актив с ПДн отнесён к `zone:backup`; незаполненной зоны в корпусе нет.

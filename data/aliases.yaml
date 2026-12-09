@@ -291,3 +291,159 @@
 - canonical: ev:media-kadry-2025
   aliases:
     - Журнал учёта носителей кадровой подсистемы
+
+# --- S1: зрелый контур «Реестр обращений» ---------------------------------
+
+- canonical: asset:web-s1
+  type: Application
+  aliases:
+    - Веб-интерфейс реестра обращений
+    - веб-интерфейс реестра
+    - web-s1
+
+- canonical: asset:app-s1
+  type: Service
+  aliases:
+    - Сервер приложений реестра обращений
+    - сервер приложений реестра
+    - app-s1
+
+- canonical: asset:db-s1
+  type: Database
+  aliases:
+    - База данных реестра обращений
+    - база данных реестра
+    - db-s1
+
+- canonical: asset:admws-s1
+  type: Host
+  aliases:
+    - АРМ администратора реестра обращений
+    - АРМ администратора реестра
+    - admws-s1
+
+- canonical: asset:fw-s1
+  type: NetworkDevice
+  aliases:
+    - Межсетевой экран контура
+    - межсетевой экран контура
+    - fw-s1
+
+- canonical: asset:siem-s1
+  type: Service
+  aliases:
+    - Сервер сбора журналов
+    - сервер сбора журналов
+    - siem-s1
+
+- canonical: asset:bkp-s1
+  type: Service
+  aliases:
+    - Сервер резервного копирования реестра
+    - сервер резервного копирования реестра
+    - bkp-s1
+
+- canonical: asset:ad-s1
+  type: Service
+  aliases:
+    - Служба каталога контура
+    - служба каталога контура
+    - ad-s1
+
+- canonical: asset:vpn-s1
+  type: Service
+  aliases:
+    - Шлюз удалённого доступа
+    - шлюз удалённого доступа
+    - vpn-s1
+
+- canonical: asset:jump-s1
+  type: Host
+  aliases:
+    - Хост перехода
+    - хост перехода
+    - jump-s1
+
+- canonical: zone:monitoring
+  aliases:
+    - Зона мониторинга
+
+- canonical: zone:backup
+  aliases:
+    - Зона резервного копирования
+
+- canonical: ci:unique-admws-s1-01
+  aliases:
+    - Уникальные учётные записи на АРМ администратора реестра
+
+- canonical: ci:unique-jump-s1-01
+  aliases:
+    - Уникальные учётные записи на хосте перехода
+
+- canonical: ci:zni-admws-s1-01
+  aliases:
+    - Контроль съёмных носителей на АРМ администратора реестра
+
+- canonical: ci:zni-jump-s1-01
+  aliases:
+    - Контроль съёмных носителей на хосте перехода
+
+- canonical: ci:mfa-admin-s1-01
+  aliases:
+    - Многофакторная аутентификация административного доступа реестра
+
+- canonical: ci:mfa-vpn-s1-01
+  aliases:
+    - Многофакторная аутентификация шлюза удалённого доступа реестра
+
+- canonical: ci:av-web-s1-01
+  aliases:
+    - Антивирусная защита веб-интерфейса реестра
+
+- canonical: ci:leastpriv-db-s1-01
+  aliases:
+    - Минимальные привилегии при доступе к базе реестра
+
+- canonical: ci:backup-db-s1-01
+  aliases:
+    - Резервное копирование базы реестра
+
+- canonical: ci:logs-app-s1-01
+  aliases:
+    - Централизованный сбор журналов на сервере приложений реестра
+
+- canonical: ci:logs-ad-s1-01
+  aliases:
+    - Централизованный сбор журналов на службе каталога реестра
+
+- canonical: ci:logs-bkp-s1-01
+  aliases:
+    - Централизованный сбор журналов на сервере резервного копирования реестра
+
+- canonical: ci:vuln-vpn-s1-01
+  aliases:
+    - Управление уязвимостями шлюза удалённого доступа реестра
+
+- canonical: ev:access-order-2025
+  aliases:
+    - Приказ о допуске к административному сегменту
+
+- canonical: ev:db-roles-2025
+  aliases:
+    - Выгрузка ролей доступа к базе реестра
+
+- canonical: ev:restore-act-2025
+  aliases:
+    - Акт проверки восстановления базы реестра
+
+- canonical: ev:av-report-2025
+  aliases:
+    - Отчёт о проверке антивирусной защиты веб-интерфейса реестра
+
+- canonical: ev:vuln-report-2025
+  aliases:
+    - Отчёт о закрытии уязвимостей шлюза удалённого доступа
+
+- canonical: ev:vpn-config-2025
+  aliases:
+    - Выгрузка конфигурации шлюза удалённого доступа

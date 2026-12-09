@@ -1,0 +1,313 @@
+{
+  "request_id": "doc:access-order#c00",
+  "model": "recorded",
+  "tokens_in": 1400,
+  "tokens_out": 420,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:access-order",
+    "chunk_id": "doc:access-order#c00",
+    "entities": [
+      {
+        "local_id": "admws_s1",
+        "type": "Host",
+        "name": "АРМ администратора реестра обращений",
+        "attributes": {
+          "hasPrivilege": "admin"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "local_id": "jump_s1",
+        "type": "Host",
+        "name": "Хост перехода",
+        "attributes": {
+          "hasPrivilege": "admin"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "local_id": "ctl_unique",
+        "type": "Control",
+        "name": "Уникальные учётные записи",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "local_id": "ctl_zni",
+        "type": "Control",
+        "name": "Контроль съёмных носителей",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-s1` разрешено только с регистрацией в журнале."
+        }
+      },
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "Многофакторная аутентификация",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором; порядок выдачи токенов приложен к приказу как доказательство `ev:access-order-2025`."
+        }
+      },
+      {
+        "local_id": "ev_order",
+        "type": "Evidence",
+        "name": "Приказ о допуске к административному сегменту",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором; порядок выдачи токенов приложен к приказу как доказательство `ev:access-order-2025`."
+        }
+      },
+      {
+        "local_id": "ev_media",
+        "type": "Evidence",
+        "name": "Журнал учёта носителей за 2025 год",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Журнал учёта носителей за 2025 год приложен как доказательство `ev:media-log-2025`."
+        }
+      },
+      {
+        "local_id": "ci_unique_a",
+        "type": "ControlImplementation",
+        "name": "Уникальные учётные записи на АРМ администратора реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "local_id": "ci_unique_j",
+        "type": "ControlImplementation",
+        "name": "Уникальные учётные записи на хосте перехода",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "local_id": "ci_zni_a",
+        "type": "ControlImplementation",
+        "name": "Контроль съёмных носителей на АРМ администратора реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-s1` разрешено только с регистрацией в журнале."
+        }
+      },
+      {
+        "local_id": "ci_zni_j",
+        "type": "ControlImplementation",
+        "name": "Контроль съёмных носителей на хосте перехода",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "На хосте перехода `asset:jump-s1` съёмные носители отключены."
+        }
+      },
+      {
+        "local_id": "ci_mfa_admin",
+        "type": "ControlImplementation",
+        "name": "Многофакторная аутентификация административного доступа реестра",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором; порядок выдачи токенов приложен к приказу как доказательство `ev:access-order-2025`."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_unique_a",
+        "predicate": "instanceOf",
+        "to": "ctl_unique",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "from": "ci_unique_a",
+        "predicate": "protects",
+        "to": "admws_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "from": "ci_unique_a",
+        "predicate": "evidencedBy",
+        "to": "ev_order",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "from": "ci_unique_j",
+        "predicate": "instanceOf",
+        "to": "ctl_unique",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "from": "ci_unique_j",
+        "predicate": "protects",
+        "to": "jump_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "from": "ci_unique_j",
+        "predicate": "evidencedBy",
+        "to": "ev_order",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора `asset:admws-s1` и на хосте перехода `asset:jump-s1`."
+        }
+      },
+      {
+        "from": "ci_zni_a",
+        "predicate": "instanceOf",
+        "to": "ctl_zni",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-s1` разрешено только с регистрацией в журнале."
+        }
+      },
+      {
+        "from": "ci_zni_a",
+        "predicate": "protects",
+        "to": "admws_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-s1` разрешено только с регистрацией в журнале."
+        }
+      },
+      {
+        "from": "ci_zni_a",
+        "predicate": "evidencedBy",
+        "to": "ev_media",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Журнал учёта носителей за 2025 год приложен как доказательство `ev:media-log-2025`."
+        }
+      },
+      {
+        "from": "ci_zni_j",
+        "predicate": "instanceOf",
+        "to": "ctl_zni",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "На хосте перехода `asset:jump-s1` съёмные носители отключены."
+        }
+      },
+      {
+        "from": "ci_zni_j",
+        "predicate": "protects",
+        "to": "jump_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "На хосте перехода `asset:jump-s1` съёмные носители отключены."
+        }
+      },
+      {
+        "from": "ci_zni_j",
+        "predicate": "evidencedBy",
+        "to": "ev_media",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Журнал учёта носителей за 2025 год приложен как доказательство `ev:media-log-2025`."
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором; порядок выдачи токенов приложен к приказу как доказательство `ev:access-order-2025`."
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "protects",
+        "to": "admws_s1",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором; порядок выдачи токенов приложен к приказу как доказательство `ev:access-order-2025`."
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "evidencedBy",
+        "to": "ev_order",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором; порядок выдачи токенов приложен к приказу как доказательство `ev:access-order-2025`."
+        }
+      }
+    ],
+    "warnings": []
+  }
+}

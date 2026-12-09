@@ -1,0 +1,84 @@
+{
+  "request_id": "doc:siem-export#c00",
+  "model": "recorded",
+  "tokens_in": 1400,
+  "tokens_out": 420,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:siem-export",
+    "chunk_id": "doc:siem-export#c00",
+    "entities": [
+      {
+        "local_id": "app_s1",
+        "type": "Service",
+        "name": "Сервер приложений реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "| `asset:app-s1` | доступ, ошибки приложения | агент, подтверждено |"
+        }
+      },
+      {
+        "local_id": "ad_s1",
+        "type": "Service",
+        "name": "Служба каталога контура",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "| `asset:ad-s1` | аутентификация, изменения каталога | агент, подтверждено |"
+        }
+      },
+      {
+        "local_id": "bkp_s1",
+        "type": "Service",
+        "name": "Сервер резервного копирования реестра",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "| `asset:bkp-s1` | задания резервного копирования | агент, подтверждено |"
+        }
+      },
+      {
+        "local_id": "siem_s1",
+        "type": "Service",
+        "name": "Сервер сбора журналов",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Выгрузка подтверждает, что журналы трёх источников поступают на сервер `asset:siem-s1` непрерывно; пропусков за период не обнаружено."
+        }
+      },
+      {
+        "local_id": "web_s1",
+        "type": "Application",
+        "name": "Веб-интерфейс реестра обращений",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Журналы веб-интерфейса `asset:web-s1` в выгрузку не попали: агент сбора установлен, но регистрация источника на дату выгрузки не завершена."
+        }
+      },
+      {
+        "local_id": "ev_siem",
+        "type": "Evidence",
+        "name": "Выгрузка SIEM за 2025 год",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Выгрузка зарегистрирована как доказательство `ev:siem-export-2025`."
+        }
+      }
+    ],
+    "relations": [],
+    "warnings": [
+      "журналы веб-интерфейса в выгрузку не попали"
+    ]
+  }
+}

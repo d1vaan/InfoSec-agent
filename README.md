@@ -91,7 +91,7 @@ schemas/          JSON-контракты
 ontology/         core.ttl, shapes.ttl [+]
 
 data/
-  scenarios/      [+] S9-фикстура, S2-корпус (8 документов), S3-корпус (9 документов); [ ] S1
+  scenarios/      [+] S9-фикстура, S1 (10 документов), S2 (8), S3 (9)
   fixtures/llm/   [+] записанные ответы extract-v1 и explain-v1 по подкаталогам сценариев
   gold/           [ ] эталон для метрик (замораживается на Д8)
   graph/          [ ] собранные TTL (в .gitignore)
@@ -101,7 +101,7 @@ ui/               [ ] Streamlit-приложение (U-17)
 
 tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client,
                       cache, ingest, extract, resolve, graph, shacl, assess, explain,
-                      build, runmeta, meta, scenario_s2, scenario_s3
+                      build, runmeta, meta, scenario_s1, scenario_s2, scenario_s3
 docs/             документация, ADR, промты
 ```
 
@@ -136,6 +136,15 @@ make assess S=S2`. Карантин пуст: литералы со снимко
 дают `X-UNCONFIRMED`; в записанных объяснениях две ссылки на документы вне
 подграфа отброшены целиком. Границы механизма описаны в `docs/06` §S3.
 
-`make test` (324 тестов) и `make lint` зелёные. Каждый прогон сборки получает
+Контрольная группа `S1` («Реестр обращений», 10 документов) проходит весь путь
+командой `make demo S=S1`: 756 троек, 64 утверждения, 9 строк чек-листа — все
+`compliant`, ноль находок, coverage 1.00. Смысл сценария — отсутствие ложных
+срабатываний: правила, условие которых не выполнено (ПДн-актив не в ДМЗ, `Host`
+вне `zone:lan`/`dmz`/`internet-facing`, нет узлов `Account`), не срабатывают;
+`explain` на пустом списке находок не требует каталога фикстур и пишет
+`unsupported_claim_rate 0.00`. Эталон — только запрещающие ассерты
+(`data/scenarios/S1/expected/findings.yaml`).
+
+`make test` (335 тестов) и `make lint` зелёные. Каждый прогон сборки получает
 паспорт `eval/results/<run_id>/run.json` (модель, промпт, температура, версии
 правил и онтологии, хэш корпуса). Остальные юниты `U-17…U-21` — в работе по плану.
