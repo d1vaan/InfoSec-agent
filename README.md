@@ -78,6 +78,7 @@ agent/            пайплайн оценки
   runmeta.py      [+] метаданные прогона, run_id, хэш корпуса (U-15)
   meta.py         [ ] сквозные проверки X-* (U-16)
   llm/            [+] client.py, cache.py (U-03, U-04)
+  pricing.py      [+] стоимость вызова по реестру цен (T-03)
 
 rules/            декларативные правила оценки
   _schema.yaml    [+] мета-схема
@@ -99,12 +100,13 @@ data/
   graph/          [ ] собранные TTL (в .gitignore)
 
 eval/             [ ] dataset, metrics, harness, baselines (U-18..U-21)
+  configs/models.yaml [+] три модели, цены в ₽ и курсе (T-03)
 ui/               [ ] Streamlit-приложение (U-17)
 
 tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client,
                       cache, ingest, extract, resolve, graph, shacl, assess, explain,
-                      build, runmeta, meta, gold_s1, gold_freeze, noise, scenario_s1,
-                      scenario_s2, scenario_s3
+                      build, runmeta, meta, gold_s1, gold_freeze, pricing, noise,
+                      scenario_s1, scenario_s2, scenario_s3
 docs/             документация, ADR, промты
 ```
 
@@ -163,6 +165,6 @@ make assess S=S2`. Карантин пуст: литералы со снимко
 тем же тегом. Правка любого файла датасета роняет `tests/test_gold_freeze.py`,
 поэтому молчаливая подмена эталона невозможна.
 
-`make test` (371 тест) и `make lint` зелёные. Каждый прогон сборки получает
+`make test` (386 тестов) и `make lint` зелёные. Каждый прогон сборки получает
 паспорт `eval/results/<run_id>/run.json` (модель, промпт, температура, версии
 правил и онтологии, хэш корпуса). Остальные юниты `U-17…U-21` — в работе по плану.

@@ -41,6 +41,7 @@
 | Поля правил | `rules/_schema.yaml` | `docs/04` |
 | Состав правил | `rules/fstec17-core.yaml` | `docs/04` |
 | Версии зависимостей | `pyproject.toml` | `docs/10` |
+| Состав моделей и цены | `eval/configs/models.yaml` | `docs/models.md`, `docs/05` |
 | Контракты стадий | `docs/01-architecture.md` | `AGENTS`, `docs/08` |
 | Расписание по дням | `docs/07-plan.md` | — |
 | Задачи и зависимости | `docs/08-tasks.md` | `docs/07` |

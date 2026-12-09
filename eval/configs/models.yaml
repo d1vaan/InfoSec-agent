@@ -1,0 +1,67 @@
+# Реестр моделей и цен эксперимента (T-03).
+#
+# Это источник правды для стоимости: `agent/pricing.py` читает этот файл,
+# `docs/models.md` его описывает и обязан совпадать по составу (tests/test_pricing.py).
+#
+# Цены — прайс провайдера в рублях за 1 млн токенов; доллары считаются по курсу
+# ниже и только для целей протокола (`cost per case` в `docs/05-eval.md`).
+# Курс меняется — файл правится до первого живого прогона, после — как версия
+# эксперимента, а не тихо.
+fx:
+  rub_per_usd: 83.7995
+  as_of: "2026-12-09"
+  source: "ЦБ РФ"
+
+provider:
+  name: airub
+  base_url: "https://api.airub.ru/v1"
+  api: openai-compatible
+  auth: "отдельный ключ на каждую модель, ключи только в .env"
+
+models:
+  - name: deepseek-flash
+    title: "DeepSeek 4.1 Flash"
+    vendor: DeepSeek
+    api_id: null
+    status: key_pending
+    note: >-
+      У текущего ключа в каталоге видна другая модель — `deepseek-v4-pro`.
+      Это не то же самое, что «4.1 Flash»: id уточняется в консоли провайдера
+      перед прогонами, подстановка по догадке запрещена.
+    rub_per_mtok:
+      input: 24.89
+      cached_input: 0.50
+      output: 99.55
+
+  - name: qwen-plus
+    title: "Qwen Plus"
+    vendor: Alibaba
+    api_id: null
+    status: key_pending
+    note: >-
+      В каталоге текущего ключа отсутствует; id уточняется вместе с выпуском
+      ключа. Цена кэша равна цене входа — скидки за кэш у этой модели нет,
+      поэтому кэширование для неё смысла не имеет.
+    rub_per_mtok:
+      input: 49.68
+      cached_input: 49.68
+      output: 149.00
+
+  - name: mimo-pro
+    title: "MiMo V2.6 Pro"
+    vendor: Xiaomi
+    api_id: null
+    status: key_pending
+    note: "В каталоге текущего ключа отсутствует; id уточняется вместе с выпуском ключа."
+    rub_per_mtok:
+      input: 36.09
+      cached_input: 0.30
+      output: 72.18
+
+# Следующая серия — локальный запуск тех же весов (H3 в docs/12, RQ-3).
+# Здесь он не описан, потому что цена локального прогона не токенная:
+# считается только машинное время.
+local_next:
+  plan: true
+  models: ["DeepSeek 4.1 Flash", "Qwen Plus", "MiMo V2.6 Pro"]
+  note: "облачная серия — пока нет ключей; локальная — после неё, на тех же весах"

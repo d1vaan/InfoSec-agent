@@ -1,0 +1,127 @@
+"""Стоимость вызова LLM по реестру цен `eval/configs/models.yaml`.
+
+Реестр — единственный источник цен: `litellm.completion_cost` не знает наших
+провайдеров и возвращает ноль, поэтому стоимость считается здесь по файлу.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import yaml
+
+DEFAULT_REGISTRY = Path("eval/configs/models.yaml")
+
+
+class PricingError(Exception):
+    """Реестр цен не прочитан, модель не найдена или счётчики токенов некорректны."""
+
+
+@dataclass(frozen=True)
+class Price:
+    """Цена одной модели: рубли за миллион токенов по трём тарифам."""
+
+    name: str
+    title: str
+    rub_in: float
+    rub_cached: float
+    rub_out: float
+
+
+@dataclass(frozen=True)
+class Registry:
+    """Курс рубля к доллару и цены моделей эксперимента."""
+
+    rub_per_usd: float
+    as_of: str
+    models: dict[str, Price]
+
+    def __getitem__(self, name: str) -> Price:
+        if name not in self.models:
+            known = ", ".join(sorted(self.models))
+            raise PricingError(f"модель {name!r} отсутствует в реестре цен; есть: {known}")
+        return self.models[name]
+
+    def cost_rub(
+        self,
+        name: str,
+        *,
+        tokens_in: int,
+        tokens_out: int,
+        tokens_cached: int = 0,
+    ) -> float:
+        """Стоимость вызова в рублях; `tokens_cached` — часть `tokens_in` из кэша."""
+        price = self[name]
+        for label, value in (("tokens_in", tokens_in), ("tokens_out", tokens_out)):
+            if value < 0:
+                raise PricingError(f"{label} отрицательный: {value}")
+        if tokens_cached < 0:
+            raise PricingError(f"tokens_cached отрицательный: {tokens_cached}")
+        if tokens_cached > tokens_in:
+            raise PricingError(f"tokens_cached={tokens_cached} больше tokens_in={tokens_in}")
+
+        fresh = tokens_in - tokens_cached
+        rub = (
+            fresh / 1_000_000 * price.rub_in
+            + tokens_cached / 1_000_000 * price.rub_cached
+            + tokens_out / 1_000_000 * price.rub_out
+        )
+        return round(rub, 6)
+
+    def cost_usd(self, name: str, **tokens: int) -> float:
+        """То же в долларах по курсу из реестра — в этой валюте написан протокол."""
+        return round(self.cost_rub(name, **tokens) / self.rub_per_usd, 6)
+
+
+def _prices(payload: dict, model: dict) -> Price:
+    name = model.get("name")
+    if not name:
+        raise PricingError("у модели нет поля name")
+    table = model.get("rub_per_mtok") or {}
+    try:
+        rub_in = float(table["input"])
+        rub_cached = float(table["cached_input"])
+        rub_out = float(table["output"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise PricingError(f"{name}: неполный прайс rub_per_mtok ({error})") from error
+    if min(rub_in, rub_cached, rub_out) <= 0:
+        raise PricingError(f"{name}: цена должна быть положительной")
+    if rub_cached > rub_in:
+        raise PricingError(f"{name}: кэш дороже входа")
+    return Price(
+        name=name,
+        title=model.get("title", name),
+        rub_in=rub_in,
+        rub_cached=rub_cached,
+        rub_out=rub_out,
+    )
+
+
+def load_registry(path: Path = DEFAULT_REGISTRY) -> Registry:
+    """Прочитать реестр цен; любое расхождение — `PricingError`."""
+    if not Path(path).is_file():
+        raise PricingError(f"нет реестра цен: {path}")
+    payload = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+
+    fx = payload.get("fx") or {}
+    try:
+        rub_per_usd = float(fx["rub_per_usd"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise PricingError(f"курс рубля к доллару не задан ({error})") from error
+    if rub_per_usd <= 0:
+        raise PricingError(f"курс должен быть положительным: {rub_per_usd}")
+
+    models: dict[str, Price] = {}
+    for model in payload.get("models") or []:
+        price = _prices(payload, model)
+        if price.name in models:
+            raise PricingError(f"модель {price.name!r} объявлена дважды")
+        models[price.name] = price
+    if not models:
+        raise PricingError(f"в реестре нет ни одной модели: {path}")
+
+    return Registry(rub_per_usd=rub_per_usd, as_of=str(fx.get("as_of", "")), models=models)
+
+
+__all__ = ["DEFAULT_REGISTRY", "Price", "PricingError", "Registry", "load_registry"]
