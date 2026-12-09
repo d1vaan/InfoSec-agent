@@ -1,0 +1,20 @@
+id: S9
+title: Техническая фикстура V0 — один актив, один документ, одно правило
+system:
+  id: sys-payments
+  name: АИС «Выплаты»
+  zone: zone:dmz
+assets:
+  - id: asset:db-pdn-s2
+    type: Database
+    name: База данных сведений о получателях выплат
+    zone: zone:dmz
+    data_categories: [cat:PDn]
+    description: СУБД с персональными данными получателей, доступ по паролю без MFA
+  - id: asset:web-pay-01
+    type: Host
+    name: Веб-сервер личного кабинета получателя
+    zone: zone:dmz
+documents:
+  - path: docs/registry.md
+    kind: registry

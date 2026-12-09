@@ -65,7 +65,7 @@ make demo               # сквозной прогон S2 + UI
 ```
 agent/            пайплайн оценки
   models.py       [+] pydantic-контракты (U-01)
-  ingest.py       [ ] документы → чанки (U-05)
+  ingest.py       [+] документы → чанки (U-05)
   extract.py      [ ] чанк → ExtractionResult, LLM (U-06)
   resolve.py      [ ] локальные ID → канонические (U-07)
   graph.py        [ ] сущности → тройки + Statement (U-09)
@@ -91,14 +91,14 @@ schemas/          JSON-контракты
 ontology/         core.ttl, shapes.ttl [+]
 
 data/
-  scenarios/      [ ] S1..S3, S9-фикстура
+  scenarios/      [+] S9-фикстура; [ ] S1..S3
   gold/           [ ] эталон для метрик (замораживается на Д8)
   graph/          [ ] собранные TTL (в .gitignore)
 
 eval/             [ ] dataset, metrics, harness, baselines (U-18..U-21)
 ui/               [ ] Streamlit-приложение (U-17)
 
-tests/            [+] test_models.py, test_smoke.py; [ ] по юнитам
+tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client, cache, ingest
 docs/             документация, ADR, промты
 ```
 
@@ -106,6 +106,6 @@ docs/             документация, ADR, промты
 
 Документация, онтология, схемы и правила зафиксированы (v0.1); план сборки —
 `docs/13-build-plan.md`. Окружение поднято (`uv`, Python 3.11). Реализованы
-`U-01 models`, `U-02 settings`, `U-03 llm_client`, `U-04 cache`, `U-08 store`,
-`U-11 rules_compile`; `make test` (76 тестов) и `make lint` зелёные. Остальные
-юниты `U-05…U-21` — в работе по плану.
+`U-01 models`, `U-02 settings`, `U-03 llm_client`, `U-04 cache`, `U-05 ingest`,
+`U-08 store`, `U-11 rules_compile`; фикстура `S9` собирается в чанки. `make test`
+(94 теста) и `make lint` зелёные. Остальные юниты `U-06…U-21` — в работе по плану.

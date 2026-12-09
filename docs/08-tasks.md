@@ -10,6 +10,7 @@
 | 2026-12-09 | T-01 | done | `make test` — 19 passed; `make lint` — чисто |
 | 2026-12-09 | T-13 | done | `rules/compile.py`; 11 тестов, включая 4 случая из `docs/04` |
 | 2026-12-09 | T-02 | done | `agent/llm/client.py`, `cache.py`; `make test` — 76 passed |
+| 2026-12-09 | T-08 | done | `agent/ingest.py`, фикстура `data/scenarios/S9`; 4 формата, инвариант смещений; `make test` — 94 passed |
 
 ## Инфраструктура
 
