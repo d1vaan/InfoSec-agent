@@ -118,10 +118,12 @@ sec:RequirementShape a sh:NodeShape ;
 
 # Мера заявлена внедрённой, но доказательства нет — это не violation,
 # а предупреждение: правило X-UNCONFIRMED превратит её в находку.
+# sh:severity ставится на саму форму: на узле ограничения pyshacl его игнорирует
+# и выдаёт Violation (ADR-0005).
 sec:ImplementedNeedsEvidenceShape a sh:NodeShape ;
     sh:targetClass sec:ControlImplementation ;
+    sh:severity sh:Warning ;
     sh:sparql [
-        sh:severity sh:Warning ;
         sh:message "Мера помечена как implemented, но не имеет доказательства"@ru ;
         sh:select """
             SELECT $this WHERE {

@@ -40,7 +40,7 @@ class StoreError(Exception):
     """Некорректная тройка либо недоступный бэкенд."""
 
 
-def _uri(value: str) -> URIRef:
+def expand_iri(value: str) -> URIRef:
     """Развернуть prefixed-name или полный IRI в `URIRef`."""
     prefix, sep, rest = value.partition(":")
     if sep and prefix in NAMESPACES:
@@ -52,6 +52,19 @@ def _uri(value: str) -> URIRef:
     raise StoreError(f"не удалось развернуть IRI: {value!r}")
 
 
+def compact_iri(value: str) -> str:
+    """Обратное к `expand_iri`: полный IRI → prefixed-name, если он известен."""
+    for prefix, namespace in NAMESPACES.items():
+        base = str(namespace)
+        if value.startswith(base):
+            return f"{prefix}:{value[len(base) :]}"
+    if value.startswith(ID_BASE):
+        prefix, _, local = value[len(ID_BASE) :].partition("/")
+        if prefix in ID_PREFIXES and local:
+            return f"{prefix}:{local}"
+    return value
+
+
 def _object(value: str) -> URIRef | RDFLiteral:
     """Объект: IRI, если разворачивается, иначе строковый литерал."""
     prefix, _, _ = value.partition(":")
@@ -60,7 +73,7 @@ def _object(value: str) -> URIRef | RDFLiteral:
         or prefix in NAMESPACES
         or (prefix in ID_PREFIXES)
     ):
-        return _uri(value)
+        return expand_iri(value)
     return RDFLiteral(value)
 
 
@@ -85,7 +98,7 @@ class RdflibStore:
 
     def add(self, triples: Iterable[Triple]) -> None:
         for subject, predicate, obj in triples:
-            self._graph.add((_uri(subject), _uri(predicate), _object(obj)))
+            self._graph.add((expand_iri(subject), expand_iri(predicate), _object(obj)))
 
     def load(self, ttl: str) -> None:
         self._graph.parse(data=ttl, format="turtle")
@@ -145,4 +158,12 @@ def _open_oxigraph(*, strict: bool) -> GraphStore:
         return RdflibStore("default")
 
 
-__all__ = ["GraphStore", "RdflibStore", "StoreError", "Triple", "open_store"]
+__all__ = [
+    "GraphStore",
+    "RdflibStore",
+    "StoreError",
+    "Triple",
+    "compact_iri",
+    "expand_iri",
+    "open_store",
+]

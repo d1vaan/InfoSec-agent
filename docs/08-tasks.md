@@ -15,6 +15,7 @@
 | 2026-12-09 | T-10 | done | `check_quotes`: цитата вне чанка → `AMBIGUOUS` + warning; `make test` — 121 passed |
 | 2026-12-09 | T-12 | done | `agent/resolve.py`, `data/aliases.yaml`, второй чанк `doc:registry#c01`; авто-ID, конфликты атрибутов, `unsupported_type`; `make test` — 147 passed |
 | 2026-12-09 | T-11 | done | `agent/graph.py`: сущности и связи → тройки + `stmt:<hash16>` с провенансом; S9 → 42 тройки, 3 утверждения, SHACL conforms; `make test` — 169 passed |
+| 2026-12-09 | T-05 | done | `agent/validate.py`: SHACL с онтологией отдельным графом, разбор отчёта, карантин узлов и утверждений; `sh:severity` перенесён на форму (ADR-0005); `make test` — 198 passed |
 
 ## Инфраструктура
 

@@ -467,34 +467,58 @@ def materialize(resolved: ResolveResult, documents: dict[str, Document],
 ### U-10. validate
 
 **Модуль:** `agent/validate.py`
-**Ответственность:** SHACL-прогон и карантин.
+**Ответственность:** SHACL-прогон и карантин. Без правил и без LLM.
 
 ```python
 class Violation(BaseModel):
-    focus_node: str
-    path: str | None
+    focus_node: str              # asset:db-pdn-01 (prefixed-name, как в графе)
+    path: str | None             # sec:inZone; None у sh:sparql-ограничений
     message: str
     severity: Literal["Violation", "Warning"]
 
 class ValidationReport(BaseModel):
-    conforms: bool
+    conforms: bool               # нет нарушений уровня Violation
     violations: list[Violation]
     warnings: list[Violation]
-    quarantined: list[str]
+    quarantined: list[str]       # уникальные focus_node с Violation
 
-def validate(store: GraphStore, shapes: Path = Path("ontology/shapes.ttl"),
-             *, inference: str = "rdfs") -> ValidationReport: ...
+def validate(store: GraphStore, shapes: Path = DEFAULT_SHAPES, *,
+             ontology: Path = DEFAULT_ONTOLOGY,
+             inference: str = "rdfs") -> ValidationReport: ...
 def apply_quarantine(store: GraphStore, report: ValidationReport) -> GraphStore: ...
 ```
 
-**Алгоритм:** `pyshacl.validate(..., inference="rdfs", allow_warnings=True)`;
-разбор отчёта в `Violation`; `quarantined` — уникальные `focus_node` с
-`sh:Violation`; `apply_quarantine` возвращает копию без исходящих и входящих
-троек этих узлов.
+`DEFAULT_SHAPES`/`DEFAULT_ONTOLOGY` — абсолютные пути от корня репозитория, а не
+от текущего каталога: `make assess` запускается из любого места.
+
+**Алгоритм:**
+1. Снимок хранилища — `store.serialize()` → `rdflib.Graph`; так валидатор не
+   зависит от бэкенда (`memory` и `oxigraph` дают одинаковый отчёт).
+2. `pyshacl.validate(data, shacl_graph=shapes, ont_graph=core, inference="rdfs",
+   allow_warnings=True)`. Онтология — **отдельным** графом: без `rdfs:subClassOf`
+   из `core.ttl` `sh:targetClass sec:Asset` не находит активов (ADR-0005, п. 1).
+3. Разбор `sh:ValidationResult` в `Violation`; `focus_node` и `path` —
+   в prefixed-name через `compact_iri`. Списки сортируются по
+   `(focus_node, path, message)`, чтобы отчёт был детерминирован.
+4. `quarantine` = уникальные `focus_node` с `sh:Violation`, по алфавиту.
+
+**Карантин:** `apply_quarantine` возвращает **новое** хранилище (память) без
+всех троек, где карантинный узел — субъект или объект, и дополнительно
+выбрасывает `sec:Statement`, у которого после этого пропал `rdf:subject` или
+`rdf:object` (ADR-0005, п. 3). Исходное хранилище не меняется.
+
+**Ошибки:** нет файла форм/онтологии или Turtle не разобрался →
+`ValidateError` с путём; пустой граф — валиден.
+
 **Инварианты:** валидный граф → `conforms=True`, карантин пуст; невалидный →
-ровно ожидаемый набор сообщений; карантин не мутирует исходный store.
-**Тесты:** `tests/test_shacl.py` — positive на собранном мини-графе; negative на
-графе без `sec:inZone`; карантин удаляет узел и его входящие связи.
+ровно ожидаемый набор `Violation` (полное равенство модели, не подстрока);
+предупреждение не ломает `conforms` и не попадает в карантин; повторный вызов
+даёт тот же отчёт; карантин не мутирует источник и сохраняет литералы с URLs.
+**Тесты:** `tests/test_shacl.py` — 23 теста: positive на мини-графе и на
+золотом графе S9; negative «актив без зоны», «актив в двух зонах»,
+«утверждение без даты», «мера implemented без доказательства» (Warning),
+«документ без зоны» (Violation + Warning); карантин узла, его входящих связей и
+утверждений; одинаковый отчёт на обоих бэкендах.
 **Acceptance:** `uv run pytest tests/test_shacl.py -q`.
 
 ### U-11. rules_compile

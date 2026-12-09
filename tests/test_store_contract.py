@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent.store import StoreError, open_store
+from agent.store import StoreError, compact_iri, expand_iri, open_store
 
 BACKENDS = ["memory", "oxigraph"]
 
@@ -94,3 +94,14 @@ def test_triples_are_sorted(store) -> None:
     triples = list(store.triples())
 
     assert triples == sorted(triples)
+
+
+@pytest.mark.parametrize(
+    "value", ["asset:db-01", "zone:dmz", "sec:Statement", "stmt:0123456789abcdef", "ctl:MFA"]
+)
+def test_compact_iri_is_inverse_of_expand_iri(value: str) -> None:
+    assert compact_iri(str(expand_iri(value))) == value
+
+
+def test_compact_iri_keeps_unknown_iri() -> None:
+    assert compact_iri("https://example.org/x") == "https://example.org/x"
