@@ -348,8 +348,9 @@ def main(argv: list[str] | None = None) -> int:
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     failed = sum(1 for item in explanations if item.status == "failed")
+    built = len(explanations) - failed
     print(
-        f"{args.scenario}: объяснений {len(explanations)}, отказов {failed}, "
+        f"{args.scenario}: находок {len(explanations)}, объяснений {built}, отказов {failed}, "
         f"unsupported_claim_rate {payload['unsupported_claim_rate']:.2f}"
     )
     print(f"записано: {out_path}")
