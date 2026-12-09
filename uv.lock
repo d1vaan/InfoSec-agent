@@ -958,6 +958,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "jinja2" },
+    { name = "jsonschema" },
     { name = "litellm" },
     { name = "oxrdflib" },
     { name = "pydantic" },
@@ -972,7 +973,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "jsonschema" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
@@ -981,6 +981,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "jinja2", specifier = ">=3.1" },
+    { name = "jsonschema", specifier = ">=4.22" },
     { name = "litellm", specifier = ">=1.40" },
     { name = "oxrdflib", specifier = ">=0.4" },
     { name = "pydantic", specifier = ">=2.7" },
@@ -995,7 +996,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "jsonschema", specifier = ">=4.22" },
     { name = "pytest", specifier = ">=8.0" },
     { name = "pytest-cov", specifier = ">=5.0" },
     { name = "ruff", specifier = ">=0.5" },

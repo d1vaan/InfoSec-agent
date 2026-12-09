@@ -66,7 +66,7 @@ make demo               # сквозной прогон S2 + UI
 agent/            пайплайн оценки
   models.py       [+] pydantic-контракты (U-01)
   ingest.py       [+] документы → чанки (U-05)
-  extract.py      [ ] чанк → ExtractionResult, LLM (U-06)
+  extract.py      [+] чанк → ExtractionResult, LLM (U-06)
   resolve.py      [ ] локальные ID → канонические (U-07)
   graph.py        [ ] сущности → тройки + Statement (U-09)
   store.py        [+] RDF-хранилище, канонический хэш (U-08)
@@ -107,5 +107,6 @@ docs/             документация, ADR, промты
 Документация, онтология, схемы и правила зафиксированы (v0.1); план сборки —
 `docs/13-build-plan.md`. Окружение поднято (`uv`, Python 3.11). Реализованы
 `U-01 models`, `U-02 settings`, `U-03 llm_client`, `U-04 cache`, `U-05 ingest`,
-`U-08 store`, `U-11 rules_compile`; фикстура `S9` собирается в чанки. `make test`
-(94 теста) и `make lint` зелёные. Остальные юниты `U-06…U-21` — в работе по плану.
+`U-06 extract`, `U-08 store`, `U-11 rules_compile`; фикстура `S9` собирается в
+чанки и извлекается в проверенные факты. `make test` (121 тест) и `make lint`
+зелёные. Остальные юниты `U-07…U-21` — в работе по плану.

@@ -1,0 +1,72 @@
+{
+  "request_id": "doc:registry#c00",
+  "model": "qwen3",
+  "tokens_in": 1180,
+  "tokens_out": 310,
+  "usd": 0.0,
+  "seconds": 4.2,
+  "data": {
+    "document_id": "doc:registry",
+    "chunk_id": "doc:registry#c00",
+    "entities": [
+      {
+        "local_id": "db_pdn_s2",
+        "type": "Database",
+        "name": "База данных db-pdn-s2",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "База данных `db-pdn-s2` размещена в демилитаризованной зоне `zone:dmz`."
+        }
+      },
+      {
+        "local_id": "zone_dmz",
+        "type": "Zone",
+        "name": "Демилитаризованная зона",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "База данных `db-pdn-s2` размещена в демилитаризованной зоне `zone:dmz`."
+        }
+      },
+      {
+        "local_id": "cat_pdn",
+        "type": "DataCategory",
+        "name": "Персональные данные",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "СУБД хранит персональные данные получателей: ФИО, СНИЛС, номер счёта."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "db_pdn_s2",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "База данных `db-pdn-s2` размещена в демилитаризованной зоне `zone:dmz`."
+        }
+      },
+      {
+        "from": "db_pdn_s2",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "СУБД хранит персональные данные получателей: ФИО, СНИЛС, номер счёта."
+        }
+      }
+    ],
+    "warnings": [
+      "в чанке нет сведений о внедрении MFA для db-pdn-s2"
+    ]
+  }
+}

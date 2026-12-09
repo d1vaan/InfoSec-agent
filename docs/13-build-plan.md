@@ -267,7 +267,8 @@ def ingest_scenario(scenario_dir: Path) -> IngestResult: ...   # manifest, docum
 
 ### U-06. extract
 
-**Модуль:** `agent/extract.py`, шаблон `agent/prompts/extract.j2`
+**Модуль:** `agent/extract.py`, шаблоны `agent/prompts/extract.system.j2`
+и `extract.user.j2` (system и user разделены: их правят по отдельности)
 **Ответственность:** чанк → валидированный `ExtractionResult` с проверенными
 цитатами. Единственное место, где LLM читает текст.
 
@@ -655,7 +656,7 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 | Шаг | Что лежит в репозитории |
 |---|---|
 | 4 | `data/scenarios/S9/manifest.yaml` (1 актив `asset:db-pdn-s2`, 1 документ), `data/scenarios/S9/docs/registry.md` |
-| 5 | `data/fixtures/llm/extract-v1/doc_registry_c00.json` — записанный ответ: 2 сущности, 2 связи, 1 предупреждение |
+| 5 | `data/fixtures/llm/extract-v1/doc_registry_c00.json` — записанный ответ: 3 сущности, 2 связи, 1 предупреждение |
 | 6 | `data/aliases.yaml` — 2 записи; `data/fixtures/llm/extract-v1/doc_registry_c01.json` с алиасом |
 | 7 | `data/fixtures/graph/S9.expected.ttl` — 18 троек, 6 утверждений |
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
@@ -672,7 +673,10 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 живой модели (`@pytest.mark.llm`).
 
 Манифест `S9` — не сценарий из `docs/06`, а техническая фикстура: один
-актив, один документ, одно правило. Полные S1–S3 появляются в V1.
+актив, один документ, одно правило. Записанный ответ экстрактора содержит три
+сущности (`Database`, `Zone`, `DataCategory`) и две связи (`inZone`,
+`processes`): правило `FSTEC17-IAF.1` требует и зону, и категорию данных,
+поэтому двух сущностей из первого наброска не хватает. Полные S1–S3 появляются в V1.
 
 Идентификатор `S9` выбран потому, что `schemas/scenario.schema.json` требует
 `^S[0-9]+$`: имя вида `S1-mini` схемой запрещено. Каталог — `data/scenarios/S9`,
@@ -684,10 +688,10 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 |---|---|
 | LLM не вызывается вне `extract`/`explain` | `tests/test_boundaries.py`: AST-скан импортов `agent/assess.py`, `agent/graph.py`, `agent/meta.py`, `rules/compile.py` |
 | `assess` не читает документы | тот же тест: запрет `open(`, `Path.read_text`, импорта `agent.ingest` |
-| цитата — подстрока чанка | `tests/test_extract.py::test_quote_not_in_chunk`, `test_quote_ok` |
+| цитата — подстрока чанка | `tests/test_extract.py::test_quote_not_in_chunk_becomes_ambiguous`, `test_whitespace_difference_is_forgiven` |
 | каждое `Finding` имеет `justifiedBy` | SHACL `FindingShape` + `tests/test_assess.py::test_justified` |
 | одинаковый вход → одинаковый результат | `tests/test_determinism.py`: два прогона, `canonical_hash` и JSON находок равны |
-| схема ответа LLM не нарушена | `tests/test_extract.py::test_schema_parity` |
+| схема ответа LLM не нарушена | `tests/test_extract.py::test_fixture_and_schema_agree_on_rejection` |
 | контракт сценария не нарушен | `tests/test_ingest.py::test_manifest_schema` |
 | секретов в репозитории нет | `make lint` + `git grep -nE "sk-[A-Za-z0-9]{16,}"` |
 
