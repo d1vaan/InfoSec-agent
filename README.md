@@ -60,18 +60,51 @@ make demo               # сквозной прогон S2 + UI
 
 ## Структура репозитория
 
+Легенда: `[+]` реализовано, `[ ]` запланировано (`docs/13-build-plan.md`).
+
 ```
-ontology/    core.ttl, shapes.ttl
-agent/       ingest → extract → resolve → graph → assess → explain
-rules/       декларативные правила оценки
-schemas/     JSON-контракты
-data/        scenarios/S1..S3, gold/, graph/
-eval/        harness, конфиги, результаты
-ui/          Streamlit
-docs/        документация и ADR
+agent/            пайплайн оценки
+  models.py       [+] pydantic-контракты (U-01)
+  ingest.py       [ ] документы → чанки (U-05)
+  extract.py      [ ] чанк → ExtractionResult, LLM (U-06)
+  resolve.py      [ ] локальные ID → канонические (U-07)
+  graph.py        [ ] сущности → тройки + Statement (U-09)
+  store.py        [ ] RDF-хранилище, канонический хэш (U-08)
+  validate.py     [ ] SHACL + карантин (U-10)
+  assess.py       [ ] правила → findings, coverage (U-12)
+  explain.py      [ ] подграф → объяснение с цитатами (U-13)
+  build.py        [ ] сборка графа сценария (U-14)
+  settings.py     [ ] конфиг из окружения (U-02)
+  runmeta.py      [ ] метаданные прогона, run_id (U-15)
+  meta.py         [ ] сквозные проверки X-* (U-16)
+  llm/            [ ] client.py, cache.py (U-03, U-04)
+
+rules/            декларативные правила оценки
+  _schema.yaml    [+] мета-схема
+  fstec17-core.yaml [+] каталог (14 правил)
+  compile.py      [ ] YAML → SPARQL (U-11)
+
+schemas/          JSON-контракты
+  extraction.schema.json [+]
+  scenario.schema.json   [+]
+
+ontology/         core.ttl, shapes.ttl [+]
+
+data/
+  scenarios/      [ ] S1..S3, S9-фикстура
+  gold/           [ ] эталон для метрик (замораживается на Д8)
+  graph/          [ ] собранные TTL (в .gitignore)
+
+eval/             [ ] dataset, metrics, harness, baselines (U-18..U-21)
+ui/               [ ] Streamlit-приложение (U-17)
+
+tests/            [+] test_models.py, test_smoke.py; [ ] по юнитам
+docs/             документация, ADR, промты
 ```
 
 ## Статус
 
-Документация и контракты зафиксированы (v0.1), план сборки — `docs/13-build-plan.md`.
-Кода нет; окружение (Python ≥ 3.11, `uv`) ещё не поднято на этой машине.
+Документация, онтология, схемы и правила зафиксированы (v0.1); план сборки —
+`docs/13-build-plan.md`. Окружение поднято (`uv`, Python 3.11). Реализован
+`U-01 models`; `make test` (19 тестов) и `make lint` зелёные. Остальные юниты
+`U-02…U-21` — в работе по плану.
