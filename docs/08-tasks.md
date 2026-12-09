@@ -14,6 +14,7 @@
 | 2026-12-09 | T-09 | done | `agent/extract.py`, промпты и фикстура `extract-v1`; валидация, 1 retry, `ExtractionError` |
 | 2026-12-09 | T-10 | done | `check_quotes`: цитата вне чанка → `AMBIGUOUS` + warning; `make test` — 121 passed |
 | 2026-12-09 | T-12 | done | `agent/resolve.py`, `data/aliases.yaml`, второй чанк `doc:registry#c01`; авто-ID, конфликты атрибутов, `unsupported_type`; `make test` — 147 passed |
+| 2026-12-09 | T-11 | done | `agent/graph.py`: сущности и связи → тройки + `stmt:<hash16>` с провенансом; S9 → 42 тройки, 3 утверждения, SHACL conforms; `make test` — 169 passed |
 
 ## Инфраструктура
 

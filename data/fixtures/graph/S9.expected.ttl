@@ -1,0 +1,57 @@
+# Золотой граф сценария S9 (U-09). Не редактировать руками: пересобрать
+# materialize с run_date=2026-12-09. Сравнение — по canonical_hash.
+@prefix cat: <https://uniit.ru/ontology/cat#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sec: <https://uniit.ru/ontology/sec#> .
+@prefix zone: <https://uniit.ru/ontology/zone#> .
+
+<https://uniit.ru/id/stmt/515181e2e596de88> a sec:Statement ;
+    rdf:object zone:dmz ;
+    rdf:predicate sec:inZone ;
+    rdf:subject <https://uniit.ru/id/asset/web-pay-01> ;
+    sec:assertedBy <https://uniit.ru/id/doc/registry> ;
+    sec:confidence "EXTRACTED" ;
+    sec:quote "Шлюз принимает подключения только из `zone:dmz`" ;
+    sec:recordedAt "2026-12-09" .
+
+<https://uniit.ru/id/stmt/ac8fd2f6b074f124> a sec:Statement ;
+    rdf:object zone:dmz ;
+    rdf:predicate sec:inZone ;
+    rdf:subject <https://uniit.ru/id/asset/db-pdn-s2> ;
+    sec:assertedBy <https://uniit.ru/id/doc/registry> ;
+    sec:confidence "EXTRACTED" ;
+    sec:quote "База данных `db-pdn-s2` размещена в демилитаризованной зоне `zone:dmz`." ;
+    sec:recordedAt "2026-12-09" .
+
+<https://uniit.ru/id/stmt/f34e03385b62b38b> a sec:Statement ;
+    rdf:object cat:PDn ;
+    rdf:predicate sec:processes ;
+    rdf:subject <https://uniit.ru/id/asset/db-pdn-s2> ;
+    sec:assertedBy <https://uniit.ru/id/doc/registry> ;
+    sec:confidence "EXTRACTED" ;
+    sec:quote "СУБД хранит персональные данные получателей: ФИО, СНИЛС, номер счёта." ;
+    sec:recordedAt "2026-12-09" .
+
+<https://uniit.ru/id/asset/web-pay-01> a sec:Host ;
+    sec:confidence "EXTRACTED" ;
+    sec:inZone zone:dmz ;
+    sec:name "Веб-сервер личного кабинета получателя" .
+
+<https://uniit.ru/id/asset/db-pdn-s2> a sec:Database ;
+    sec:confidence "EXTRACTED" ;
+    sec:inZone zone:dmz ;
+    sec:name "База данных сведений о получателях выплат" ;
+    sec:processes cat:PDn .
+
+cat:PDn a sec:DataCategory ;
+    sec:confidence "EXTRACTED" ;
+    sec:name "Персональные данные" .
+
+<https://uniit.ru/id/doc/registry> a sec:Document ;
+    sec:kind "registry" ;
+    sec:path "docs/registry.md" .
+
+zone:dmz a sec:Zone ;
+    sec:confidence "EXTRACTED" ;
+    sec:name "Демилитаризованная зона" .
+

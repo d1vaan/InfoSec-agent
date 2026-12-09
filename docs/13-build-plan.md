@@ -418,28 +418,51 @@ warning, а не падает.
 Без правил и без LLM.
 
 ```python
-def statement_id(subject: str, predicate: str, obj: str, doc: str, quote: str) -> str: ...
+class MaterializeStats(BaseModel):
+    documents: int
+    entities: int
+    statements: int          # уникальных утверждений на входе
+    new_statements: int      # из них тех, которых ещё не было в хранилище
+    triples: int             # сколько троек реально добавилось
+    warnings: list[str]
+
+def statement_id(subject: str, predicate: str, obj: str, doc: str,
+                 quote: str) -> str: ...        # stmt:<sha256(...)[:16]>
 def materialize(resolved: ResolveResult, documents: dict[str, Document],
-                manifest: Manifest, store: GraphStore) -> MaterializeStats: ...
+                manifest: Manifest, store: GraphStore, *,
+                run_date: date | None = None) -> MaterializeStats: ...
 ```
 
-**Алгоритм:**
-1. Сущность → `rdf:type sec:<Type>`, `sec:name`, `sec:confidence`.
-2. Атрибуты — только известные свойства онтологии (`status`, `hasPrivilege`,
-   `kind`, `code`, `path`); остальные → warning `unknown_attribute`, в граф не
-   попадают (вопрос в `docs/09`).
-3. Связь → прямая тройка `<s> sec:<pred> <o>` **и** узел `stmt:<hash16>` с
-   `rdf:subject`, `rdf:predicate`, `rdf:object`, `sec:recordedAt` (дата
-   документа или дата прогона), `sec:assertedBy`, `sec:confidence`, `sec:quote`.
-4. Повторная вставка того же утверждения → пропуск по `statement_id`.
+**Что пишется:**
+1. Документ → `doc:<slug> a sec:Document`, `sec:path`, `sec:kind`,
+   `sec:date` (если дата известна). Без этого узла `sec:assertedBy` не проходит
+   `sh:class sec:Document` в `StatementShape`.
+2. Сущность → `a sec:<Type>`, `sec:name`, `sec:confidence`.
+3. Атрибуты — только свойства онтологии из `ENTITY_ATTRIBUTES`
+   (`status`, `hasPrivilege`, `kind`, `code`, `path`); остальные → warning
+   `unknown_attribute:<id>:<имя>`, в граф не попадают (ADR-0004, п. 4).
+4. Связь → прямая тройка `<s> sec:<pred> <o>` **и** узел `stmt:<hash16>` с
+   `rdf:subject`, `rdf:predicate`, `rdf:object`, `sec:recordedAt`,
+   `sec:assertedBy`, `sec:confidence`, `sec:quote`.
+5. `sec:recordedAt` — дата документа из манифеста, иначе `run_date`
+   (по умолчанию — сегодня). `validFrom`/`validTo` не заполняются: экстрактор
+   не извлекает дат «верно в мире».
+6. Связь ссылается на документ, которого нет в `documents` → узел документа
+   всё равно создаётся, но с warning `unknown_document:<doc>`.
+7. Актив из манифеста, который не встретился ни в одном документе → warning
+   `manifest_absent:<asset_id>`. Сущность при этом **не** создаётся: манифест
+   описывает сценарий, а не наблюдение, и выдумывать ей провенанс нельзя.
 
 **Инварианты:** число `Statement` = числу уникальных
-`(s, p, o, doc, quote)`; `materialize` дважды на одном входе даёт одинаковый
-`canonical_hash`; ни одного узла без `rdf:type`.
-**Тесты:** `tests/test_graph.py` — фикстура → ожидаемое число троек и
-утверждений; повторный прогон → тот же хэш; два документа с одной связью → два
-`Statement`, одна прямая тройка.
-**Acceptance:** `uv run pytest tests/test_graph.py -q`.
+`(s, p, o, doc, quote)`; повторный `materialize` не добавляет троек
+(`new_statements == 0`) и не меняет `canonical_hash`; два прогона в чистых
+хранилищах дают одинаковый хэш; ни одного узла без `rdf:type`.
+**Тесты:** `tests/test_graph.py` — фикстура S9 → 4 сущности, 3 утверждения,
+42 тройки; повторный прогон → тот же хэш; одна связь из двух документов → два
+`Statement` и одна прямая тройка; известный атрибут попал в граф, неизвестный
+отброшен с warning; дата документа важнее даты прогона.
+**Acceptance:** `uv run pytest tests/test_graph.py -q` (22 теста), включая сверку
+с золотым графом `data/fixtures/graph/S9.expected.ttl`.
 
 ### U-10. validate
 
@@ -684,7 +707,7 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 | 4 | `data/scenarios/S9/manifest.yaml` (1 актив `asset:db-pdn-s2`, 1 документ), `data/scenarios/S9/docs/registry.md` |
 | 5 | `data/fixtures/llm/extract-v1/doc_registry_c00.json` — записанный ответ: 3 сущности, 2 связи, 1 предупреждение |
 | 6 | `data/aliases.yaml` — 4 записи (две базы, зона, категория; для asset нужен явный `type`); второй чанк реального документа `doc:registry#c01` и его ответ `doc_registry_c01.json` с алиасом |
-| 7 | `data/fixtures/graph/S9.expected.ttl` — 18 троек, 6 утверждений |
+| 7 | `data/fixtures/graph/S9.expected.ttl` — золотой граф S9: 42 тройки, 3 утверждения (сверка по `canonical_hash`, `run_date=2026-12-09`) |
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
 | 9 | `data/fixtures/expected/S9.findings.yaml` — одна находка `fnd:FSTEC17-IAF.1-db-pdn-s2` |
 | 10 | `data/fixtures/llm/explain-v1/fnd-FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |

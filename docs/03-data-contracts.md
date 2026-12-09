@@ -86,6 +86,22 @@ class Statement(BaseModel):
     quote: str
 ```
 
+В графе (`agent/graph.py`) это тройки:
+
+```turtle
+<s> sec:<predicate> <o> .                    # сама связь — для правил и SHACL
+<stmt> a sec:Statement ;                     # реификация — для объяснения
+       rdf:subject <s> ; rdf:predicate sec:<predicate> ; rdf:object <o> ;
+       sec:recordedAt "2025-03-01" ; sec:assertedBy <doc> ;
+       sec:confidence "EXTRACTED" ; sec:quote "…" .
+```
+
+`sec:recordedAt` — дата документа из манифеста, а если её нет — дата прогона
+(`run_date` в `materialize`). `valid_from`/`valid_to` пока не заполняются: дат
+«верно в мире» экстрактор не извлекает, а выдумывать их нельзя. Документ
+попадает в граф узлом `doc:<slug>` с `rdf:type sec:Document`, `sec:path`,
+`sec:kind` — иначе `sec:assertedBy` не проходит SHACL (`sh:class sec:Document`).
+
 Это даёт возможность отвечать на вопрос «политика 2025 противоречит приказу 2023 —
 что верно?» не молча, а с указанием обоих утверждений и дат.
 
