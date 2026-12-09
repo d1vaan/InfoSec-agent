@@ -94,7 +94,8 @@ data/
   scenarios/      [+] S9-фикстура, S1 (8 своих документов), S2 (8), S3 (9)
   noise/          [+] 4 общих шумовых документа, подмешиваются в каждый сценарий
   fixtures/llm/   [+] записанные ответы extract-v1 и explain-v1 по подкаталогам сценариев
-  gold/           [+] S1.ttl — ручная разметка, 144 тройки (заморозка — Д8)
+  gold/           [+] S1.ttl — ручная разметка, 144 тройки; manifest.yaml + README —
+                      заморозка gold-v1 (хэши и состав сверяет test_gold_freeze)
   graph/          [ ] собранные TTL (в .gitignore)
 
 eval/             [ ] dataset, metrics, harness, baselines (U-18..U-21)
@@ -102,7 +103,7 @@ ui/               [ ] Streamlit-приложение (U-17)
 
 tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client,
                       cache, ingest, extract, resolve, graph, shacl, assess, explain,
-                      build, runmeta, meta, gold_s1, noise, scenario_s1,
+                      build, runmeta, meta, gold_s1, gold_freeze, noise, scenario_s1,
                       scenario_s2, scenario_s3
 docs/             документация, ADR, промты
 ```
@@ -155,6 +156,13 @@ make assess S=S2`. Карантин пуст: литералы со снимко
 о качестве модели на реальных документах. Gold есть только у S1 (Т11 в
 `docs/09-open-questions.md`).
 
-`make test` (346 тестов) и `make lint` зелёные. Каждый прогон сборки получает
+Датасет заморожен тегом **`gold-v1`** (T-22): `data/gold/S1.ttl` и три файла
+`expected/findings.yaml` — 45 сущностей, 54 связи, 40 ассертов (18 положительных и
+22 запрещающих). Состав, хэши и ограничения — `data/gold/manifest.yaml` и
+`data/gold/README.md`; протокол эксперимента `docs/12-protocol.md` v0.1 заморожен
+тем же тегом. Правка любого файла датасета роняет `tests/test_gold_freeze.py`,
+поэтому молчаливая подмена эталона невозможна.
+
+`make test` (371 тест) и `make lint` зелёные. Каждый прогон сборки получает
 паспорт `eval/results/<run_id>/run.json` (модель, промпт, температура, версии
 правил и онтологии, хэш корпуса). Остальные юниты `U-17…U-21` — в работе по плану.
