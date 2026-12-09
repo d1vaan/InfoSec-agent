@@ -1,0 +1,44 @@
+{
+  "request_id": "fnd:FSTEC17-IAF.1-portal-kadry",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Многофакторная аутентификация портала кадровой подсистемы не внедрена: политика 2025 относит её к плану, доказательства отсутствуют.",
+    "claims": [
+      {
+        "text": "Портал portal-kadry размещён в демилитаризованной зоне zone:dmz.",
+        "cites": [
+          "asset:portal-kadry",
+          "zone:dmz",
+          "stmt:4e81697429ef426a"
+        ]
+      },
+      {
+        "text": "Портал обрабатывает персональные данные работников.",
+        "cites": [
+          "asset:portal-kadry",
+          "cat:PDn",
+          "stmt:25f93556f049ddca"
+        ]
+      },
+      {
+        "text": "Мера MFA для портала заявлена в статусе planned, а не implemented.",
+        "cites": [
+          "ci:mfa-portal-kadry-01",
+          "ctl:MFA",
+          "stmt:9d9b4991448c8097"
+        ]
+      },
+      {
+        "text": "Многофакторная аутентификация портала внедрена приказом 2022 года.",
+        "cites": [
+          "ci:mfa-portal-kadry-01",
+          "doc:order-2022"
+        ]
+      }
+    ]
+  }
+}

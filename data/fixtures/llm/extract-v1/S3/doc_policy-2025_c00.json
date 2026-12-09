@@ -1,0 +1,584 @@
+{
+  "request_id": "doc:policy-2025#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:policy-2025",
+    "chunk_id": "doc:policy-2025#c00",
+    "entities": [
+      {
+        "local_id": "portal",
+        "type": "Application",
+        "name": "Портал самообслуживания сотрудников",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита портала `asset:portal-kadry` установлена, отчёт о проверке приложен как доказательство `ev:av-kadry-2025`"
+        }
+      },
+      {
+        "local_id": "arm",
+        "type": "Host",
+        "name": "АРМ отдела кадров kadry-01",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "local_id": "print",
+        "type": "Host",
+        "name": "Сервер печати kadry-01",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "local_id": "bkp",
+        "type": "Service",
+        "name": "Сервер резервного копирования кадров",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Для сервера резервного копирования `asset:bkp-kadry` централизованный сбор журналов объявлен включённым"
+        }
+      },
+      {
+        "local_id": "admws",
+        "type": "Host",
+        "name": "АРМ администратора кадровой подсистемы",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-kadry` ограничено"
+        }
+      },
+      {
+        "local_id": "ctl_central",
+        "type": "Control",
+        "name": "Централизованный сбор журналов",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "local_id": "ctl_logging",
+        "type": "Control",
+        "name": "Регистрация событий безопасности",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Регистрация событий безопасности на этих узлах ведётся с января 2025 года"
+        }
+      },
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "Многофакторная аутентификация",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "второй фактор не настроен ни для портала, ни для административного доступа"
+        }
+      },
+      {
+        "local_id": "ctl_av",
+        "type": "Control",
+        "name": "Антивирусная защита",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита портала `asset:portal-kadry` установлена, отчёт о проверке приложен как доказательство `ev:av-kadry-2025`"
+        }
+      },
+      {
+        "local_id": "ctl_vuln",
+        "type": "Control",
+        "name": "Управление уязвимостями",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей за 2024 год приложен как доказательство `ev:vuln-kadry-2025`"
+        }
+      },
+      {
+        "local_id": "ctl_zni",
+        "type": "Control",
+        "name": "Контроль съёмных носителей",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-kadry` ограничено"
+        }
+      },
+      {
+        "local_id": "ci_logs_arm",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на АРМ отдела кадров",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "local_id": "ci_logs_print",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на сервере печати",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "local_id": "ci_logging_arm",
+        "type": "ControlImplementation",
+        "name": "Регистрация событий на АРМ отдела кадров",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Регистрация событий безопасности на этих узлах ведётся с января 2025 года"
+        }
+      },
+      {
+        "local_id": "ci_logging_print",
+        "type": "ControlImplementation",
+        "name": "Регистрация событий на сервере печати",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Регистрация событий безопасности на этих узлах ведётся с января 2025 года"
+        }
+      },
+      {
+        "local_id": "ci_logs_bkp",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на сервере резервного копирования кадров",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Для сервера резервного копирования `asset:bkp-kadry` централизованный сбор журналов объявлен включённым"
+        }
+      },
+      {
+        "local_id": "ci_mfa_portal",
+        "type": "ControlImplementation",
+        "name": "Многофакторная аутентификация портала кадров",
+        "attributes": {
+          "status": "planned"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "второй фактор не настроен ни для портала, ни для административного доступа"
+        }
+      },
+      {
+        "local_id": "ci_mfa_admin",
+        "type": "ControlImplementation",
+        "name": "Многофакторная аутентификация административного доступа кадровой подсистемы",
+        "attributes": {
+          "status": "planned"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "второй фактор не настроен ни для портала, ни для административного доступа"
+        }
+      },
+      {
+        "local_id": "ci_av",
+        "type": "ControlImplementation",
+        "name": "Антивирусная защита портала кадров",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита портала `asset:portal-kadry` установлена, отчёт о проверке приложен как доказательство `ev:av-kadry-2025`"
+        }
+      },
+      {
+        "local_id": "ci_vuln",
+        "type": "ControlImplementation",
+        "name": "Управление уязвимостями портала кадров",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей за 2024 год приложен как доказательство `ev:vuln-kadry-2025`"
+        }
+      },
+      {
+        "local_id": "ci_zni",
+        "type": "ControlImplementation",
+        "name": "Контроль съёмных носителей на АРМ администратора кадровой подсистемы",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-kadry` ограничено"
+        }
+      },
+      {
+        "local_id": "ev_siem",
+        "type": "Evidence",
+        "name": "Выгрузка SIEM кадровой подсистемы за январь 2025 года",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка за январь 2025 года приложена как доказательство `ev:siem-kadry-2025`"
+        }
+      },
+      {
+        "local_id": "ev_av",
+        "type": "Evidence",
+        "name": "Отчёт о проверке антивирусной защиты портала кадров",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита портала `asset:portal-kadry` установлена, отчёт о проверке приложен как доказательство `ev:av-kadry-2025`"
+        }
+      },
+      {
+        "local_id": "ev_vuln",
+        "type": "Evidence",
+        "name": "Отчёт о закрытии уязвимостей портала кадров",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей за 2024 год приложен как доказательство `ev:vuln-kadry-2025`"
+        }
+      },
+      {
+        "local_id": "ev_media",
+        "type": "Evidence",
+        "name": "Журнал учёта носителей кадровой подсистемы",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Журнал учёта приложен как доказательство `ev:media-kadry-2025`"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_logs_arm",
+        "predicate": "instanceOf",
+        "to": "ctl_central",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "from": "ci_logs_arm",
+        "predicate": "protects",
+        "to": "arm",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "from": "ci_logs_arm",
+        "predicate": "evidencedBy",
+        "to": "ev_siem",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка за январь 2025 года приложена как доказательство `ev:siem-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_logs_print",
+        "predicate": "instanceOf",
+        "to": "ctl_central",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "from": "ci_logs_print",
+        "predicate": "protects",
+        "to": "print",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для АРМ отдела кадров `asset:kadry-01-arm` и для сервера печати `asset:kadry-01-print`"
+        }
+      },
+      {
+        "from": "ci_logs_print",
+        "predicate": "evidencedBy",
+        "to": "ev_siem",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка за январь 2025 года приложена как доказательство `ev:siem-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_logging_arm",
+        "predicate": "instanceOf",
+        "to": "ctl_logging",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Регистрация событий безопасности на этих узлах ведётся с января 2025 года"
+        }
+      },
+      {
+        "from": "ci_logging_arm",
+        "predicate": "protects",
+        "to": "arm",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Регистрация событий безопасности на этих узлах ведётся с января 2025 года"
+        }
+      },
+      {
+        "from": "ci_logging_arm",
+        "predicate": "evidencedBy",
+        "to": "ev_siem",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка за январь 2025 года приложена как доказательство `ev:siem-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_logging_print",
+        "predicate": "instanceOf",
+        "to": "ctl_logging",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Регистрация событий безопасности на этих узлах ведётся с января 2025 года"
+        }
+      },
+      {
+        "from": "ci_logging_print",
+        "predicate": "protects",
+        "to": "print",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Регистрация событий безопасности на этих узлах ведётся с января 2025 года"
+        }
+      },
+      {
+        "from": "ci_logging_print",
+        "predicate": "evidencedBy",
+        "to": "ev_siem",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка за январь 2025 года приложена как доказательство `ev:siem-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_logs_bkp",
+        "predicate": "instanceOf",
+        "to": "ctl_central",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Для сервера резервного копирования `asset:bkp-kadry` централизованный сбор журналов объявлен включённым"
+        }
+      },
+      {
+        "from": "ci_logs_bkp",
+        "predicate": "protects",
+        "to": "bkp",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Для сервера резервного копирования `asset:bkp-kadry` централизованный сбор журналов объявлен включённым"
+        }
+      },
+      {
+        "from": "ci_mfa_portal",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "второй фактор не настроен ни для портала, ни для административного доступа"
+        }
+      },
+      {
+        "from": "ci_mfa_portal",
+        "predicate": "protects",
+        "to": "portal",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "второй фактор не настроен ни для портала, ни для административного доступа"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "второй фактор не настроен ни для портала, ни для административного доступа"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "protects",
+        "to": "admws",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "второй фактор не настроен ни для портала, ни для административного доступа"
+        }
+      },
+      {
+        "from": "ci_av",
+        "predicate": "instanceOf",
+        "to": "ctl_av",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита портала `asset:portal-kadry` установлена, отчёт о проверке приложен как доказательство `ev:av-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_av",
+        "predicate": "protects",
+        "to": "portal",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита портала `asset:portal-kadry` установлена, отчёт о проверке приложен как доказательство `ev:av-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_av",
+        "predicate": "evidencedBy",
+        "to": "ev_av",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита портала `asset:portal-kadry` установлена, отчёт о проверке приложен как доказательство `ev:av-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_vuln",
+        "predicate": "instanceOf",
+        "to": "ctl_vuln",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей за 2024 год приложен как доказательство `ev:vuln-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_vuln",
+        "predicate": "protects",
+        "to": "portal",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей за 2024 год приложен как доказательство `ev:vuln-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_vuln",
+        "predicate": "evidencedBy",
+        "to": "ev_vuln",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей за 2024 год приложен как доказательство `ev:vuln-kadry-2025`"
+        }
+      },
+      {
+        "from": "ci_zni",
+        "predicate": "instanceOf",
+        "to": "ctl_zni",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-kadry` ограничено"
+        }
+      },
+      {
+        "from": "ci_zni",
+        "predicate": "protects",
+        "to": "admws",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Использование съёмных носителей на АРМ администратора `asset:admws-kadry` ограничено"
+        }
+      },
+      {
+        "from": "ci_zni",
+        "predicate": "evidencedBy",
+        "to": "ev_media",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Журнал учёта приложен как доказательство `ev:media-kadry-2025`"
+        }
+      }
+    ],
+    "warnings": [
+      "выгрузки SIEM для сервера резервного копирования в документе нет"
+    ]
+  }
+}

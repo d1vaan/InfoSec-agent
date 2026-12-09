@@ -1,0 +1,35 @@
+{
+  "request_id": "fnd:X-UNCONFIRMED-logs-bkp-kadry-01",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Мера централизованного сбора журналов на сервере резервного копирования заявлена внедрённой, но не подтверждена ни одним доказательством.",
+    "claims": [
+      {
+        "text": "Мера относится к контролю ctl:CentralLogging и защищает asset:bkp-kadry.",
+        "cites": [
+          "ci:logs-bkp-kadry-01",
+          "ctl:CentralLogging",
+          "asset:bkp-kadry"
+        ]
+      },
+      {
+        "text": "Единственное утверждение о мере — политика 2025.",
+        "cites": [
+          "ci:logs-bkp-kadry-01",
+          "doc:policy-2025",
+          "stmt:16e912f909cd5fdf"
+        ]
+      },
+      {
+        "text": "Связи evidencedBy у меры нет, поэтому статус остаётся неподтверждённым.",
+        "cites": [
+          "ci:logs-bkp-kadry-01"
+        ]
+      }
+    ]
+  }
+}

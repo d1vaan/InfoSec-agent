@@ -1,0 +1,118 @@
+{
+  "request_id": "doc:plan-2025#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:plan-2025",
+    "chunk_id": "doc:plan-2025#c00",
+    "entities": [
+      {
+        "local_id": "portal",
+        "type": "Application",
+        "name": "Портал самообслуживания сотрудников",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      },
+      {
+        "local_id": "admws",
+        "type": "Host",
+        "name": "АРМ администратора кадровой подсистемы",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      },
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "Многофакторная аутентификация",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      },
+      {
+        "local_id": "ci_mfa_portal",
+        "type": "ControlImplementation",
+        "name": "Многофакторная аутентификация портала кадров",
+        "attributes": {
+          "status": "planned"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      },
+      {
+        "local_id": "ci_mfa_admin",
+        "type": "ControlImplementation",
+        "name": "Многофакторная аутентификация административного доступа кадровой подсистемы",
+        "attributes": {
+          "status": "planned"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_mfa_portal",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      },
+      {
+        "from": "ci_mfa_portal",
+        "predicate": "protects",
+        "to": "portal",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "protects",
+        "to": "admws",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:plan-2025",
+          "quote": "второй фактор для административного доступа — второй квартал 2026 года, для портала — четвёртый квартал 2026 года"
+        }
+      }
+    ],
+    "warnings": [
+      "план не подтверждает состояние мер доказательствами"
+    ]
+  }
+}

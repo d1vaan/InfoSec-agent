@@ -1,0 +1,43 @@
+{
+  "request_id": "fnd:X-UNCONFIRMED-mfa-admin-kadry-01",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Приказ 2022 объявил MFA административного доступа внедрённой, план и политика 2025 — планируемой; доказательства внедрения отсутствуют.",
+    "claims": [
+      {
+        "text": "Приказ 2022 года объявляет MFA административного доступа внедрённой.",
+        "cites": [
+          "ci:mfa-admin-kadry-01",
+          "doc:order-2022",
+          "stmt:38ea150c74af9d47"
+        ]
+      },
+      {
+        "text": "План 2025 относит ту же меру ко второму кварталу 2026 года.",
+        "cites": [
+          "ci:mfa-admin-kadry-01",
+          "doc:plan-2025",
+          "stmt:86f165442a815597"
+        ]
+      },
+      {
+        "text": "Политика 2025 также описывает меру как планируемую.",
+        "cites": [
+          "ci:mfa-admin-kadry-01",
+          "doc:policy-2025",
+          "stmt:9b4c942be0d5fd21"
+        ]
+      },
+      {
+        "text": "Ни одного доказательства внедрения (evidencedBy) у меры нет.",
+        "cites": [
+          "ci:mfa-admin-kadry-01"
+        ]
+      }
+    ]
+  }
+}

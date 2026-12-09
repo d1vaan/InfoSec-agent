@@ -85,11 +85,13 @@ U-18 dataset ──► U-19 metrics ──► U-20 harness ──► U-21 baseli
 Правило: каждый срез закрывается командой из последней колонки, а не набором
 тестов. Если команда не отрабатывает на реальных файлах — срез не закрыт.
 
-**Состояние на 2026-12-09:** V0 и V1 закрыты. `make graph S=S2 && make assess S=S2`
+**Состояние на 2026-12-09:** V0, V1 и V2 закрыты. `make graph S=S2 && make assess S=S2`
 даёт 8 чанков без карантина, 478 троек, 39 утверждений, 12 находок и
-coverage 0.41 (`tests/test_scenario_s2.py`). `make demo S=S2` проходит, но
-объяснений для S2 пока нет: записанные ответы `explain` пишутся под каждую
-находку вручную и появляются в V3 вместе с экраном «почему». Отказы объяснения
+coverage 0.41 (`tests/test_scenario_s2.py`). `make demo S=S3` проходит целиком:
+9 чанков, 580 троек, 56 утверждений, `asset:db-kadry` в карантине по двум зонам,
+6 находок, coverage 0.82, 6 объяснений с отбраковкой двух ссылок вне подграфа
+(`tests/test_scenario_s3.py`). Для S2 записанных объяснений нет: они появляются
+в V3 вместе с экраном «почему». Отказы объяснения
 считаются честно (`status: failed`, `unsupported_claim_rate`), а не подменяются
 текстом.
 
@@ -849,6 +851,7 @@ naive-времени и пустых полях.
 | 12 | U-14 | сборка одной командой | `make graph S=S9` |
 | 13 | — | приёмка V0 | `make demo S=S9` |
 | 14 | U-16 | meta-проверки на S2 + корпус S2 | `make graph S=S2 && make assess S=S2`; `uv run pytest tests/test_scenario_s2.py -q` |
+| 15 | U-16 | корпус-ловушка S3 + записанные объяснения | `make demo S=S3`; `uv run pytest tests/test_scenario_s3.py -q` |
 
 Параллельно можно вести: шаг 2 (`U-02`, `U-08`, `U-11` независимы), шаг 3
 (`U-03`, `U-04`). Всё остальное — последовательно: каждый следующий юнит
@@ -868,10 +871,11 @@ naive-времени и пустых полях.
 | 7 | `data/fixtures/graph/S9.expected.ttl` — золотой граф S9: 42 тройки, 3 утверждения (сверка по `canonical_hash`, `run_date=2026-12-09`) |
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
 | 9 | `data/fixtures/expected/S9.findings.yaml` — 5 находок полного каталога на S9 (2 актива: `db-pdn-s2`, `web-pay-01`) |
-| 10 | `data/fixtures/llm/explain-v1/fnd_FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
+| 10 | `data/fixtures/llm/explain-v1/S9/fnd_FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
 | 11 | новых файлов нет: `build` собирает S9 на уже записанном `extract-v1/S9`; сценарий для проверки порога карантина (≥ 5 чанков, один сбойный) создаётся тестом в `tmp_path` |
 | 12 | новых файлов нет: корпус для `corpus_hash` — каталог `data/scenarios/S9` целиком; `run_id` в тестах фиксируется через `now=2026-12-09T15:30:05Z` |
 | 14 | `data/scenarios/S2/` — манифест, 8 документов по одному чанку, `expected/findings.yaml` (12 находок + 2 `forbidden`); `data/fixtures/llm/extract-v1/S2/` — 8 записанных ответов; записи S2 в `data/aliases.yaml` |
+| 15 | `data/scenarios/S3/` — манифест, 9 документов по одному чанку, `expected/findings.yaml` (6 находок + 6 `forbidden`); `data/fixtures/llm/extract-v1/S3/` — 9 ответов экстрактора; `data/fixtures/llm/explain-v1/S3/` — 6 объяснений, в двух намеренно битая ссылка; записи S3 в `data/aliases.yaml` |
 
 Фикстуры лежат в `data/fixtures/llm/extract-v1/<сценарий>/`: id чанка строится
 из имени документа (`doc:registry#c00`), а имена документов повторяются между

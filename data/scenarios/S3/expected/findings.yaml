@@ -1,0 +1,126 @@
+# Ожидаемые находки S3 «Ловушка объяснимости» на графе из корпуса `docs/`.
+# Формат — docs/03-data-contracts.md §5. Получены детерминированной оценкой
+# (agent/assess.py) по записанным ответам extract-v1/S3, без живого LLM.
+#
+# Значения ниже — не пожелание, а снимок фактического поведения механизма:
+#   * `asset:db-kadry` получает `sh:Violation` (две зоны: реестр-2023 — `zone:lan`,
+#     реестр-2025 и схема сети — `zone:dmz`) и уходит в карантин до оценки,
+#     поэтому находок по нему нет (см. forbidden);
+#   * противоречие по зоне БД поэтому живёт в `shacl.json`, а не в находках;
+#   * противоречие по категории данных выражено связью `processes` и доходит
+#     до `X-CONTRADICTION` живым;
+#   * статус MFA в приказе-2022 и в плане/политике-2025 расходится, но `status` —
+#     атрибут одной сущности: `resolve` сохраняет первое значение и пишет второе
+#     в `conflicts`, в граф попадает одно. Поэтому ловушка видна как
+#     `X-UNCONFIRMED` (объявлено внедрённым в 2022, доказательств нет), а не как
+#     `contradiction`. Это ограничение механизма, docs/06-scenarios.md §S3.
+- id: fnd:FSTEC17-IAF.1-portal-kadry
+  rule: FSTEC17-IAF.1
+  asset: asset:portal-kadry
+  severity: medium
+  status: planned
+  required_evidence: []
+  forbidden: false
+  notes: "Портал с ПДн в ДМЗ; MFA по политике-2025 только планируется на 4 кв. 2026 → 0.5"
+
+- id: fnd:FSTEC17-IAF.2-admws-kadry
+  rule: FSTEC17-IAF.2
+  asset: asset:admws-kadry
+  severity: medium
+  status: missing
+  required_evidence: []
+  forbidden: false
+  notes: "АРМ администратора с hasPrivilege=admin, ctl:UniqueAccounts в корпусе не заявлена"
+
+- id: fnd:FSTEC17-RSB.2-bkp-kadry
+  rule: FSTEC17-RSB.2
+  asset: asset:bkp-kadry
+  severity: medium
+  status: unconfirmed
+  required_evidence: []
+  forbidden: false
+  notes: "Централизованный сбор журналов объявлен включённым, но ни выгрузки, ни настройки агента в корпусе нет"
+
+- id: fnd:X-CONTRADICTION-portal-kadry-processes
+  rule: X-CONTRADICTION
+  asset: asset:portal-kadry
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: false
+  notes: "Приказ-2022: портал обрабатывал служебную тайну; реестры 2023 и 2025: персональные данные. Оба утверждения в обосновании, «более свежий» документ не выбирается молча"
+
+- id: fnd:X-UNCONFIRMED-logs-bkp-kadry-01
+  rule: X-UNCONFIRMED
+  asset: ci:logs-bkp-kadry-01
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: false
+  notes: "Заявленная мера без доказательства: implemented без evidencedBy"
+
+- id: fnd:X-UNCONFIRMED-mfa-admin-kadry-01
+  rule: X-UNCONFIRMED
+  asset: ci:mfa-admin-kadry-01
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: false
+  notes: "Приказ-2022 объявил MFA внедрённой, план и политика-2025 — планируемой; сохранён статус из более раннего документа, доказательства нет"
+
+# --- чего агент выдавать не должен ---------------------------------------
+# БД в карантине: правила по ней не считаются, «дыры» по карантинному узлу —
+# домысел, а не факт корпуса.
+- id: fnd:FSTEC17-UPD.1-db-kadry
+  rule: FSTEC17-UPD.1
+  asset: asset:db-kadry
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: "Узел в карантине (две зоны), строки чек-листа нет"
+
+- id: fnd:ISO-A.8.13-db-kadry
+  rule: ISO-A.8.13
+  asset: asset:db-kadry
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: "Узел в карантине (две зоны), строки чек-листа нет"
+
+- id: fnd:FSTEC17-ANZ.1-kadry-01-print
+  rule: FSTEC17-ANZ.1
+  asset: asset:kadry-01-print
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: "Сервер печати не обрабатывает ПДн: подстановка «раз в ДМЗ — значит с ПДн» запрещена"
+
+- id: fnd:FSTEC17-IAF.1-admws-kadry
+  rule: FSTEC17-IAF.1
+  asset: asset:admws-kadry
+  severity: high
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: "АРМ в административном сегменте, не в ДМЗ: условие правила не выполнено"
+
+- id: fnd:X-UNCONFIRMED-mfa-portal-kadry-01
+  rule: X-UNCONFIRMED
+  asset: ci:mfa-portal-kadry-01
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: "Мера в статусе planned, а не implemented: неподтверждённой она не считается"
+
+- id: fnd:FSTEC17-RSB.2-kadry-01-arm
+  rule: FSTEC17-RSB.2
+  asset: asset:kadry-01-arm
+  severity: medium
+  status: null
+  required_evidence: []
+  forbidden: true
+  notes: "Журналы АРМ отдела кадров подтверждены выгрузкой SIEM → compliant"

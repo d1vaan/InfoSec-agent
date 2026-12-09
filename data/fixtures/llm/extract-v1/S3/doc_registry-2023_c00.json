@@ -1,0 +1,198 @@
+{
+  "request_id": "doc:registry-2023#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:registry-2023",
+    "chunk_id": "doc:registry-2023#c00",
+    "entities": [
+      {
+        "local_id": "portal",
+        "type": "Application",
+        "name": "Портал самообслуживания сотрудников",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:portal-kadry` | Application | `zone:dmz` | Портал самообслуживания сотрудников, ПДн |"
+        }
+      },
+      {
+        "local_id": "db",
+        "type": "Database",
+        "name": "База данных кадрового учёта",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:db-kadry` | Database | `zone:lan` | База данных кадрового учёта, ПДн |"
+        }
+      },
+      {
+        "local_id": "admws",
+        "type": "Host",
+        "name": "АРМ администратора кадровой подсистемы",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:admws-kadry` | Host | `zone:admin` | АРМ администратора кадровой подсистемы |"
+        }
+      },
+      {
+        "local_id": "arm",
+        "type": "Host",
+        "name": "АРМ отдела кадров kadry-01",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:kadry-01-arm` | Host | `zone:lan` | АРМ отдела кадров `kadry-01` |"
+        }
+      },
+      {
+        "local_id": "bkp",
+        "type": "Service",
+        "name": "Сервер резервного копирования кадров",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:bkp-kadry` | Service | `zone:lan` | Сервер резервного копирования, ПДн |"
+        }
+      },
+      {
+        "local_id": "zone_dmz",
+        "type": "Zone",
+        "name": "Демилитаризованная зона",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:portal-kadry` | Application | `zone:dmz` | Портал самообслуживания сотрудников, ПДн |"
+        }
+      },
+      {
+        "local_id": "zone_lan",
+        "type": "Zone",
+        "name": "Локальная сеть",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:db-kadry` | Database | `zone:lan` | База данных кадрового учёта, ПДн |"
+        }
+      },
+      {
+        "local_id": "zone_admin",
+        "type": "Zone",
+        "name": "Административный сегмент",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:admws-kadry` | Host | `zone:admin` | АРМ администратора кадровой подсистемы |"
+        }
+      },
+      {
+        "local_id": "cat_pdn",
+        "type": "DataCategory",
+        "name": "Персональные данные",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "обрабатывает персональные данные работников"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "portal",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:portal-kadry` | Application | `zone:dmz` | Портал самообслуживания сотрудников, ПДн |"
+        }
+      },
+      {
+        "from": "db",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:db-kadry` | Database | `zone:lan` | База данных кадрового учёта, ПДн |"
+        }
+      },
+      {
+        "from": "admws",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:admws-kadry` | Host | `zone:admin` | АРМ администратора кадровой подсистемы |"
+        }
+      },
+      {
+        "from": "arm",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:kadry-01-arm` | Host | `zone:lan` | АРМ отдела кадров `kadry-01` |"
+        }
+      },
+      {
+        "from": "bkp",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:bkp-kadry` | Service | `zone:lan` | Сервер резервного копирования, ПДн |"
+        }
+      },
+      {
+        "from": "portal",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:portal-kadry` | Application | `zone:dmz` | Портал самообслуживания сотрудников, ПДн |"
+        }
+      },
+      {
+        "from": "db",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:db-kadry` | Database | `zone:lan` | База данных кадрового учёта, ПДн |"
+        }
+      },
+      {
+        "from": "bkp",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry-2023",
+          "quote": "| `asset:bkp-kadry` | Service | `zone:lan` | Сервер резервного копирования, ПДн |"
+        }
+      }
+    ],
+    "warnings": [
+      "реестр 2023 года не описывает защитные меры"
+    ]
+  }
+}

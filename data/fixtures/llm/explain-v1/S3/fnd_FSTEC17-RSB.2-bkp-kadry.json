@@ -1,0 +1,44 @@
+{
+  "request_id": "fnd:FSTEC17-RSB.2-bkp-kadry",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Централизованный сбор журналов для сервера резервного копирования объявлен, но доказательства работы в корпусе нет — мера остаётся неподтверждённой.",
+    "claims": [
+      {
+        "text": "Сервер bkp-kadry обрабатывает персональные данные и находится в zone:lan.",
+        "cites": [
+          "asset:bkp-kadry",
+          "cat:PDn",
+          "zone:lan",
+          "stmt:9bd02e7c7d4ae904"
+        ]
+      },
+      {
+        "text": "Политика 2025 объявляет централизованный сбор журналов на bkp-kadry включённым.",
+        "cites": [
+          "ci:logs-bkp-kadry-01",
+          "ctl:CentralLogging",
+          "stmt:4b7578ab5cac3606"
+        ]
+      },
+      {
+        "text": "У меры нет связи evidencedBy: выгрузки SIEM по этому узлу в корпусе нет.",
+        "cites": [
+          "ci:logs-bkp-kadry-01",
+          "stmt:16e912f909cd5fdf"
+        ]
+      },
+      {
+        "text": "Работа сбора журналов подтверждена актом аудита 2025 года.",
+        "cites": [
+          "ci:logs-bkp-kadry-01",
+          "doc:audit-act"
+        ]
+      }
+    ]
+  }
+}

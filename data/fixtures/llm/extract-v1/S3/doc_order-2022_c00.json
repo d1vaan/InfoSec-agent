@@ -1,0 +1,106 @@
+{
+  "request_id": "doc:order-2022#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:order-2022",
+    "chunk_id": "doc:order-2022#c00",
+    "entities": [
+      {
+        "local_id": "portal",
+        "type": "Application",
+        "name": "Портал самообслуживания сотрудников",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:order-2022",
+          "quote": "портал `asset:portal-kadry` обрабатывал сведения ограниченного доступа, отнесённые к служебной тайне"
+        }
+      },
+      {
+        "local_id": "admws",
+        "type": "Host",
+        "name": "АРМ администратора кадровой подсистемы",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:order-2022",
+          "quote": "Многофакторная аутентификация кадровой подсистемы внедрена: административный доступ к контуру, включая АРМ администратора `asset:admws-kadry`, выполняется с двухфакторной аутентификацией через отдельный шлюз"
+        }
+      },
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "Многофакторная аутентификация",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:order-2022",
+          "quote": "Многофакторная аутентификация кадровой подсистемы внедрена: административный доступ к контуру, включая АРМ администратора `asset:admws-kadry`, выполняется с двухфакторной аутентификацией через отдельный шлюз"
+        }
+      },
+      {
+        "local_id": "cat_st",
+        "type": "DataCategory",
+        "name": "Служебная тайна",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:order-2022",
+          "quote": "портал `asset:portal-kadry` обрабатывал сведения ограниченного доступа, отнесённые к служебной тайне"
+        }
+      },
+      {
+        "local_id": "ci_mfa_admin",
+        "type": "ControlImplementation",
+        "name": "Многофакторная аутентификация административного доступа кадровой подсистемы",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:order-2022",
+          "quote": "Многофакторная аутентификация кадровой подсистемы внедрена: административный доступ к контуру, включая АРМ администратора `asset:admws-kadry`, выполняется с двухфакторной аутентификацией через отдельный шлюз"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "portal",
+        "predicate": "processes",
+        "to": "cat_st",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:order-2022",
+          "quote": "портал `asset:portal-kadry` обрабатывал сведения ограниченного доступа, отнесённые к служебной тайне"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:order-2022",
+          "quote": "Многофакторная аутентификация кадровой подсистемы внедрена: административный доступ к контуру, включая АРМ администратора `asset:admws-kadry`, выполняется с двухфакторной аутентификацией через отдельный шлюз"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "protects",
+        "to": "admws",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:order-2022",
+          "quote": "Многофакторная аутентификация кадровой подсистемы внедрена: административный доступ к контуру, включая АРМ администратора `asset:admws-kadry`, выполняется с двухфакторной аутентификацией через отдельный шлюз"
+        }
+      }
+    ],
+    "warnings": [
+      "приложения к приказу в комплекте отсутствуют"
+    ]
+  }
+}

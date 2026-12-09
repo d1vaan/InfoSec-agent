@@ -1,0 +1,17 @@
+{
+  "request_id": "doc:job-description#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:job-description",
+    "chunk_id": "doc:job-description#c00",
+    "entities": [],
+    "relations": [],
+    "warnings": [
+      "инструкция не описывает защитных мер"
+    ]
+  }
+}

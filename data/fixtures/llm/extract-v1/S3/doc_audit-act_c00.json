@@ -1,0 +1,40 @@
+{
+  "request_id": "doc:audit-act#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:audit-act",
+    "chunk_id": "doc:audit-act#c00",
+    "entities": [
+      {
+        "local_id": "bkp",
+        "type": "Service",
+        "name": "Сервер резервного копирования кадров",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:audit-act",
+          "quote": "настройка резервного копирования на сервере `asset:bkp-kadry`"
+        }
+      },
+      {
+        "local_id": "admws",
+        "type": "Host",
+        "name": "АРМ администратора кадровой подсистемы",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:audit-act",
+          "quote": "Журнал действий администратора АРМ `asset:admws-kadry` ведётся на самом узле"
+        }
+      }
+    ],
+    "relations": [],
+    "warnings": [
+      "восстановление из резервной копии в 2025 году не проверялось"
+    ]
+  }
+}

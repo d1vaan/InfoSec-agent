@@ -23,6 +23,7 @@
 | 2026-12-09 | T-32 | done | `agent/runmeta.py`: `RunMeta`, `run_id`, `corpus_hash`, версии правил и онтологии, `parse_run_id`; `build` пишет `eval/results/<run_id>/run.json`; `make test` — 279 passed |
 | 2026-12-09 | T-14 (meta) | done | `agent/meta.py`: `unconfirmed`/`contradiction`/`unclassified`/`orphan`, `on_fail` в четырёх `X-*`; нормализация `xsd:string` и зона как Warning для актива (ADR-0008); `make test` — 314 passed |
 | 2026-12-09 | T-19 | done | `data/scenarios/S2/` (8 документов, 8 чанков, карантин 0), `expected/findings.yaml` — 12 находок; `tests/test_scenario_s2.py` — 6 сквозных тестов; фикстуры по сценариям |
+| 2026-12-09 | T-20 | done | `data/scenarios/S3/` (9 документов, 9 чанков, 580 троек, 56 утверждений), `expected/findings.yaml` — 6 находок + 6 `forbidden`; `explain-v1/S3/` — 6 объяснений, 2 ссылки вне подграфа отброшены; `make demo S=S3` — код 0; `tests/test_scenario_s3.py` — 10 тестов; `make test` — 324 passed |
 
 ## Инфраструктура
 
@@ -64,7 +65,7 @@
 | T-17 | Корпус S1 (8–12 документов + манифест) | Р3 | — | `data/scenarios/S1/` | проходит схему сценария |
 | T-18 | Gold-граф S1 | Р3+Р1 | T-17 | `data/gold/S1.ttl` | ~100 троек, вручную |
 | T-19 | Корпус S2 + ожидания | Р3 | T-17 | `data/scenarios/S2/`, `expected/findings.yaml` | 12 ожидаемых находок + `forbidden: true` на ложные срабатывания |
-| T-20 | Корпус S3 (ловушки) + ожидания | Р3 | T-19 | `data/scenarios/S3/` | 6 ловушек из `06` |
+| T-20 | Корпус S3 (ловушки) + ожидания | Р3 | T-19 | `data/scenarios/S3/` | ловушки из `06` §S3; находки совпадают с `expected`, ложные запрещены |
 | T-21 | Шумовые документы | Р3 | T-17 | `data/noise/` | 3–5 документов |
 | T-22 | Датасет 20–30 ассертов, freeze `gold-v1` | Р3 | T-18, T-19, T-20 | `data/gold/`, тег | тег в git, README датасета |
 

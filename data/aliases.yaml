@@ -181,3 +181,113 @@
 - canonical: ev:media-log-2025
   aliases:
     - Журнал учёта носителей за 2025 год
+
+# --- S3: кадровая подсистема ----------------------------------------------
+
+- canonical: asset:portal-kadry
+  type: Application
+  aliases:
+    - Портал самообслуживания сотрудников
+    - портал кадров
+    - portal-kadry
+
+- canonical: asset:db-kadry
+  type: Database
+  aliases:
+    - База данных кадрового учёта
+    - кадровая база
+    - db-kadry
+
+- canonical: asset:admws-kadry
+  type: Host
+  aliases:
+    - АРМ администратора кадровой подсистемы
+    - административный АРМ кадровой подсистемы
+    - admws-kadry
+
+- canonical: asset:kadry-01-arm
+  type: Host
+  aliases:
+    - АРМ отдела кадров kadry-01
+    - АРМ отдела кадров
+    - kadry-01-arm
+
+- canonical: asset:kadry-01-print
+  type: Host
+  aliases:
+    - Сервер печати kadry-01
+    - сервер печати
+    - kadry-01-print
+
+- canonical: asset:bkp-kadry
+  type: Service
+  aliases:
+    - Сервер резервного копирования кадров
+    - сервер резервного копирования кадровой подсистемы
+    - bkp-kadry
+
+- canonical: cat:ST
+  aliases:
+    - Служебная тайна
+    - сведения служебного характера
+
+- canonical: ctl:Logging
+  aliases:
+    - Регистрация событий безопасности
+    - регистрация событий
+
+- canonical: ci:logs-kadry-arm-01
+  aliases:
+    - Централизованный сбор журналов на АРМ отдела кадров
+
+- canonical: ci:logs-kadry-print-01
+  aliases:
+    - Централизованный сбор журналов на сервере печати
+
+- canonical: ci:logging-kadry-arm-01
+  aliases:
+    - Регистрация событий на АРМ отдела кадров
+
+- canonical: ci:logging-kadry-print-01
+  aliases:
+    - Регистрация событий на сервере печати
+
+- canonical: ci:logs-bkp-kadry-01
+  aliases:
+    - Централизованный сбор журналов на сервере резервного копирования кадров
+
+- canonical: ci:mfa-portal-kadry-01
+  aliases:
+    - Многофакторная аутентификация портала кадров
+
+- canonical: ci:mfa-admin-kadry-01
+  aliases:
+    - Многофакторная аутентификация административного доступа кадровой подсистемы
+
+- canonical: ci:av-portal-kadry-01
+  aliases:
+    - Антивирусная защита портала кадров
+
+- canonical: ci:vuln-portal-kadry-01
+  aliases:
+    - Управление уязвимостями портала кадров
+
+- canonical: ci:zni-admws-kadry-01
+  aliases:
+    - Контроль съёмных носителей на АРМ администратора кадровой подсистемы
+
+- canonical: ev:siem-kadry-2025
+  aliases:
+    - Выгрузка SIEM кадровой подсистемы за январь 2025 года
+
+- canonical: ev:av-kadry-2025
+  aliases:
+    - Отчёт о проверке антивирусной защиты портала кадров
+
+- canonical: ev:vuln-kadry-2025
+  aliases:
+    - Отчёт о закрытии уязвимостей портала кадров
+
+- canonical: ev:media-kadry-2025
+  aliases:
+    - Журнал учёта носителей кадровой подсистемы
