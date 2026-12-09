@@ -655,12 +655,17 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 | Шаг | Что лежит в репозитории |
 |---|---|
 | 4 | `data/scenarios/S9/manifest.yaml` (1 актив `asset:db-pdn-s2`, 1 документ), `data/scenarios/S9/docs/registry.md` |
-| 5 | `data/fixtures/llm/extract-v1/doc-registry#c00.json` — записанный ответ: 2 сущности, 2 связи, 1 предупреждение |
-| 6 | `data/aliases.yaml` — 2 записи; `data/fixtures/llm/extract-v1/doc-registry#c01.json` с алиасом |
+| 5 | `data/fixtures/llm/extract-v1/doc_registry_c00.json` — записанный ответ: 2 сущности, 2 связи, 1 предупреждение |
+| 6 | `data/aliases.yaml` — 2 записи; `data/fixtures/llm/extract-v1/doc_registry_c01.json` с алиасом |
 | 7 | `data/fixtures/graph/S9.expected.ttl` — 18 троек, 6 утверждений |
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
 | 9 | `data/fixtures/expected/S9.findings.yaml` — одна находка `fnd:FSTEC17-IAF.1-db-pdn-s2` |
 | 10 | `data/fixtures/llm/explain-v1/fnd-FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
+
+Имя файла фикстуры — `request_id`, у которого всё вне `[A-Za-z0-9._-]` заменено
+на `_` (`agent/llm/client.py::fixture_path`). Поэтому `doc:registry#c00`
+становится `doc_registry_c00.json`: двоеточия и решётки в именах файлов
+переносимы не везде.
 
 Правило фикстур: записанный ответ LLM — это данные, а не эталон качества. Его
 задача — сделать срез проверяемым без сети. Реальное качество измеряется в V4 на

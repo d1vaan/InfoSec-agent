@@ -77,7 +77,7 @@ agent/            пайплайн оценки
   settings.py     [+] конфиг из окружения (U-02)
   runmeta.py      [ ] метаданные прогона, run_id (U-15)
   meta.py         [ ] сквозные проверки X-* (U-16)
-  llm/            [ ] client.py, cache.py (U-03, U-04)
+  llm/            [+] client.py, cache.py (U-03, U-04)
 
 rules/            декларативные правила оценки
   _schema.yaml    [+] мета-схема
@@ -106,5 +106,6 @@ docs/             документация, ADR, промты
 
 Документация, онтология, схемы и правила зафиксированы (v0.1); план сборки —
 `docs/13-build-plan.md`. Окружение поднято (`uv`, Python 3.11). Реализованы
-`U-01 models`, `U-02 settings`, `U-08 store`, `U-11 rules_compile`; `make test`
-(55 тестов) и `make lint` зелёные. Остальные юниты `U-03…U-21` — в работе по плану.
+`U-01 models`, `U-02 settings`, `U-03 llm_client`, `U-04 cache`, `U-08 store`,
+`U-11 rules_compile`; `make test` (76 тестов) и `make lint` зелёные. Остальные
+юниты `U-05…U-21` — в работе по плану.

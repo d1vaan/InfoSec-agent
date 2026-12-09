@@ -1,0 +1,212 @@
+"""Контракт U-03: клиент LLM без ретраев и без валидации схемы."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from agent.llm.client import (
+    LiteLLMClient,
+    LLMResponseError,
+    LLMUnavailable,
+    RecordedClient,
+    fixture_path,
+)
+from agent.settings import Settings
+
+SCHEMA = {"type": "object", "properties": {"entities": {"type": "array"}}}
+
+PAYLOAD = {
+    "document_id": "doc:registry",
+    "chunk_id": "doc:registry#c00",
+    "entities": [],
+    "relations": [],
+    "warnings": [],
+}
+
+
+def settings(**overrides) -> Settings:
+    values = {
+        "extractor_model": "qwen3",
+        "explainer_model": "qwen3",
+        "llm_backend": "recorded",
+    }
+    values.update(overrides)
+    return Settings(**values)
+
+
+def write_fixture(root: Path, request_id: str, payload: dict) -> Path:
+    path = fixture_path(root, request_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "request_id": request_id,
+                "data": payload,
+                "model": "qwen3",
+                "tokens_in": 100,
+                "tokens_out": 50,
+                "usd": 0.0001,
+                "seconds": 1.5,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_recorded_client_returns_fixture(tmp_path: Path) -> None:
+    write_fixture(tmp_path, "doc:registry#c00", PAYLOAD)
+    client = RecordedClient(tmp_path)
+
+    response = client.json(system="s", user="u", schema=SCHEMA, request_id="doc:registry#c00")
+
+    assert response.data == PAYLOAD
+    assert response.model == "qwen3"
+    assert response.tokens_in == 100
+    assert response.usd == pytest.approx(0.0001)
+
+
+def test_recorded_client_missing_fixture_raises(tmp_path: Path) -> None:
+    client = RecordedClient(tmp_path)
+
+    with pytest.raises(LLMUnavailable) as info:
+        client.json(system="s", user="u", schema=SCHEMA, request_id="missing")
+
+    assert "missing" in str(info.value)
+
+
+def test_recorded_client_broken_json_raises(tmp_path: Path) -> None:
+    path = fixture_path(tmp_path, "broken")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{not json", encoding="utf-8")
+
+    with pytest.raises(LLMResponseError):
+        RecordedClient(tmp_path).json(system="s", user="u", schema=SCHEMA, request_id="broken")
+
+
+def test_recorded_client_rejects_request_id_mismatch(tmp_path: Path) -> None:
+    path = fixture_path(tmp_path, "chunk-a")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"request_id": "chunk-b", "data": PAYLOAD}),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(LLMResponseError):
+        RecordedClient(tmp_path).json(system="s", user="u", schema=SCHEMA, request_id="chunk-a")
+
+
+def test_fixture_path_is_filesystem_safe(tmp_path: Path) -> None:
+    path = fixture_path(tmp_path, "doc:registry#c00")
+
+    assert path.parent == tmp_path
+    assert "/" not in path.name
+    assert path.name.endswith(".json")
+
+
+def test_litellm_client_maps_exception_to_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    def boom(**_: object) -> None:
+        raise RuntimeError("connection refused")
+
+    monkeypatch.setattr(litellm, "completion", boom)
+    client = LiteLLMClient(settings(llm_backend="local"), model="qwen3")
+
+    with pytest.raises(LLMUnavailable) as info:
+        client.json(system="s", user="u", schema=SCHEMA, request_id="r1")
+
+    assert "connection refused" in str(info.value)
+
+
+def test_litellm_client_calls_once_without_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    calls: list[int] = []
+
+    def boom(**_: object) -> None:
+        calls.append(1)
+        raise RuntimeError("timeout")
+
+    monkeypatch.setattr(litellm, "completion", boom)
+
+    with pytest.raises(LLMUnavailable):
+        LiteLLMClient(settings(), model="qwen3").json(
+            system="s", user="u", schema=SCHEMA, request_id="r1"
+        )
+
+    assert len(calls) == 1
+
+
+class _FakeChoice:
+    def __init__(self, content: str) -> None:
+        self.message = type("M", (), {"content": content})()
+
+
+class _FakeUsage:
+    prompt_tokens = 120
+    completion_tokens = 30
+
+
+class _FakeResponse:
+    def __init__(self, content: str) -> None:
+        self.choices = [_FakeChoice(content)]
+        self.usage = _FakeUsage()
+
+
+def test_litellm_client_parses_json_content(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    monkeypatch.setattr(
+        litellm,
+        "completion",
+        lambda **_: _FakeResponse(json.dumps(PAYLOAD)),
+    )
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.002, raising=False)
+
+    response = LiteLLMClient(settings(), model="qwen3").json(
+        system="s", user="u", schema=SCHEMA, request_id="r1"
+    )
+
+    assert response.data == PAYLOAD
+    assert response.tokens_in == 120
+    assert response.tokens_out == 30
+    assert response.usd == pytest.approx(0.002)
+
+
+def test_litellm_client_strips_code_fence(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    fenced = "```json\n" + json.dumps(PAYLOAD) + "\n```"
+    monkeypatch.setattr(litellm, "completion", lambda **_: _FakeResponse(fenced))
+
+    response = LiteLLMClient(settings(), model="qwen3").json(
+        system="s", user="u", schema=SCHEMA, request_id="r1"
+    )
+
+    assert response.data == PAYLOAD
+
+
+def test_litellm_client_non_json_content_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    monkeypatch.setattr(litellm, "completion", lambda **_: _FakeResponse("я не JSON"))
+
+    with pytest.raises(LLMResponseError):
+        LiteLLMClient(settings(), model="qwen3").json(
+            system="s", user="u", schema=SCHEMA, request_id="r1"
+        )
+
+
+def test_litellm_client_json_array_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    monkeypatch.setattr(litellm, "completion", lambda **_: _FakeResponse("[1, 2, 3]"))
+
+    with pytest.raises(LLMResponseError):
+        LiteLLMClient(settings(), model="qwen3").json(
+            system="s", user="u", schema=SCHEMA, request_id="r1"
+        )

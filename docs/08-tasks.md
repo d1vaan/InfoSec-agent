@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 2026-12-09 | T-01 | done | `make test` — 19 passed; `make lint` — чисто |
 | 2026-12-09 | T-13 | done | `rules/compile.py`; 11 тестов, включая 4 случая из `docs/04` |
-| 2026-12-09 | T-02 | in_progress | конфиг готов (`agent/settings.py`), клиент и кэш — нет |
+| 2026-12-09 | T-02 | done | `agent/llm/client.py`, `cache.py`; `make test` — 76 passed |
 
 ## Инфраструктура
 
