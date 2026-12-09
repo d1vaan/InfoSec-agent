@@ -1,6 +1,6 @@
 S ?= S2
 
-.PHONY: setup test lint fmt graph assess eval ui clean
+.PHONY: setup test lint fmt graph assess explain demo eval ui clean
 
 setup:
 	uv sync
@@ -24,6 +24,14 @@ assess:
 
 eval:
 	uv run python -m eval.harness --config eval/configs/default.yaml
+
+demo:
+	uv run python -m agent.build --scenario $(S)
+	uv run python -m agent.assess --scenario $(S)
+	uv run python -m agent.explain --scenario $(S)
+
+explain:
+	uv run python -m agent.explain --scenario $(S)
 
 ui:
 	uv run streamlit run ui/app.py

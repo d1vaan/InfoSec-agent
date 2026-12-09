@@ -74,7 +74,7 @@ class Entity(BaseModel):
 
 ```python
 class Statement(BaseModel):
-    id: str                     # stmt:<uuid7>
+    id: str                     # stmt:<hash16> — sha256 от (s|p|o|doc|quote)
     subject: str
     predicate: str
     object: str

@@ -88,8 +88,9 @@ class Chunk(BaseModel):
 **Вход:** граф.
 **Выход:** отчёт валидации.
 **Правила:** `sh:Violation` → сущность в карантин, оценка по ней не считается;
-`sh:Warning` → попадает в отчёт как риск качества данных. Оценка не запускается
-на графе с violation (fail fast).
+`sh:Warning` → попадает в отчёт как риск качества данных. Оценка идёт по графу
+без карантинных узлов; прогон недействителен при карантине > 20% активов
+(`docs/adr/0004-build-contracts.md`).
 
 ### [6] assess
 
@@ -142,8 +143,12 @@ Streamlit: граф, список находок, панель «почему»,
 ## Каталоги
 
 ```
+agent/models.py     agent/settings.py  agent/runmeta.py
 agent/ingest.py     agent/extract.py   agent/resolve.py
-agent/graph.py      agent/assess.py    agent/explain.py
+agent/graph.py      agent/store.py     agent/validate.py
+agent/assess.py     agent/explain.py   agent/build.py
 agent/llm/client.py agent/llm/cache.py
-rules/              ontology/          schemas/
+rules/compile.py    ontology/          schemas/
 ```
+
+Состав юнитов и порядок сборки — `docs/13-build-plan.md`.

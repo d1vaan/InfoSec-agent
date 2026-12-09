@@ -1,0 +1,754 @@
+# 13. План сборки (V0)
+
+Ближайший работающий срез — V0: один документ `S1-mini` проходит
+ingest → extract → resolve → graph → SHACL → одно правило → находка → объяснение.
+
+Документ задаёт юниты, их контракты и порядок сборки. Источник правды по
+требованиям — `docs/11-requirements.md`, по стадиям — `docs/01-architecture.md`,
+по форматам — `schemas/`, по правилам — `rules/fstec17-core.yaml`. Здесь они не
+пересказываются: только сигнатуры, инварианты и команды проверки.
+
+## 0. Текущее состояние
+
+Проверено командами 2026-12-09 в этом окружении.
+
+| Артефакт | Состояние | Доказательство |
+|---|---|---|
+| Документация, ADR, контракты | работает | `git ls-files docs schemas ontology rules` |
+| `ontology/core.ttl`, `shapes.ttl` | работает | разбор + positive/negative прогон (до сброса окружения) |
+| `schemas/*.json`, `rules/_schema.yaml` | работает | валидны, `rules/fstec17-core.yaml` проходит мета-схему |
+| `pyproject.toml`, `Makefile` | работает | зависимости и цели объявлены |
+| Python ≥ 3.11 | **нет** | `python3 -V` → 3.9.6 |
+| `uv` | **нет** | `which uv` → not found |
+| `make test` | **красный** | `pytest`: exit 5, ни одного теста |
+| `agent/`, `tests/`, `eval/`, `ui/` | нет | только `.gitkeep` |
+| `make graph/assess/eval` | красный | модулей нет — это контракт, не дефект |
+
+Вывод: первая работа — не код, а окружение + один зелёный тест. Всё остальное
+до этого не проверяемо.
+
+## 1. Граф сборки
+
+```
+U-01 models ──► U-02 settings ──► U-03 llm_client ──► U-06 extract ──► U-07 resolve ──┐
+            ├──► U-04 cache ────────────┘                                              │
+            ├──► U-05 ingest ────────────────────────────────────────────────────────► U-06
+            ├──► U-08 store ◄─────────────────────────────────────────────── U-09, U-10, U-12, U-13
+            ├──► U-11 rules_compile ──────────────────────────────────────── U-12
+            └──► U-15 runmeta ────────────────────────────────────────────── U-12, U-14
+
+U-07 resolve ──► U-09 graph ──► U-10 validate ──► U-12 assess ──► U-13 explain ──► U-14 build
+U-16 meta ──► U-12
+U-17 ui ──► U-12, U-13
+U-18 dataset ──► U-19 metrics ──► U-20 harness ──► U-21 baseline
+```
+
+Рёбра в порядке появления:
+
+| Юнит | Потребляет |
+|---|---|
+| U-01 models | — |
+| U-02 settings | U-01 |
+| U-03 llm_client | U-01, U-02 |
+| U-04 cache | U-01, U-02 |
+| U-05 ingest | U-01 |
+| U-06 extract | U-01, U-03, U-04, U-05 |
+| U-07 resolve | U-01, U-05, U-06 |
+| U-08 store | U-01 |
+| U-09 graph | U-01, U-07, U-08 |
+| U-10 validate | U-01, U-08 |
+| U-11 rules_compile | U-01 |
+| U-12 assess | U-01, U-08, U-10, U-11, U-15 |
+| U-13 explain | U-01, U-03, U-08, U-12 |
+| U-14 build | U-02…U-13, U-15 |
+| U-15 runmeta | U-01, U-02 |
+| U-16 meta | U-01, U-08, U-12 |
+| U-17 ui | U-01, U-08, U-12, U-13 |
+| U-18 dataset | U-01 |
+| U-19 metrics | U-18 |
+| U-20 harness | U-02, U-14, U-19 |
+| U-21 baseline | U-03, U-20 |
+
+Циклов нет. Если при реализации появляется ребро «назад» — значит контракт
+разрезан неверно: например, `U-11` начнёт импортировать `U-12`.
+
+## 2. Вертикальные срезы
+
+| Срез | Что работает end-to-end | Юниты | Демо-команда |
+|---|---|---|---|
+| **V0** | один документ → граф → правило `FSTEC17-IAF.1` → находка → объяснение с цитатой | U-01…U-15 | `make demo S=S1-mini` |
+| **V1** | корпус S2 → 10 нормативных правил → findings + coverage + SHACL-карантин + метаправила `X-UNCONFIRMED`/`X-UNCLASSIFIED`/`X-NO-OWNER` | +U-16 | `make graph S=S2 && make assess S=S2` |
+| **V2** | S3: два противоречащих реестра, `planned` против `implemented`, однофамильные хосты | U-16 (contradiction), U-07 | `make demo S=S3` |
+| **V3** | UI: находка → подграф → цитата в документе | +U-17 | `make ui S=S2` |
+| **V4** | eval: A/B, матрица моделей, `summary.csv`, baseline `llm_only` | +U-18…U-21 | `make eval OFFLINE=1` |
+
+Правило: каждый срез закрывается командой из последней колонки, а не набором
+тестов. Если команда не отрабатывает на реальных файлах — срез не закрыт.
+
+V0 сознательно однодокументный и однорулёвый: он проверяет сквозную проводку,
+а не качество извлечения. Качество — предмет V1 и V4.
+
+## 3. Спецификация юнитов
+
+### U-01. models
+
+**Модуль:** `agent/models.py`
+**Ответственность:** pydantic-модели контрактов. Ни I/O, ни логики, ни импортов
+из `agent.*`.
+**Потребители:** все.
+
+```python
+class SourceRef(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doc: str
+    page: int | None = None
+    span: tuple[int, int] | None = None
+    quote: str
+
+class Document(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str                                  # doc:policy2025
+    path: str
+    kind: Literal["registry","architecture","policy","config","evidence","noise"]
+    date: date | None
+    text: str
+    meta: dict[str, str] = {}
+
+class Chunk(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str                                  # doc:policy2025#c03
+    doc_id: str
+    text: str
+    span: tuple[int, int]
+    page: int | None = None
+```
+
+Плюс: `ExtractedEntity`, `ExtractedRelation`, `ExtractionResult` (зеркало
+`schemas/extraction.schema.json`), `Entity`, `Statement`, `Finding`,
+`ChecklistRow`, `Coverage`, `Explanation`, `Claim`, `RunMeta`, `RunResult`,
+`Manifest`/`AssetSpec`/`ControlSpec`/`DocumentSpec` (зеркало
+`schemas/scenario.schema.json`), `ValidationReport`, `AssessmentResult`.
+
+**Инварианты:**
+- `extra="forbid"` во всех моделях;
+- ID соответствуют шаблонам из `AGENTS.md` (regex-валидаторы);
+- `Chunk.span` — полуинтервал `[start, end)`, `end > start`;
+- даты — `datetime.date`, сериализация ISO 8601.
+
+**Тесты:** `tests/test_models.py` — round-trip фикстур; лишнее поле → `ValidationError`;
+кириллический ID → `ValidationError`; `span` с `end <= start` → `ValidationError`.
+**Acceptance:** `uv run pytest tests/test_models.py -q`.
+
+### U-02. settings
+
+**Модуль:** `agent/settings.py`
+**Ответственность:** переменные окружения → `Settings`. Больше ничего.
+
+```python
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    llm_backend: Literal["cloud", "local", "recorded"] = "local"
+    extractor_model: str
+    explainer_model: str
+    base_url: str | None = None
+    api_key: SecretStr | None = None
+    temperature: float = 0.0
+    timeout_s: float = 120.0
+    graph_dir: Path = Path("data/graph")
+    runs_dir: Path = Path("eval/results")
+    fixtures_dir: Path = Path("data/fixtures/llm")
+    prompt_version: str = "v1"
+
+def load_settings(
+    env: Mapping[str, str] | None = None,
+    env_file: Path | None = Path(".env"),
+) -> Settings: ...
+```
+
+**Алгоритм:** прочитать `.env` (построчно, без внешних зависимостей), наложить
+`os.environ`; собрать модель; проверить `recorded` → существует `fixtures_dir`.
+**Ошибки:** `SettingsError(missing: list[str])` — один раз, со всеми пропущенными
+ключами; не падать на первом.
+**Тесты:** `tests/test_settings.py` — отсутствие `EXTRACTOR_MODEL` → список из
+одного элемента; `.env` перекрывается окружением; `LLM_BACKEND=recorded` без
+каталога фикстур → ошибка.
+**Acceptance:** `uv run pytest tests/test_settings.py -q`.
+
+### U-03. llm_client
+
+**Модуль:** `agent/llm/client.py`
+**Ответственность:** один вызов модели → сырой JSON + стоимость. Без ретраев,
+без валидации схемы — это делает U-06.
+
+```python
+@dataclass(frozen=True)
+class LlmResponse:
+    data: dict
+    model: str
+    tokens_in: int
+    tokens_out: int
+    usd: float
+    seconds: float
+
+class LLMClient(Protocol):
+    def json(self, *, system: str, user: str, schema: dict, request_id: str) -> LlmResponse: ...
+
+class LiteLLMClient:      # llm_backend = cloud | local
+    def __init__(self, settings: Settings, model: str) -> None: ...
+
+class RecordedClient:     # llm_backend = recorded
+    def __init__(self, root: Path) -> None: ...
+```
+
+`RecordedClient` читает `<root>/<request_id>.json`; формат файла — `LlmResponse`
+плюс `request_id` для сверки. Для `extract` request_id = `chunk.id`, для
+`explain` — `finding_id`.
+**Ошибки:** `LLMUnavailable(reason)` — сеть, таймаут, отсутствующая фикстура;
+`LLMResponseError(raw, reason)` — провайдер вернул не-JSON.
+**Тесты:** `tests/test_llm_client.py` — `RecordedClient` отдаёт фикстуру;
+отсутствующий `request_id` → `LLMUnavailable`; мок litellm с исключением →
+`LLMUnavailable` (без ретраев внутри клиента).
+**Acceptance:** `uv run pytest tests/test_llm_client.py -q`.
+**Пометка:** реальный вызов — только `@pytest.mark.llm`, в `make test` не входит.
+
+### U-04. cache
+
+**Модуль:** `agent/llm/cache.py`
+**Ответственность:** дисковый кэш ответов по содержимому запроса.
+
+```python
+class JsonCache:
+    def __init__(self, root: Path) -> None: ...
+    @staticmethod
+    def key(*, model: str, prompt_version: str, payload: str) -> str: ...
+    def get(self, key: str) -> dict | None: ...
+    def put(self, key: str, value: dict) -> None: ...
+
+class CachedClient:               # обёртка над LiteLLMClient
+    def __init__(self, inner: LLMClient, cache: JsonCache, *, model: str, prompt_version: str) -> None: ...
+```
+
+**Инварианты:** `key = sha256(f"{model}|{prompt_version}|{payload}")[:32]`; запись
+атомарна (`*.tmp` + `os.replace`); битый файл — промах кэша + `logger.warning`,
+не исключение.
+**Тесты:** `tests/test_cache.py` — промах/попадание; битый JSON → промах;
+одинаковый payload разных моделей → разные ключи.
+**Acceptance:** `uv run pytest tests/test_cache.py -q`.
+
+### U-05. ingest
+
+**Модуль:** `agent/ingest.py`
+**Ответственность:** каталог сценария → `Manifest`, `Document[]`, `Chunk[]`.
+
+```python
+def load_manifest(scenario_dir: Path) -> Manifest: ...
+def load_document(scenario_dir: Path, spec: DocumentSpec) -> Document: ...
+def chunk_document(doc: Document, *, max_chars: int = 1800) -> list[Chunk]: ...
+def ingest_scenario(scenario_dir: Path) -> IngestResult: ...   # manifest, documents, chunks
+```
+
+**Алгоритм чанкинга:**
+1. Разбить текст по пустым строкам и заголовкам `#` на блоки.
+2. Жадно накапливать блоки до `max_chars`; блок длиннее лимита резать по
+   предложениям, затем жёстко по символам.
+3. Смещения считать через `text.find(block, pos)` от текущей позиции, а не
+   арифметикой по длинам.
+4. `chunk.id = f"{doc.id}#c{i:02d}"`, порядок — порядок в документе.
+
+**Форматы:** `.md`, `.txt` — как есть; `.csv` — строки через `" | "`;
+`.docx` — абзацы через `\n`. PDF — вне V0 (`docs/10-stack.md`).
+**Инварианты:** `doc.text[c.span[0]:c.span[1]] == c.text`; сумма длин чанков
+покрывает весь текст без пропусков; пустой документ → 0 чанков + warning.
+**Ошибки:** `IngestError(path, reason)` — неизвестное расширение, файл из
+манифеста отсутствует, `docx` не разобран.
+**Тесты:** `tests/test_ingest.py` — три формата, инвариант смещений на каждом
+чанке; документ с одним абзацем длиннее лимита; пустой файл.
+**Acceptance:** `uv run pytest tests/test_ingest.py -q`.
+
+### U-06. extract
+
+**Модуль:** `agent/extract.py`, шаблон `agent/prompts/extract.j2`
+**Ответственность:** чанк → валидированный `ExtractionResult` с проверенными
+цитатами. Единственное место, где LLM читает текст.
+
+```python
+PROMPT_VERSION = "extract-v1"
+
+def build_prompt(chunk: Chunk) -> tuple[str, str]: ...            # system, user
+def validate_response(raw: dict, chunk: Chunk) -> ExtractionResult: ...
+def check_quotes(result: ExtractionResult, chunk: Chunk) -> ExtractionResult: ...
+def extract_chunk(chunk: Chunk, llm: LLMClient, *, schema: dict,
+                  prompt_version: str = PROMPT_VERSION) -> ExtractionResult: ...
+```
+
+**Алгоритм:**
+1. `system, user = build_prompt(chunk)`; в user — текст чанка и JSON Schema.
+2. `resp = llm.json(..., request_id=chunk.id)`.
+3. Валидация: pydantic-модель + `jsonschema` по `schemas/extraction.schema.json`.
+4. Ошибка → **один** повтор с текстом ошибок в user.
+5. Повторная ошибка → `ExtractionError(chunk_id, errors)`.
+6. `check_quotes`: `quote` не подстрока `chunk.text` → `confidence=AMBIGUOUS`,
+   warning `quote_not_found:<local_id>`. Пробелы и ёлочки кавычек нормализуются,
+   регистр — нет.
+7. `document_id`/`chunk_id` принудительно из чанка; расхождение → warning
+   `id_mismatch`, а не ошибка.
+8. Пустой `entities` на непустом чанке → warning `empty_extraction`.
+
+**Инварианты:** `len(entities) <= 60`, `len(relations) <= 120`; каждая сущность и
+связь имеет `source`; после `check_quotes` ни одна сущность не имеет
+`confidence=EXTRACTED` с отсутствующей цитатой.
+**Ошибки:** `LLMUnavailable` пробрасывается (без retry); `ExtractionError` —
+после второго провала валидации.
+**Тесты:** `tests/test_extract.py`:
+- валидная фикстура → модели совпадают;
+- битый JSON → ровно 2 вызова клиента, затем `ExtractionError` (счётчик в
+  подставном клиенте);
+- цитата не из чанка → `AMBIGUOUS` + warning;
+- `document_id` из ответа не совпал → перезаписан, warning есть;
+- паритет: фикстуры проходят и pydantic, и `jsonschema`, вердикты совпадают.
+**Acceptance:** `uv run pytest tests/test_extract.py -q`.
+
+### U-07. resolve
+
+**Модуль:** `agent/resolve.py`
+**Ответственность:** локальные ID ответов → канонические ID + таблица алиасов.
+
+```python
+class AliasTable(BaseModel):
+    @classmethod
+    def load(cls, path: Path = Path("data/aliases.yaml")) -> "AliasTable": ...
+    def canonical_for(self, name: str, type_: str) -> str | None: ...
+
+class ResolveResult(BaseModel):
+    entities: dict[str, Entity]
+    alias_index: dict[str, str]                  # нормализованное имя → id
+    local_map: dict[tuple[str, str], str]        # (doc_id, local_id) → id
+    ambiguous: list[str]
+    conflicts: list[dict[str, str]]              # расхождения атрибутов
+
+def resolve(extractions: list[ExtractionResult], manifest: Manifest,
+            aliases: AliasTable) -> ResolveResult: ...
+```
+
+**Алгоритм:**
+1. Засеять `alias_index` из `manifest.assets` (id + name) и `data/aliases.yaml`.
+2. Нормализация имени: `casefold`, `ё → е`, схлопывание пробелов, снятие
+   кавычек. Ключ — `(нормализованное имя, тип)`.
+3. Совпадение по ключу → существующий ID. Совпадение имени при другом типе →
+   `AMBIGUOUS`, запись в `ambiguous`.
+4. Иначе — новый ID: `asset:auto-<sha1(имя|тип)[:8]>` (временный контракт,
+   ADR-0004); для слов `zone:`, `cat:`, `ctl:` — совпадение по `rdfs:label` из
+   онтологии, иначе новый `AMBIGUOUS`-узел не создаётся.
+5. Связи: концы ищутся в `local_map`; неизвестный конец → warning
+   `dangling_relation`, связь отбрасывается.
+6. Атрибуты: одинаковый ключ с разными значениями → первое значение, конфликт в
+   `conflicts` (его разбирает `X-CONTRADICTION`).
+
+**Инварианты:** `len(local_map) == Σ сущностей во всех ответах`; все ID проходят
+regex из `U-01`; два хоста с одинаковым именем в разных зонах **не** сливаются
+(ключ включает тип, но не зону — поэтому нужен ручной алиас; в тесте фиксируем
+поведение: разные `local_id` в разных документах → разные ID, если имена
+различаются; полное совпадение имени и типа → один ID, `AMBIGUOUS`).
+**Тесты:** `tests/test_resolve.py` — совпадение по алиасу; разные типы с одним
+именем → `AMBIGUOUS`; висячая связь отброшена; детерминизм ID (два прогона →
+одинаковые ID).
+**Acceptance:** `uv run pytest tests/test_resolve.py -q`.
+
+### U-08. store
+
+**Модуль:** `agent/store.py`
+**Ответственность:** доступ к RDF-хранилищу: загрузка, выгрузка, SPARQL,
+канонический хэш. Не знает про домен.
+
+```python
+Triple = tuple[str, str, str]
+
+class GraphStore(Protocol):
+    def add(self, triples: Iterable[Triple]) -> None: ...
+    def load(self, ttl: str) -> None: ...
+    def query(self, sparql: str) -> list[dict[str, str]]: ...
+    def triples(self) -> Iterator[Triple]: ...
+    def serialize(self) -> str: ...
+    def canonical_hash(self) -> str: ...
+    def __len__(self) -> int: ...
+
+def open_store(*, backend: Literal["auto","oxigraph","memory"] = "auto") -> GraphStore: ...
+```
+
+**Инварианты:** `canonical_hash` не зависит от порядка вставки (сортировка
+N-Triples перед хэшированием); `query` возвращает `list[dict]` со строковыми
+значениями; `backend="auto"` при недоступном `oxrdflib` уходит в `memory` с
+warning, а не падает.
+**Тесты:** `tests/test_store_contract.py` — один набор тестов, параметризованный
+по обоим бэкендам: вставка, SPARQL `SELECT`, `canonical_hash` одинаков для
+переставленной вставки, `len`.
+**Acceptance:** `uv run pytest tests/test_store_contract.py -q`.
+
+### U-09. graph
+
+**Модуль:** `agent/graph.py`
+**Ответственность:** `ResolveResult` → тройки + реифицированные `Statement`.
+Без правил и без LLM.
+
+```python
+def statement_id(subject: str, predicate: str, obj: str, doc: str, quote: str) -> str: ...
+def materialize(resolved: ResolveResult, documents: dict[str, Document],
+                manifest: Manifest, store: GraphStore) -> MaterializeStats: ...
+```
+
+**Алгоритм:**
+1. Сущность → `rdf:type sec:<Type>`, `sec:name`, `sec:confidence`.
+2. Атрибуты — только известные свойства онтологии (`status`, `hasPrivilege`,
+   `kind`, `code`, `path`); остальные → warning `unknown_attribute`, в граф не
+   попадают (вопрос в `docs/09`).
+3. Связь → прямая тройка `<s> sec:<pred> <o>` **и** узел `stmt:<hash16>` с
+   `rdf:subject`, `rdf:predicate`, `rdf:object`, `sec:recordedAt` (дата
+   документа или дата прогона), `sec:assertedBy`, `sec:confidence`, `sec:quote`.
+4. Повторная вставка того же утверждения → пропуск по `statement_id`.
+
+**Инварианты:** число `Statement` = числу уникальных
+`(s, p, o, doc, quote)`; `materialize` дважды на одном входе даёт одинаковый
+`canonical_hash`; ни одного узла без `rdf:type`.
+**Тесты:** `tests/test_graph.py` — фикстура → ожидаемое число троек и
+утверждений; повторный прогон → тот же хэш; два документа с одной связью → два
+`Statement`, одна прямая тройка.
+**Acceptance:** `uv run pytest tests/test_graph.py -q`.
+
+### U-10. validate
+
+**Модуль:** `agent/validate.py`
+**Ответственность:** SHACL-прогон и карантин.
+
+```python
+class Violation(BaseModel):
+    focus_node: str
+    path: str | None
+    message: str
+    severity: Literal["Violation", "Warning"]
+
+class ValidationReport(BaseModel):
+    conforms: bool
+    violations: list[Violation]
+    warnings: list[Violation]
+    quarantined: list[str]
+
+def validate(store: GraphStore, shapes: Path = Path("ontology/shapes.ttl"),
+             *, inference: str = "rdfs") -> ValidationReport: ...
+def apply_quarantine(store: GraphStore, report: ValidationReport) -> GraphStore: ...
+```
+
+**Алгоритм:** `pyshacl.validate(..., inference="rdfs", allow_warnings=True)`;
+разбор отчёта в `Violation`; `quarantined` — уникальные `focus_node` с
+`sh:Violation`; `apply_quarantine` возвращает копию без исходящих и входящих
+троек этих узлов.
+**Инварианты:** валидный граф → `conforms=True`, карантин пуст; невалидный →
+ровно ожидаемый набор сообщений; карантин не мутирует исходный store.
+**Тесты:** `tests/test_shacl.py` — positive на собранном мини-графе; negative на
+графе без `sec:inZone`; карантин удаляет узел и его входящие связи.
+**Acceptance:** `uv run pytest tests/test_shacl.py -q`.
+
+### U-11. rules_compile
+
+**Модуль:** `rules/compile.py`
+**Ответственность:** YAML-каталог → список `CompiledRule` с готовым SPARQL.
+
+```python
+@dataclass(frozen=True)
+class CompiledRule:
+    id: str
+    kind: Literal["control", "meta"]
+    sparql: str
+    rule: Rule
+
+def load_rules(path: Path = Path("rules/fstec17-core.yaml")) -> RuleFile: ...
+def compile_rule(rule: Rule) -> CompiledRule: ...
+def compile_file(path: Path) -> list[CompiledRule]: ...
+```
+
+**Алгоритм компиляции:**
+1. `rules/_schema.yaml` → `jsonschema.validate`; ошибка → `RuleSchemaError`.
+2. `scope.asset_types` → `VALUES ?type { sec:Host ... }`.
+3. `when.all` → последовательность pattern'ов в `WHERE`; `any` → `UNION`;
+   `not` → `FILTER NOT EXISTS`.
+4. `asset.inZone` / `asset.processes` → `?asset sec:inZone ?zone . VALUES ?zone {...}`.
+5. `require.control` → `OPTIONAL { ?ci sec:instanceOf ctl:MFA ; ... }`.
+6. `kind: meta` → шаблон по `check.function`, тело переносится в U-16.
+
+**Инварианты:** ни один запрос не содержит `INSERT`/`DELETE`/`LOAD`; каждый
+скомпилированный запрос разбирается парсером (`rdflib.plugins.sparql.prepareQuery`);
+ни один запрос не возвращает ошибку на пустом графе.
+**Тесты:** `tests/test_rules_compile.py` — 4 случая из `docs/04`: пустой
+селектор, отсутствующий актив, несколько внедрений, доказательство с
+`AMBIGUOUS`; плюс «весь каталог компилируется и выполняется на пустом графе».
+**Acceptance:** `uv run pytest tests/test_rules_compile.py -q`.
+
+### U-12. assess
+
+**Модуль:** `agent/assess.py`
+**Ответственность:** правила по графу → `ChecklistRow[]`, `Finding[]`,
+`Coverage`. Без LLM, без чтения документов.
+
+```python
+def assess(store: GraphStore, compiled: list[CompiledRule], *,
+           only_rule: str | None = None) -> AssessmentResult: ...
+def coverage(rows: list[ChecklistRow]) -> Coverage: ...
+```
+
+**Статусная матрица** (из `docs/04-rules.md`, не переписывается): `implemented` +
+доказательство → `compliant`; `implemented` без доказательства → `unconfirmed`;
+`planned` → `planned`; `failed` → `failed`; меры нет → `missing`. Несколько
+внедрений → приоритет `compliant > unconfirmed > planned > failed`, остальные в
+`alternatives`.
+**Находки:** `missing`/`failed` → `on_fail`; `unconfirmed`/`planned` →
+`on_partial` (при отсутствии — `on_fail`); `compliant` — нет. ID —
+`fnd:<rule>-<asset-slug>`, `justifiedBy` — узел актива, `Statement` связи и узел
+`req:<rule>`.
+**Coverage:** формула `ADR-0003`; `unknown` из знаменателя исключается,
+считается `data_coverage`; `top_gaps` — 5 наибольших вкладов потерь.
+**Порядок:** сортировка `(rule_id, asset_id)`; два прогона → идентичный JSON.
+**CLI:** `python -m agent.assess --scenario S2 [--only-rule ID]` — читает
+`data/graph/<S>.ttl`, пишет `eval/results/<run_id>/assess.json`, печатает таблицу
+и coverage.
+**Тесты:** `tests/test_assess.py` — матрица статусов на мини-графе, поведение при
+двух внедрениях, `only_rule`, детерминизм JSON, покрытие на известном ответе.
+**Acceptance:** `uv run pytest tests/test_assess.py -q`.
+
+### U-13. explain
+
+**Модуль:** `agent/explain.py`, шаблон `agent/prompts/explain.j2`
+**Ответственность:** находка + подграф → `Explanation` с проверенными ссылками.
+
+```python
+def build_subgraph(store: GraphStore, finding: Finding, *, max_triples: int = 40) -> list[Triple]: ...
+def explain(finding: Finding, subgraph: list[Triple], llm: LLMClient, *,
+            prompt_version: str = "explain-v1") -> Explanation: ...
+def postcheck(explanation: Explanation, allowed_ids: set[str]) -> Explanation: ...
+```
+
+**Алгоритм:** BFS от узла находки по `justifiedBy`, `about`, `rdf:subject`,
+`assertedBy`, `evidencedBy`, `instanceOf`, `protects`, `inZone`, `processes`,
+`rdf:type`; останов на `max_triples`; детерминированный порядок. В промпт
+передаётся список допустимых ID. Ответ валидируется схемой (1 retry), затем
+`postcheck`: утверждение с пустым `cites` или ссылкой вне `allowed_ids` →
+в `dropped`.
+**Инварианты:** `allowed_ids` = все субъекты/объекты подграфа; сумма
+`len(claims)+len(dropped)` сохраняется при постпроверке;
+`unsupported_claim_rate = len(dropped)/max(1, len(claims)+len(dropped))`.
+**Ошибки:** `LLMUnavailable` → `ExplainError(finding_id, reason)`; CLI продолжает
+остальные находки и пишет `status: "failed"` для неудачной.
+**Тесты:** `tests/test_explain.py` — ссылка вне подграфа отброшена; пустой
+`cites` отброшен; валидное объяснение не меняется; подграф ≤ 40 троек.
+**Acceptance:** `uv run pytest tests/test_explain.py -q`.
+
+### U-14. build
+
+**Модуль:** `agent/build.py`
+**Ответственность:** сборка графа сценария одной командой.
+
+```python
+def build_scenario(scenario_dir: Path, settings: Settings, llm: LLMClient) -> BuildSummary: ...
+```
+
+**Алгоритм:** ingest → extract по чанкам (через `CachedClient`) → resolve →
+materialize → validate → quarantine → запись `data/graph/<S>.ttl`,
+`<S>.shacl.json`, `eval/results/<run_id>/extractions.json`.
+**Инварианты:** `ExtractionError` по чанку → чанк в карантин, прогон продолжается;
+карантин > 20% чанков → `BuildInvalid` (правило протокола); повторный прогон на
+кэше → тот же `canonical_hash`.
+**CLI:** `python -m agent.build --scenario S1-mini [--offline]`.
+**Тесты:** `tests/test_build.py` — мини-сценарий собирается, TTL непустой, хэш
+стабилен на повторном прогоне.
+**Acceptance:** `make graph S=S1-mini` — код 0, файл непустой.
+
+### U-15. runmeta
+
+**Модуль:** `agent/runmeta.py`
+**Ответственность:** метаданные прогона и `run_id`.
+
+```python
+@dataclass(frozen=True)
+class RunMeta:
+    run_id: str
+    architecture: Literal["graph", "llm_only"]
+    model: str
+    model_version: str
+    prompt_version: str
+    temperature: float
+    corpus_hash: str
+    rules_version: str
+    ontology_version: str
+    started_at: datetime
+
+def corpus_hash(paths: Iterable[Path]) -> str: ...
+def ontology_version(path: Path = Path("ontology/core.ttl")) -> str: ...
+def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> RunMeta: ...
+```
+
+**Инварианты:** `run_id = "<UTC ts>__<model>__<architecture>__t<temperature>"`;
+`corpus_hash` — sha256 содержимого отсортированных путей; отсутствие любого поля
+→ `RunMetaError`.
+**Тесты:** `tests/test_runmeta.py` — перестановка файлов не меняет хэш; изменение
+файла меняет; `run_id` разбирается обратно в компоненты.
+**Acceptance:** `uv run pytest tests/test_runmeta.py -q`.
+
+### U-16. meta (V1–V2, сокращённо)
+
+**Модуль:** `agent/meta.py`. Четыре функции по `check.function`:
+`unconfirmed`, `contradiction`, `unclassified`, `orphan`. Вход — `GraphStore`,
+выход — `list[Finding]`.
+`contradiction`: сгруппировать `Statement` по `(subject, predicate)`; разные
+объекты → находка с обоими `stmt`-ID; при наличии `validFrom` — не считать
+противоречием, если интервалы не пересекаются.
+**Тесты:** `tests/test_meta.py`, по одному кейсу на функцию + S3-ловушки.
+
+### U-17. ui (V3, сокращённо)
+
+**Модуль:** `ui/app.py`, Streamlit. Читает `data/graph/<S>.ttl` и
+`eval/results/<run_id>/`, ничего не считает.
+Экран: список находок → панель «почему» (объяснение с `cites`) → подсветка
+цитаты в тексте документа → подграф (`pyvis`).
+**Тесты:** `tests/test_ui_smoke.py` — `streamlit.testing.v1.AppTest`, сценарий
+открывается без исключений.
+
+### U-18…U-21. eval (V4, сокращённо)
+
+| Юнит | Модуль | Контракт | Тест |
+|---|---|---|---|
+| U-18 dataset | `eval/dataset.py` | `load_expected(scenario) -> list[ExpectedFinding]`, `match(findings, expected) -> MatchReport` | `tests/test_dataset.py` |
+| U-19 metrics | `eval/metrics.py` | `entity_prf`, `relation_prf`, `finding_prf`, `citation_metrics`, `stability` | `tests/test_metrics.py` — на известных числах |
+| U-20 harness | `eval/harness.py` | `run_matrix(config) -> list[RunResult]`, `summary_csv(results) -> str` | `tests/test_harness.py` — OFFLINE на кэше |
+| U-21 baseline | `eval/baselines.py` | `llm_only(scenario, llm) -> AssessmentResult` — тот же пайплайн без графа и правил | `tests/test_baseline.py` |
+
+Пороги и дизайн — `docs/12-protocol.md`, не дублируются.
+
+## 4. Порядок сборки
+
+Шаг закрыт, когда зелёная команда проверки, а не когда «код написан».
+
+| Шаг | Юниты | Результат | Проверка |
+|---|---|---|---|
+| 0 | — | окружение: Python 3.11+, `uv`, зависимости | `uv run python -V` → 3.11+; `uv sync` |
+| 1 | U-01 | модели + smoke-тест | `make test` (зелёный впервые) |
+| 2 | U-02, U-08, U-11 | settings, store, компилятор правил | `uv run pytest tests/test_settings.py tests/test_store_contract.py tests/test_rules_compile.py -q` |
+| 3 | U-03, U-04 | клиент LLM + кэш | `uv run pytest tests/test_llm_client.py tests/test_cache.py -q` |
+| 4 | U-05 | ingest + фикстура `S1-mini` | `uv run pytest tests/test_ingest.py -q` |
+| 5 | U-06 | extractor на записанной фикстуре | `uv run pytest tests/test_extract.py -q` |
+| 6 | U-07 | resolve + `data/aliases.yaml` | `uv run pytest tests/test_resolve.py -q` |
+| 7 | U-09 | материализация графа | `uv run pytest tests/test_graph.py -q` |
+| 8 | U-10 | SHACL + карантин | `uv run pytest tests/test_shacl.py -q` |
+| 9 | U-12 | assess + coverage + CLI | `make assess S=S1-mini --only-rule FSTEC17-IAF.1` |
+| 10 | U-13 | explain + постпроверка | `uv run pytest tests/test_explain.py -q` |
+| 11 | U-15 | runmeta | `uv run pytest tests/test_runmeta.py -q` |
+| 12 | U-14 | сборка одной командой | `make graph S=S1-mini` |
+| 13 | — | приёмка V0 | `make demo S=S1-mini` |
+
+Параллельно можно вести: шаг 2 (`U-02`, `U-08`, `U-11` независимы), шаг 3
+(`U-03`, `U-04`). Всё остальное — последовательно: каждый следующий юнит
+потребляет выход предыдущего.
+
+Заглушек, которые потом выбросят, нет: каждый юнит остаётся в системе до V4.
+
+## 5. Фикстуры по шагам
+
+Без фикстуры шаг не начинается.
+
+| Шаг | Что лежит в репозитории |
+|---|---|
+| 4 | `data/fixtures/S1-mini/manifest.yaml` (1 актив `asset:db-pdn-s2`, 1 документ), `data/fixtures/S1-mini/docs/registry.md` |
+| 5 | `data/fixtures/llm/extract-v1/doc-registry#c00.json` — записанный ответ: 2 сущности, 2 связи, 1 предупреждение |
+| 6 | `data/aliases.yaml` — 2 записи; `data/fixtures/llm/extract-v1/doc-registry#c01.json` с алиасом |
+| 7 | `data/fixtures/graph/S1-mini.expected.ttl` — 18 троек, 6 утверждений |
+| 8 | `data/fixtures/graph/S1-mini.broken.ttl` — актив без `inZone` |
+| 9 | `data/fixtures/expected/S1-mini.findings.yaml` — одна находка `fnd:FSTEC17-IAF.1-db-pdn-s2` |
+| 10 | `data/fixtures/llm/explain-v1/fnd-FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
+
+Правило фикстур: записанный ответ LLM — это данные, а не эталон качества. Его
+задача — сделать срез проверяемым без сети. Реальное качество измеряется в V4 на
+живой модели (`@pytest.mark.llm`).
+
+Манифест `S1-mini` — не сценарий из `docs/06`, а техническая фикстура: один
+актив, один документ, одно правило. Полные S1–S3 появляются в V1.
+
+## 6. Сквозные инварианты
+
+| Инвариант | Где проверяется |
+|---|---|
+| LLM не вызывается вне `extract`/`explain` | `tests/test_boundaries.py`: AST-скан импортов `agent/assess.py`, `agent/graph.py`, `agent/meta.py`, `rules/compile.py` |
+| `assess` не читает документы | тот же тест: запрет `open(`, `Path.read_text`, импорта `agent.ingest` |
+| цитата — подстрока чанка | `tests/test_extract.py::test_quote_not_in_chunk`, `test_quote_ok` |
+| каждое `Finding` имеет `justifiedBy` | SHACL `FindingShape` + `tests/test_assess.py::test_justified` |
+| одинаковый вход → одинаковый результат | `tests/test_determinism.py`: два прогона, `canonical_hash` и JSON находок равны |
+| схема ответа LLM не нарушена | `tests/test_extract.py::test_schema_parity` |
+| контракт сценария не нарушен | `tests/test_ingest.py::test_manifest_schema` |
+| секретов в репозитории нет | `make lint` + `git grep -nE "sk-[A-Za-z0-9]{16,}"` |
+
+## 7. Матрица «контракт → потребитель»
+
+| Контракт | Файл | Потребители | Правило изменения |
+|---|---|---|---|
+| `Document`, `Chunk` | `agent/models.py` | U-06, U-07, U-09 | только аддитивно; ломающее — ADR |
+| `ExtractionResult` | `schemas/extraction.schema.json` | U-06, U-07, U-14 | версия схемы + ADR + перезапись фикстур |
+| `Manifest` | `schemas/scenario.schema.json` | U-05, U-07, U-09, U-14 | версия схемы + ADR |
+| `Entity`, `Statement` | `agent/models.py` | U-09, U-12, U-13, U-16 | только аддитивно |
+| `GraphStore` | `agent/store.py` | U-09, U-10, U-12, U-13, U-17 | ломающее — ADR-0001 |
+| `CompiledRule` | `rules/compile.py` | U-12 | согласовано с `rules/_schema.yaml` |
+| `Finding` | `agent/models.py` | U-12, U-13, U-16, U-17, U-19 | аддитивно; `id`-шаблон не меняется |
+| `Explanation` | `agent/models.py` | U-13, U-17, U-19 | аддитивно |
+| `RunMeta`, `RunResult` | `agent/models.py` | U-14, U-20 | только аддитивно (FR-11) |
+| `Settings` | `agent/settings.py` | U-03, U-04, U-14, U-20 | новое поле — дефолт обязателен |
+
+## 8. Решения, которые план принимает
+
+Записаны в `docs/adr/0004-build-contracts.md`. Без них агент придумает своё:
+
+1. ID утверждения — хэш содержимого, а не UUIDv7 (иначе не выполняется
+   детерминизм графа).
+2. Авто-ID сущностей вне манифеста — `asset:auto-<8hex>`, временно.
+3. Карантин по узлам вместо остановки прогона; > 20% — прогон недействителен.
+4. Атрибуты вне онтологии отбрасываются с предупреждением.
+
+## 9. Проверка плана
+
+- [x] каждый юнит имеет контракт, инварианты и тест;
+- [x] ни один юнит не длиннее ~200 строк (самые крупные — `assess`, `ingest`);
+- [x] граф зависимостей ацикличен;
+- [x] каждый срез имеет демо-команду;
+- [x] ни один unit-тест не требует сети (`recorded`-фикстуры);
+- [x] нет абстракции с одним потребителем (`GraphStore` — 5, `LLMClient` — 3,
+      `JsonCache` — 1, оставлен как файл из `docs/01`, но без протокола);
+- [x] ошибки описаны как поведение;
+- [x] все 11 FR отображаются на юниты (таблица ниже);
+- [x] порядок сборки не требует выбрасываемых заглушек;
+- [x] контракты не дублируются между модулями.
+
+| FR | Юниты |
+|---|---|
+| FR-1 | U-05 |
+| FR-2 | U-06 |
+| FR-3 | U-09 |
+| FR-4 | U-10 |
+| FR-5, FR-6 | U-12 |
+| FR-7 | U-13 |
+| FR-8 | U-16 |
+| FR-9 | U-17 |
+| FR-10 | U-18…U-21 |
+| FR-11 | U-15 |
+
+## 10. Связь с доской задач
+
+`U-*` — единицы сборки внутри одной стадии; `T-*` в `docs/08-tasks.md` — задачи
+доски. Это не два плана: `U` детализирует `T`, обратной связи нет.
+
+| U | T | U | T |
+|---|---|---|---|
+| U-01…U-04 | T-01, T-02 | U-11 | T-13 |
+| U-05 | T-08 | U-12 | T-14 |
+| U-06 | T-09, T-10 | U-13 | T-15 |
+| U-07 | T-12 | U-14 | T-11, T-14 |
+| U-08, U-09 | T-04, T-07, T-11 | U-15 | T-23 (часть) |
+| U-10 | T-05 | U-16 | T-14, T-20 |
+| U-17 | T-27, T-28 | U-18…U-21 | T-23, T-24, T-25 |
+
+Закрывая `T-08`, отмечаешь в доске; `U-05` закрывается только acceptance-командой
+из своей карточки.
+
