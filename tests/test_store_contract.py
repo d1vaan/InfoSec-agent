@@ -1,0 +1,96 @@
+"""Контракт U-08: одинаковый набор тестов для памяти и Oxigraph."""
+
+from __future__ import annotations
+
+import pytest
+
+from agent.store import StoreError, open_store
+
+BACKENDS = ["memory", "oxigraph"]
+
+
+@pytest.fixture(params=BACKENDS)
+def store(request: pytest.FixtureRequest):
+    try:
+        return open_store(backend=request.param)
+    except StoreError as exc:
+        pytest.skip(f"бэкенд {request.param} недоступен: {exc}")
+
+
+TRIPLES = [
+    ("asset:db1", "rdf:type", "sec:Database"),
+    ("asset:db1", "sec:inZone", "zone:dmz"),
+    ("asset:db1", "sec:processes", "cat:PDn"),
+]
+
+
+def test_add_and_len(store) -> None:
+    store.add(TRIPLES)
+
+    assert len(store) == 3
+
+
+def test_duplicate_add_is_idempotent(store) -> None:
+    store.add(TRIPLES)
+    store.add(TRIPLES)
+
+    assert len(store) == 3
+
+
+def test_select_returns_rows(store) -> None:
+    store.add(TRIPLES)
+
+    rows = store.query("SELECT ?asset ?zone WHERE { ?asset sec:inZone ?zone }")
+
+    assert len(rows) == 1
+    assert rows[0]["asset"].endswith("/asset/db1")
+    assert rows[0]["zone"].endswith("/zone#dmz")
+
+
+def test_canonical_hash_independent_of_insertion_order() -> None:
+    first = open_store(backend="memory")
+    second = open_store(backend="memory")
+    first.add(TRIPLES)
+    second.add(list(reversed(TRIPLES)))
+
+    assert first.canonical_hash() == second.canonical_hash()
+
+
+def test_canonical_hash_changes_with_content(store) -> None:
+    store.add(TRIPLES)
+    before = store.canonical_hash()
+    store.add([("asset:db1", "sec:inZone", "zone:lan")])
+
+    assert store.canonical_hash() != before
+
+
+def test_serialize_non_empty(store) -> None:
+    store.add(TRIPLES)
+
+    ttl = store.serialize()
+
+    assert "db1" in ttl
+    assert "@prefix sec:" in ttl or "sec#Database" in ttl
+
+
+def test_load_turtle_roundtrip(store) -> None:
+    store.add(TRIPLES)
+    ttl = store.serialize()
+
+    fresh = open_store(backend="memory")
+    fresh.load(ttl)
+
+    assert len(fresh) == len(store)
+
+
+def test_unknown_prefix_rejected(store) -> None:
+    with pytest.raises(StoreError):
+        store.add([("bad-subject", "sec:inZone", "zone:dmz")])
+
+
+def test_triples_are_sorted(store) -> None:
+    store.add(TRIPLES)
+
+    triples = list(store.triples())
+
+    assert triples == sorted(triples)

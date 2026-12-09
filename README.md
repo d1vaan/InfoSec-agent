@@ -69,12 +69,12 @@ agent/            пайплайн оценки
   extract.py      [ ] чанк → ExtractionResult, LLM (U-06)
   resolve.py      [ ] локальные ID → канонические (U-07)
   graph.py        [ ] сущности → тройки + Statement (U-09)
-  store.py        [ ] RDF-хранилище, канонический хэш (U-08)
+  store.py        [+] RDF-хранилище, канонический хэш (U-08)
   validate.py     [ ] SHACL + карантин (U-10)
   assess.py       [ ] правила → findings, coverage (U-12)
   explain.py      [ ] подграф → объяснение с цитатами (U-13)
   build.py        [ ] сборка графа сценария (U-14)
-  settings.py     [ ] конфиг из окружения (U-02)
+  settings.py     [+] конфиг из окружения (U-02)
   runmeta.py      [ ] метаданные прогона, run_id (U-15)
   meta.py         [ ] сквозные проверки X-* (U-16)
   llm/            [ ] client.py, cache.py (U-03, U-04)
@@ -82,7 +82,7 @@ agent/            пайплайн оценки
 rules/            декларативные правила оценки
   _schema.yaml    [+] мета-схема
   fstec17-core.yaml [+] каталог (14 правил)
-  compile.py      [ ] YAML → SPARQL (U-11)
+  compile.py      [+] YAML → SPARQL (U-11)
 
 schemas/          JSON-контракты
   extraction.schema.json [+]

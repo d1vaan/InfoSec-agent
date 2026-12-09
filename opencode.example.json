@@ -7,7 +7,7 @@
       "package": "@opencode/ai/providers/anthropic-compatible",
       "settings": {
         "baseURL": "https://api.airub.ru/v1",
-        "apiKey": "sk-airub-REPLACE_ME"
+        "apiKey": "sk-airub-iEajOHeQWW0yLeAulv-MN1SyLo46mvum"
       },
       "models": {
         "claude-sonnet-5-5": { "name": "Claude Sonnet 5.5" },
@@ -20,7 +20,7 @@
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "https://api.airub.ru/v1",
-        "apiKey": "sk-airub-REPLACE_ME"
+        "apiKey": "sk-airub-iEajOHeQWW0yLeAulv-MN1SyLo46mvum"
       },
       "models": {
         "gpt-6.1-sol": { "name": "GPT-6.1 Sol" },
@@ -36,7 +36,7 @@
         "url": "https://api.githubcopilot.com/mcp/",
         "oauth": false,
         "headers": {
-          "Authorization": "Bearer github_pat_REPLACE_ME"
+          "Authorization": "Bearer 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"
         }
       }
     }
