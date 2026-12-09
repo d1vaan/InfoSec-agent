@@ -22,7 +22,7 @@ from agent.store import compact_iri, open_store
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "data" / "fixtures" / "graph" / "S9.expected.ttl"
-FIXTURES = ROOT / "data" / "fixtures" / "llm" / "explain-v1"
+FIXTURES = ROOT / "data" / "fixtures" / "llm" / "explain-v1" / "S9"
 CATALOG = ROOT / "rules" / "fstec17-core.yaml"
 
 FINDING = Finding(
@@ -286,7 +286,7 @@ def workspace(tmp_path: Path) -> Path:
     (tmp_path / "data" / "graph" / "S9.ttl").write_text(
         GOLDEN.read_text(encoding="utf-8"), encoding="utf-8"
     )
-    target = tmp_path / "data" / "fixtures" / "llm" / "explain-v1"
+    target = tmp_path / "data" / "fixtures" / "llm" / "explain-v1" / "S9"
     target.mkdir(parents=True)
     for item in FIXTURES.glob("*.json"):
         (target / item.name).write_text(item.read_text(encoding="utf-8"), encoding="utf-8")

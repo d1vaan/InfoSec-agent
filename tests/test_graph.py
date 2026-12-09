@@ -18,7 +18,7 @@ from agent.store import open_store
 
 ROOT = Path(__file__).resolve().parents[1]
 S9 = ROOT / "data" / "scenarios" / "S9"
-FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1"
+FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S9"
 GOLDEN = ROOT / "data" / "fixtures" / "graph" / "S9.expected.ttl"
 
 RUN_DATE = date(2026, 12, 9)

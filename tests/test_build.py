@@ -18,7 +18,7 @@ from agent.store import open_store
 
 ROOT = Path(__file__).resolve().parents[1]
 S9 = ROOT / "data" / "scenarios" / "S9"
-FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1"
+FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S9"
 GOLDEN = ROOT / "data" / "fixtures" / "graph" / "S9.expected.ttl"
 GOLDEN_TRIPLES = 42
 RUN_DATE = date(2026, 12, 9)
@@ -166,7 +166,7 @@ def test_build_writes_graph_shacl_and_extractions(tmp_path: Path) -> None:
     assert meta["architecture"] == "graph"
     assert meta["prompt_version"] == "v1"
     assert meta["rules_version"] == "1"
-    assert meta["ontology_version"] == "0.1.1"
+    assert meta["ontology_version"] == "0.1.2"
     assert meta["corpus_hash"] == summary.corpus_hash
 
 
@@ -241,7 +241,7 @@ def test_build_rejects_directory_without_manifest(tmp_path: Path) -> None:
 def workspace(tmp_path: Path) -> Path:
     (tmp_path / "data" / "scenarios").mkdir(parents=True)
     shutil.copytree(S9, tmp_path / "data" / "scenarios" / "S9")
-    shutil.copytree(FIXTURES, tmp_path / "data" / "fixtures" / "llm" / "extract-v1")
+    shutil.copytree(FIXTURES, tmp_path / "data" / "fixtures" / "llm" / "extract-v1" / "S9")
     return tmp_path
 
 
@@ -267,7 +267,7 @@ def test_cli_missing_scenario_exits_2(tmp_path: Path, monkeypatch, capsys) -> No
 
 
 def test_cli_invalid_run_exits_3(workspace: Path, monkeypatch, capsys) -> None:
-    fixtures = workspace / "data" / "fixtures" / "llm" / "extract-v1"
+    fixtures = workspace / "data" / "fixtures" / "llm" / "extract-v1" / "S9"
     for item in fixtures.glob("*.json"):
         item.unlink()
     monkeypatch.chdir(workspace)

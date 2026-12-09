@@ -1,0 +1,76 @@
+id: S2
+title: "Типичные дыры: региональный портал услуг"
+system:
+  id: sys-portal
+  name: "Региональный портал услуг"
+  zone: zone:dmz
+assets:
+  - id: asset:nginx-s2
+    type: Service
+    name: "Веб-сервер nginx портала"
+    zone: zone:dmz
+    description: "Принимает запросы из интернета, проксирует на портал; WAF нет, журналы только локальные"
+  - id: asset:portal-s2
+    type: Application
+    name: "Портал услуг"
+    zone: zone:dmz
+    data_categories: [cat:PDn]
+    description: "Приложение портала, обрабатывает заявления граждан"
+  - id: asset:db-pdn-s2
+    type: Database
+    name: "База данных заявителей портала"
+    zone: zone:dmz
+    data_categories: [cat:PDn]
+    description: "СУБД с ПДн заявителей, доступ из сети без выделенного сегмента"
+  - id: asset:admws-s2
+    type: Host
+    name: "АРМ администратора портала"
+    zone: zone:admin
+    description: "Рабочая станция эксплуатации, административный доступ"
+  - id: asset:ad-s2
+    type: Service
+    name: "Служба каталога"
+    zone: zone:lan
+    description: "Аутентификация сотрудников, выгрузка журналов в SIEM"
+  - id: asset:bkp-s2
+    type: Service
+    name: "Сервер резервного копирования"
+    zone: zone:lan
+    data_categories: [cat:PDn]
+    description: "Хранит копии базы заявителей"
+  - id: asset:cicd-s2
+    type: Service
+    name: "Сборочный конвейер"
+    zone: zone:dev
+    description: "Сборка и доставка релизов портала, вне интернет-сегмента"
+  - id: asset:legacy-s2
+    type: Application
+    name: "Старый портал заявок"
+    zone: zone:dmz
+    data_categories: [cat:PDn]
+    description: "Приложение прошлого поколения, выведено из поддержки; зона в документах не указана"
+documents:
+  - path: docs/registry.md
+    kind: registry
+    date: "2025-02-10"
+  - path: docs/network-scheme.md
+    kind: architecture
+    date: "2025-02-14"
+  - path: docs/policy-2025.md
+    kind: policy
+    date: "2025-03-01"
+  - path: docs/access-order.md
+    kind: policy
+    date: "2025-03-12"
+  - path: docs/nginx-site.md
+    kind: config
+    date: "2025-04-02"
+  - path: docs/integration-1c.md
+    kind: architecture
+    date: "2025-04-18"
+  - path: docs/department.md
+    kind: noise
+    date: "2024-11-20"
+  - path: docs/regulation-2022.md
+    kind: noise
+    date: "2022-06-01"

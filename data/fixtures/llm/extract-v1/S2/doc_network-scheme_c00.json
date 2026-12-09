@@ -1,0 +1,221 @@
+{
+  "request_id": "doc:network-scheme#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:network-scheme",
+    "chunk_id": "doc:network-scheme#c00",
+    "entities": [
+      {
+        "local_id": "zone_internet",
+        "type": "Zone",
+        "name": "Интернет-сегмент",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Запросы пользователей приходят из интернет-сегмента `zone:internet-facing`."
+        }
+      },
+      {
+        "local_id": "nginx_s2",
+        "type": "Service",
+        "name": "Веб-сервер nginx портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Публикация выполнена на веб-сервере `asset:nginx-s2`, который находится в"
+        }
+      },
+      {
+        "local_id": "portal_s2",
+        "type": "Application",
+        "name": "Портал услуг",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Приложение `asset:portal-s2` работает на том же веб-сервере: связка"
+        }
+      },
+      {
+        "local_id": "db_pdn_s2",
+        "type": "Database",
+        "name": "База данных заявителей портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "База данных `asset:db-pdn-s2` подключена к приложению из демилитаризованной"
+        }
+      },
+      {
+        "local_id": "zone_dmz",
+        "type": "Zone",
+        "name": "Демилитаризованная зона",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "демилитаризованной зоне `zone:dmz` и проксирует запросы в приложение."
+        }
+      },
+      {
+        "local_id": "ad_s2",
+        "type": "Service",
+        "name": "Служба каталога",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Служба каталога `asset:ad-s2` и сервер резервного копирования `asset:bkp-s2`"
+        }
+      },
+      {
+        "local_id": "bkp_s2",
+        "type": "Service",
+        "name": "Сервер резервного копирования",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Служба каталога `asset:ad-s2` и сервер резервного копирования `asset:bkp-s2`"
+        }
+      },
+      {
+        "local_id": "admws_s2",
+        "type": "Host",
+        "name": "АРМ администратора портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "административному сегменту только через АРМ `asset:admws-s2`, которое отнесено"
+        }
+      },
+      {
+        "local_id": "cicd_s2",
+        "type": "Service",
+        "name": "Сборочный конвейер",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сборочный конвейер `asset:cicd-s2` расположен в зоне разработки `zone:dev`."
+        }
+      },
+      {
+        "local_id": "zone_lan",
+        "type": "Zone",
+        "name": "Локальная сеть",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "размещены в локальной сети `zone:lan`."
+        }
+      },
+      {
+        "local_id": "zone_admin",
+        "type": "Zone",
+        "name": "Административный сегмент",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "к зоне `zone:admin`."
+        }
+      },
+      {
+        "local_id": "zone_dev",
+        "type": "Zone",
+        "name": "Зона разработки",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сборочный конвейер `asset:cicd-s2` расположен в зоне разработки `zone:dev`."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "portal_s2",
+        "predicate": "runsOn",
+        "to": "nginx_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "«nginx + портал» развёрнута на одном узле `asset:nginx-s2`"
+        }
+      },
+      {
+        "from": "nginx_s2",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "демилитаризованной зоне `zone:dmz` и проксирует запросы в приложение."
+        }
+      },
+      {
+        "from": "db_pdn_s2",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "База данных `asset:db-pdn-s2` подключена к приложению из демилитаризованной"
+        }
+      },
+      {
+        "from": "ad_s2",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "размещены в локальной сети `zone:lan`."
+        }
+      },
+      {
+        "from": "bkp_s2",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "размещены в локальной сети `zone:lan`."
+        }
+      },
+      {
+        "from": "admws_s2",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "к зоне `zone:admin`."
+        }
+      },
+      {
+        "from": "cicd_s2",
+        "predicate": "inZone",
+        "to": "zone_dev",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сборочный конвейер `asset:cicd-s2` расположен в зоне разработки `zone:dev`."
+        }
+      }
+    ],
+    "warnings": [
+      "схема не содержит адресов и номеров VLAN"
+    ]
+  }
+}

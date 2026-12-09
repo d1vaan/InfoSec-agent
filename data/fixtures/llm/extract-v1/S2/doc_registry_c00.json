@@ -1,0 +1,272 @@
+{
+  "request_id": "doc:registry#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:registry",
+    "chunk_id": "doc:registry#c00",
+    "entities": [
+      {
+        "local_id": "nginx_s2",
+        "type": "Service",
+        "name": "Веб-сервер nginx портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:nginx-s2` | Service | `zone:dmz` | Веб-сервер nginx портала, точка входа |"
+        }
+      },
+      {
+        "local_id": "portal_s2",
+        "type": "Application",
+        "name": "Портал услуг",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:portal-s2` | Application | `zone:dmz` | Портал услуг, обрабатывает ПДн заявителей |"
+        }
+      },
+      {
+        "local_id": "db_pdn_s2",
+        "type": "Database",
+        "name": "База данных заявителей портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:db-pdn-s2` | Database | `zone:dmz` | База данных заявителей портала, ПДн |"
+        }
+      },
+      {
+        "local_id": "admws_s2",
+        "type": "Host",
+        "name": "АРМ администратора портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:admws-s2` | Host | `zone:admin` | АРМ администратора портала |"
+        }
+      },
+      {
+        "local_id": "ad_s2",
+        "type": "Service",
+        "name": "Служба каталога",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:ad-s2` | Service | `zone:lan` | Служба каталога, аутентификация сотрудников |"
+        }
+      },
+      {
+        "local_id": "bkp_s2",
+        "type": "Service",
+        "name": "Сервер резервного копирования",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:bkp-s2` | Service | `zone:lan` | Сервер резервного копирования, хранит копии с ПДн |"
+        }
+      },
+      {
+        "local_id": "cicd_s2",
+        "type": "Service",
+        "name": "Сборочный конвейер",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:cicd-s2` | Service | `zone:dev` | Сборочный конвейер портала |"
+        }
+      },
+      {
+        "local_id": "legacy_s2",
+        "type": "Application",
+        "name": "Старый портал заявок",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Приложение `asset:legacy-s2` — старый портал заявок прошлого поколения."
+        }
+      },
+      {
+        "local_id": "zone_dmz",
+        "type": "Zone",
+        "name": "Демилитаризованная зона",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:db-pdn-s2` | Database | `zone:dmz` | База данных заявителей портала, ПДн |"
+        }
+      },
+      {
+        "local_id": "zone_admin",
+        "type": "Zone",
+        "name": "Административный сегмент",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:admws-s2` | Host | `zone:admin` | АРМ администратора портала |"
+        }
+      },
+      {
+        "local_id": "zone_lan",
+        "type": "Zone",
+        "name": "Локальная сеть",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:ad-s2` | Service | `zone:lan` | Служба каталога, аутентификация сотрудников |"
+        }
+      },
+      {
+        "local_id": "zone_dev",
+        "type": "Zone",
+        "name": "Зона разработки",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:cicd-s2` | Service | `zone:dev` | Сборочный конвейер портала |"
+        }
+      },
+      {
+        "local_id": "cat_pdn",
+        "type": "DataCategory",
+        "name": "Персональные данные",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "категория данных — персональные данные (ПДн)."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "nginx_s2",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:nginx-s2` | Service | `zone:dmz` | Веб-сервер nginx портала, точка входа |"
+        }
+      },
+      {
+        "from": "portal_s2",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:portal-s2` | Application | `zone:dmz` | Портал услуг, обрабатывает ПДн заявителей |"
+        }
+      },
+      {
+        "from": "db_pdn_s2",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:db-pdn-s2` | Database | `zone:dmz` | База данных заявителей портала, ПДн |"
+        }
+      },
+      {
+        "from": "admws_s2",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:admws-s2` | Host | `zone:admin` | АРМ администратора портала |"
+        }
+      },
+      {
+        "from": "ad_s2",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:ad-s2` | Service | `zone:lan` | Служба каталога, аутентификация сотрудников |"
+        }
+      },
+      {
+        "from": "bkp_s2",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:bkp-s2` | Service | `zone:lan` | Сервер резервного копирования, хранит копии с ПДн |"
+        }
+      },
+      {
+        "from": "cicd_s2",
+        "predicate": "inZone",
+        "to": "zone_dev",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "| `asset:cicd-s2` | Service | `zone:dev` | Сборочный конвейер портала |"
+        }
+      },
+      {
+        "from": "portal_s2",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Портал `asset:portal-s2` обрабатывает персональные данные заявителей."
+        }
+      },
+      {
+        "from": "db_pdn_s2",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "База данных `asset:db-pdn-s2` хранит ФИО, СНИЛС и контактные данные заявителей,"
+        }
+      },
+      {
+        "from": "bkp_s2",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:bkp-s2` хранит копии базы заявителей, то есть копии персональных данных."
+        }
+      },
+      {
+        "from": "legacy_s2",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "продолжает обрабатывать персональные данные заявителей"
+        }
+      }
+    ],
+    "warnings": [
+      "в реестре нет сведений о средствах защиты"
+    ]
+  }
+}

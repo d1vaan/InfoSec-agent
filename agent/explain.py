@@ -313,7 +313,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scenario", required=True)
     parser.add_argument("--graph", type=Path, default=None)
     parser.add_argument("--out", type=Path, default=None)
-    parser.add_argument("--fixtures", type=Path, default=FIXTURES_DIR)
+    parser.add_argument(
+        "--fixtures",
+        type=Path,
+        default=None,
+        help="каталог записанных объяснений; по умолчанию explain-v1/<сценарий>",
+    )
     parser.add_argument("--rules", type=Path, default=DEFAULT_RULES)
     args = parser.parse_args(argv)
 
@@ -322,14 +327,17 @@ def main(argv: list[str] | None = None) -> int:
     if not graph_path.is_file():
         print(f"нет графа сценария: {graph_path}", file=sys.stderr)
         return 2
-    if not args.fixtures.is_dir():
-        print(f"нет каталога фикстур: {args.fixtures}", file=sys.stderr)
+    # Ответы объяснений лежат в подкаталоге сценария: id находок повторяются
+    # между корпусами (`fnd:FSTEC17-IAF.1-db-pdn-s2` есть и в S9, и в S2).
+    fixtures = args.fixtures or FIXTURES_DIR / args.scenario
+    if not fixtures.is_dir():
+        print(f"нет каталога фикстур: {fixtures}", file=sys.stderr)
         return 2
 
     store = open_store(backend="memory")
     store.load(graph_path.read_text(encoding="utf-8"))
     report = assess(store, compile_file(args.rules), scenario_id=args.scenario)
-    client = RecordedClient(args.fixtures)
+    client = RecordedClient(fixtures)
 
     explanations: list[Explanation] = []
     for finding in report.findings:

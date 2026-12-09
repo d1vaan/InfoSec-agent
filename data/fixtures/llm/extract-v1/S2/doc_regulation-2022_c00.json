@@ -1,0 +1,17 @@
+{
+  "request_id": "doc:regulation-2022#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:regulation-2022",
+    "chunk_id": "doc:regulation-2022#c00",
+    "entities": [],
+    "relations": [],
+    "warnings": [
+      "редакция утратила силу, активы не упоминаются"
+    ]
+  }
+}

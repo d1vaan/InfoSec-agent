@@ -1,0 +1,119 @@
+{
+  "request_id": "doc:access-order#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:access-order",
+    "chunk_id": "doc:access-order#c00",
+    "entities": [
+      {
+        "local_id": "admws_s2",
+        "type": "Host",
+        "name": "АРМ администратора портала",
+        "attributes": {
+          "hasPrivilege": "admin"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "АРМ администратора портала `asset:admws-s2` имеет уровень привилегий `admin`."
+        }
+      },
+      {
+        "local_id": "ctl_unique",
+        "type": "Control",
+        "name": "Уникальные учётные записи",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "используется общая учётная запись"
+        }
+      },
+      {
+        "local_id": "ctl_removable",
+        "type": "Control",
+        "name": "Контроль съёмных носителей",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ `asset:admws-s2` ограничено: запись"
+        }
+      },
+      {
+        "local_id": "ci_zni",
+        "type": "ControlImplementation",
+        "name": "Контроль съёмных носителей на АРМ администратора",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ `asset:admws-s2` ограничено: запись"
+        }
+      },
+      {
+        "local_id": "ev_media",
+        "type": "Evidence",
+        "name": "Журнал учёта носителей за 2025 год",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Журнал учёта носителей приложен к приказу как доказательство `ev:media-log-2025`."
+        }
+      },
+      {
+        "local_id": "db_pdn_s2",
+        "type": "Database",
+        "name": "База данных заявителей портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Прямой доступ к базе заявителей `asset:db-pdn-s2` с рабочих станций запрещён;"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_zni",
+        "predicate": "instanceOf",
+        "to": "ctl_removable",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ `asset:admws-s2` ограничено: запись"
+        }
+      },
+      {
+        "from": "ci_zni",
+        "predicate": "protects",
+        "to": "admws_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ `asset:admws-s2` ограничено: запись"
+        }
+      },
+      {
+        "from": "ci_zni",
+        "predicate": "evidencedBy",
+        "to": "ev_media",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Журнал учёта носителей приложен к приказу как доказательство `ev:media-log-2025`."
+        }
+      }
+    ],
+    "warnings": [
+      "перечень допущенных лиц к приказу не приложен"
+    ]
+  }
+}

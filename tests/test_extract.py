@@ -25,7 +25,7 @@ from agent.models import Chunk, ExtractionResult
 
 ROOT = Path(__file__).resolve().parents[1]
 S9 = ROOT / "data" / "scenarios" / "S9"
-FIXTURE = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "doc_registry_c00.json"
+FIXTURE = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S9" / "doc_registry_c00.json"
 
 TEXT = (
     "База данных `db-pdn-s2` размещена в демилитаризованной зоне `zone:dmz`.\n\n"

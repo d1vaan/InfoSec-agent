@@ -1,0 +1,63 @@
+{
+  "request_id": "doc:nginx-site#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:nginx-site",
+    "chunk_id": "doc:nginx-site#c00",
+    "entities": [
+      {
+        "local_id": "nginx_s2",
+        "type": "Service",
+        "name": "Веб-сервер nginx портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:nginx-site",
+          "quote": "Выписка из конфигурации веб-сервера `asset:nginx-s2` на 02.04.2025."
+        }
+      },
+      {
+        "local_id": "portal_s2",
+        "type": "Application",
+        "name": "Портал услуг",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:nginx-site",
+          "quote": "Приложение `asset:portal-s2` отвечает на локальном порту 8080 этого же узла,"
+        }
+      },
+      {
+        "local_id": "db_pdn_s2",
+        "type": "Database",
+        "name": "База данных заявителей портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:nginx-site",
+          "quote": "База данных из nginx не адресуется: подключение к `asset:db-pdn-s2` выполняет"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "portal_s2",
+        "predicate": "runsOn",
+        "to": "nginx_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:nginx-site",
+          "quote": "Приложение `asset:portal-s2` отвечает на локальном порту 8080 этого же узла,"
+        }
+      }
+    ],
+    "warnings": [
+      "журналы nginx хранятся только локально, передачи в SIEM нет",
+      "модуль WAF в конфигурации не подключён"
+    ]
+  }
+}

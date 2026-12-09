@@ -12,6 +12,8 @@
     - БД портала
     - portal_db
     - payments-db
+    - База данных заявителей портала
+    - база заявителей
 
 - canonical: asset:web-pay-01
   type: Host
@@ -30,3 +32,152 @@
   aliases:
     - Персональные данные
     - ПДн
+
+# --- S2: региональный портал услуг ---------------------------------------
+
+- canonical: asset:nginx-s2
+  type: Service
+  aliases:
+    - Веб-сервер nginx портала
+    - веб-сервер nginx
+    - nginx-s2
+
+- canonical: asset:portal-s2
+  type: Application
+  aliases:
+    - Портал услуг
+    - приложение портала
+    - portal-s2
+
+- canonical: asset:admws-s2
+  type: Host
+  aliases:
+    - АРМ администратора портала
+    - административный АРМ
+    - admws-s2
+
+- canonical: asset:ad-s2
+  type: Service
+  aliases:
+    - Служба каталога
+    - ad-s2
+
+- canonical: asset:bkp-s2
+  type: Service
+  aliases:
+    - Сервер резервного копирования
+    - bkp-s2
+
+- canonical: asset:cicd-s2
+  type: Service
+  aliases:
+    - Сборочный конвейер
+    - cicd-s2
+
+- canonical: asset:legacy-s2
+  type: Application
+  aliases:
+    - Старый портал заявок
+    - старый портал
+    - legacy-s2
+
+- canonical: zone:admin
+  aliases:
+    - Административный сегмент
+    - Административная зона
+
+- canonical: zone:lan
+  aliases:
+    - Локальная сеть
+    - ЛВС
+
+- canonical: zone:dev
+  aliases:
+    - Зона разработки
+
+- canonical: zone:internet-facing
+  aliases:
+    - Интернет-сегмент
+
+- canonical: ctl:MFA
+  aliases:
+    - Многофакторная аутентификация
+    - второй фактор
+
+- canonical: ctl:UniqueAccounts
+  aliases:
+    - Уникальные учётные записи
+    - персональные учётные записи
+
+- canonical: ctl:RemovableMedia
+  aliases:
+    - Контроль съёмных носителей
+    - съёмные носители
+
+- canonical: ctl:CentralLogging
+  aliases:
+    - Централизованный сбор журналов
+
+- canonical: ctl:Antivirus
+  aliases:
+    - Антивирусная защита
+    - антивирус
+
+- canonical: ctl:Backup
+  aliases:
+    - Резервное копирование
+    - резервное копирование базы заявителей
+
+- canonical: ctl:VulnManagement
+  aliases:
+    - Управление уязвимостями
+    - процесс управления уязвимостями
+
+- canonical: ctl:LeastPrivilege
+  aliases:
+    - Минимальные привилегии
+
+- canonical: ci:logs-ad-01
+  aliases:
+    - Централизованный сбор журналов на службе каталога
+
+- canonical: ci:logs-bkp-01
+  aliases:
+    - Централизованный сбор журналов на сервере резервного копирования
+
+- canonical: ci:backup-db-01
+  aliases:
+    - Резервное копирование базы заявителей
+
+- canonical: ci:av-portal-01
+  aliases:
+    - Антивирусная защита портала
+
+- canonical: ci:av-legacy-01
+  aliases:
+    - Антивирусная защита старого портала
+
+- canonical: ci:vuln-portal-01
+  aliases:
+    - Управление уязвимостями портала
+
+- canonical: ci:zni-admws-01
+  aliases:
+    - Контроль съёмных носителей на АРМ администратора
+    - Контроль съёмных носителей на административном АРМ
+
+- canonical: ev:siem-export-2025
+  aliases:
+    - Выгрузка SIEM за 2025 год
+
+- canonical: ev:vuln-report-2025
+  aliases:
+    - Отчёт о закрытии уязвимостей за 2025 год
+
+- canonical: ev:legacy-av-2025
+  aliases:
+    - Отчёт о проверке антивирусной защиты старого портала
+
+- canonical: ev:media-log-2025
+  aliases:
+    - Журнал учёта носителей за 2025 год

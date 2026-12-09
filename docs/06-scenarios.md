@@ -51,24 +51,33 @@
 | `asset:ad-s2` | Service | `zone:lan` | — | — |
 | `asset:bkp-s2` | Service | `zone:lan` | ПДн | бэкап без проверки восстановления |
 | `asset:cicd-s2` | Service | `zone:dev` | — | нет управления уязвимостями |
-| `asset:legacy-s2` | Application | `zone:dmz` | — | EOL, поддержка прекращена |
+| `asset:legacy-s2` | Application | — (в документах не указана) | ПДн | EOL, поддержка прекращена, зона не описана |
 
 **Документы:** реестр, схема, политика 2025, приказ о допуске, конфиг nginx,
 описание интеграции 1С, шум: положение об отделе, старый регламент 2022.
 
-**Ожидаемые находки:**
+**Ожидаемые находки** (эталон — `data/scenarios/S2/expected/findings.yaml`):
 
-| Правило | Актив | Severity | Почему |
-|---|---|---|---|
-| `FSTEC17-IAF.1` | `asset:admws-s2`, `asset:db-pdn-s2` | high | нет MFA для админов/удалённого доступа |
-| `FSTEC17-IAF.2` | `asset:admws-s2` | medium | общая учётная запись |
-| `FSTEC17-RSB.1` | `asset:nginx-s2`, `asset:db-pdn-s2` | high | нет централизованных логов |
-| `FSTEC17-ANZ.1` | `asset:portal-s2` | high | нет антивируса/EDR на узле с ПДн |
-| `ISO-A.8.13` | `asset:bkp-s2` | high | бэкап без проверки восстановления |
-| `ISO-A.8.8` | `asset:cicd-s2`, `asset:legacy-s2` | high | нет процесса управления уязвимостями |
-| `X-UNCLASSIFIED` | `asset:legacy-s2` | medium | вне зоны/без ответственного |
+| Правило | Актив | Severity | Статус в чек-листе | Почему |
+|---|---|---|---|---|
+| `FSTEC17-IAF.1` | `asset:portal-s2`, `asset:db-pdn-s2` | high | missing | актив с ПДн в ДМЗ, MFA нет |
+| `FSTEC17-IAF.2` | `asset:admws-s2` | medium | missing | общая учётная запись `admin` |
+| `FSTEC17-RSB.2` | `asset:nginx-s2` | medium | missing | журналы только локально |
+| `FSTEC17-RSB.2` | `asset:bkp-s2` | medium | unconfirmed | сбор журналов заявлен, доказательства нет |
+| `FSTEC17-UPD.1` | `asset:db-pdn-s2` | high | missing | прямой доступ из ДМЗ к БД с ПДн |
+| `FSTEC17-ANZ.1` | `asset:portal-s2` | high | planned | антивирус запланирован, не внедрён |
+| `ISO-A.8.13` | `asset:db-pdn-s2` | medium | unconfirmed | проверка восстановления не подтверждена |
+| `ISO-A.8.8` | `asset:nginx-s2` | high | missing | нет процесса управления уязвимостями |
+| `X-UNCONFIRMED` | `ci:backup-db-01`, `ci:logs-bkp-01` | medium | — | мера `implemented` без доказательства |
+| `X-UNCLASSIFIED` | `asset:legacy-s2` | medium | — | зона в документах не указана |
 
-**Ожидаемо:** 7–9 находок, recall ≥ 0.7, ни одной находки по S1-активам.
+**Чего быть не должно** (проверяется тем же файлом с `forbidden: true`):
+`FSTEC17-RSB.1` по `asset:admws-s2` (зона `zone:admin` вне области действия)
+и `ISO-A.8.8` по `asset:legacy-s2` (мера внедрена и подтверждена).
+
+**Ожидаемо:** 12 находок, ни одной по `asset:ad-s2` и `asset:cicd-s2`
+(покрыты документами полностью); coverage ≈ 0.41, data_coverage 1.0;
+`RSB.1` вообще не срабатывает — в контуре нет хостов в интернет-сегменте.
 
 ## S3. «Ловушка объяснимости» — проверка честности
 

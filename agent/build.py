@@ -210,9 +210,14 @@ def _offline_settings() -> Settings:
     )
 
 
-def _client(settings: Settings, *, offline: bool) -> LLMClient:
+def _fixtures_for(settings: Settings, scenario: str) -> Path:
+    """Каталог записанных ответов: версия промпта и сценарий (id чанков в сценариях совпадают)."""
+    return settings.fixtures_dir / _prompt_version(settings) / scenario
+
+
+def _client(settings: Settings, *, offline: bool, scenario: str) -> LLMClient:
     if offline:
-        return RecordedClient(settings.fixtures_dir / _prompt_version(settings))
+        return RecordedClient(_fixtures_for(settings, scenario))
     return LiteLLMClient(settings, settings.extractor_model)
 
 
@@ -240,10 +245,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"конфигурация не готова: {exc}", file=sys.stderr)
         return 2
 
-    client = _client(settings, offline=args.offline)
-    if args.offline and not settings.fixtures_dir.joinpath(_prompt_version(settings)).is_dir():
+    client = _client(settings, offline=args.offline, scenario=args.scenario)
+    if args.offline and not _fixtures_for(settings, args.scenario).is_dir():
         print(
-            f"нет каталога фикстур: {settings.fixtures_dir / _prompt_version(settings)}",
+            f"нет каталога фикстур: {_fixtures_for(settings, args.scenario)}",
             file=sys.stderr,
         )
         return 2

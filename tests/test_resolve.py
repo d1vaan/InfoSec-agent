@@ -20,7 +20,7 @@ from agent.resolve import (
 ROOT = Path(__file__).resolve().parents[1]
 S9 = ROOT / "data" / "scenarios" / "S9"
 ALIASES = ROOT / "data" / "aliases.yaml"
-FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1"
+FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S9"
 
 QUOTE = "База данных `db-pdn-s2` размещена в демилитаризованной зоне `zone:dmz`."
 
@@ -82,8 +82,9 @@ def ids(result: ResolveResult) -> set[str]:
 
 
 def test_project_alias_file_loads(aliases: AliasTable) -> None:
-    assert len(aliases) == 4
+    # Файл общий для сценариев: проверяем записи, а не количество.
     assert aliases.canonical_for("БД портала", "Database") == "asset:db-pdn-s2"
+    assert aliases.canonical_for("db-pdn-s2", "Database") == "asset:db-pdn-s2"
 
 
 def test_alias_lookup_normalizes(aliases: AliasTable) -> None:

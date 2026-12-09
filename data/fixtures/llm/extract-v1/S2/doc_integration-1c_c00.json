@@ -1,0 +1,105 @@
+{
+  "request_id": "doc:integration-1c#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:integration-1c",
+    "chunk_id": "doc:integration-1c#c00",
+    "entities": [
+      {
+        "local_id": "portal_s2",
+        "type": "Application",
+        "name": "Портал услуг",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:integration-1c",
+          "quote": "Заявления, поданные через портал `asset:portal-s2`, выгружаются в учётную"
+        }
+      },
+      {
+        "local_id": "legacy_s2",
+        "type": "Application",
+        "name": "Старый портал заявок",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:integration-1c",
+          "quote": "Часть заявлений продолжает поступать через приложение `asset:legacy-s2` —"
+        }
+      },
+      {
+        "local_id": "cat_pdn",
+        "type": "DataCategory",
+        "name": "Персональные данные",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:integration-1c",
+          "quote": "старый портал заявок, который обрабатывает персональные данные заявителей."
+        }
+      },
+      {
+        "local_id": "db_pdn_s2",
+        "type": "Database",
+        "name": "База данных заявителей портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:integration-1c",
+          "quote": "`asset:db-pdn-s2`, что и заявки нового портала."
+        }
+      },
+      {
+        "local_id": "bkp_s2",
+        "type": "Service",
+        "name": "Сервер резервного копирования",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:integration-1c",
+          "quote": "Копии базы заявителей создаются на сервере `asset:bkp-s2` вместе с копиями"
+        }
+      },
+      {
+        "local_id": "zone_dmz",
+        "type": "Zone",
+        "name": "Демилитаризованная зона",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:integration-1c",
+          "quote": "поэтому канал защищён TLS и доступен только из демилитаризованной зоны"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "legacy_s2",
+        "predicate": "processes",
+        "to": "cat_pdn",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:integration-1c",
+          "quote": "старый портал заявок, который обрабатывает персональные данные заявителей."
+        }
+      },
+      {
+        "from": "portal_s2",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:integration-1c",
+          "quote": "поэтому канал защищён TLS и доступен только из демилитаризованной зоны"
+        }
+      }
+    ],
+    "warnings": [
+      "зона размещения старого портала в документе не определена"
+    ]
+  }
+}

@@ -1,0 +1,401 @@
+{
+  "request_id": "doc:policy-2025#c00",
+  "model": "recorded",
+  "tokens_in": 1200,
+  "tokens_out": 320,
+  "usd": 0.0,
+  "seconds": 3.4,
+  "data": {
+    "document_id": "doc:policy-2025",
+    "chunk_id": "doc:policy-2025#c00",
+    "entities": [
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "Многофакторная аутентификация",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация для удалённого административного доступа"
+        }
+      },
+      {
+        "local_id": "ad_s2",
+        "type": "Service",
+        "name": "Служба каталога",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для службы каталога `asset:ad-s2`:"
+        }
+      },
+      {
+        "local_id": "bkp_s2",
+        "type": "Service",
+        "name": "Сервер резервного копирования",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Для сервера резервного копирования `asset:bkp-s2` централизованный сбор"
+        }
+      },
+      {
+        "local_id": "db_pdn_s2",
+        "type": "Database",
+        "name": "База данных заявителей портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы заявителей `asset:db-pdn-s2` выполняется ежесуточно,"
+        }
+      },
+      {
+        "local_id": "portal_s2",
+        "type": "Application",
+        "name": "Портал услуг",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "На узле портала `asset:portal-s2` антивирусная защита запланирована на третий"
+        }
+      },
+      {
+        "local_id": "legacy_s2",
+        "type": "Application",
+        "name": "Старый портал заявок",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "`asset:legacy-s2` антивирусная защита установлена, отчёт о проверке приложен"
+        }
+      },
+      {
+        "local_id": "nginx_s2",
+        "type": "Service",
+        "name": "Веб-сервер nginx портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "не передаются и хранятся только на самом узле."
+        }
+      },
+      {
+        "local_id": "ctl_central_logging",
+        "type": "Control",
+        "name": "Централизованный сбор журналов",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для службы каталога `asset:ad-s2`:"
+        }
+      },
+      {
+        "local_id": "ci_logs_ad",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на службе каталога",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для службы каталога `asset:ad-s2`:"
+        }
+      },
+      {
+        "local_id": "ev_siem",
+        "type": "Evidence",
+        "name": "Выгрузка SIEM за 2025 год",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "local_id": "ci_logs_bkp",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на сервере резервного копирования",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "журналов также объявлен включённым, однако выгрузка из SIEM в комплекте"
+        }
+      },
+      {
+        "local_id": "ctl_backup",
+        "type": "Control",
+        "name": "Резервное копирование",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы заявителей `asset:db-pdn-s2` выполняется ежесуточно,"
+        }
+      },
+      {
+        "local_id": "ci_backup_db",
+        "type": "ControlImplementation",
+        "name": "Резервное копирование базы заявителей",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы заявителей `asset:db-pdn-s2` выполняется ежесуточно,"
+        }
+      },
+      {
+        "local_id": "ctl_antivirus",
+        "type": "Control",
+        "name": "Антивирусная защита",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "На узле портала `asset:portal-s2` антивирусная защита запланирована на третий"
+        }
+      },
+      {
+        "local_id": "ci_av_portal",
+        "type": "ControlImplementation",
+        "name": "Антивирусная защита портала",
+        "attributes": {
+          "status": "planned"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "антивирусная защита запланирована на третий"
+        }
+      },
+      {
+        "local_id": "ci_av_legacy",
+        "type": "ControlImplementation",
+        "name": "Антивирусная защита старого портала",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "`asset:legacy-s2` антивирусная защита установлена, отчёт о проверке приложен"
+        }
+      },
+      {
+        "local_id": "ev_legacy_av",
+        "type": "Evidence",
+        "name": "Отчёт о проверке антивирусной защиты старого портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "как доказательство `ev:legacy-av-2025`."
+        }
+      },
+      {
+        "local_id": "ctl_vuln",
+        "type": "Control",
+        "name": "Управление уязвимостями",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями портала `asset:portal-s2` действует: ежемесячный"
+        }
+      },
+      {
+        "local_id": "ci_vuln_portal",
+        "type": "ControlImplementation",
+        "name": "Управление уязвимостями портала",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями портала `asset:portal-s2` действует: ежемесячный"
+        }
+      },
+      {
+        "local_id": "ev_vuln",
+        "type": "Evidence",
+        "name": "Отчёт о закрытии уязвимостей за 2025 год",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_logs_ad",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для службы каталога `asset:ad-s2`:"
+        }
+      },
+      {
+        "from": "ci_logs_ad",
+        "predicate": "protects",
+        "to": "ad_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для службы каталога `asset:ad-s2`:"
+        }
+      },
+      {
+        "from": "ci_logs_ad",
+        "predicate": "evidencedBy",
+        "to": "ev_siem",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка за 2025 год приложена к политике как"
+        }
+      },
+      {
+        "from": "ci_logs_bkp",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "централизованный сбор"
+        }
+      },
+      {
+        "from": "ci_logs_bkp",
+        "predicate": "protects",
+        "to": "bkp_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Для сервера резервного копирования `asset:bkp-s2` централизованный сбор"
+        }
+      },
+      {
+        "from": "ci_backup_db",
+        "predicate": "instanceOf",
+        "to": "ctl_backup",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы заявителей `asset:db-pdn-s2` выполняется ежесуточно,"
+        }
+      },
+      {
+        "from": "ci_backup_db",
+        "predicate": "protects",
+        "to": "db_pdn_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы заявителей `asset:db-pdn-s2` выполняется ежесуточно,"
+        }
+      },
+      {
+        "from": "ci_av_portal",
+        "predicate": "instanceOf",
+        "to": "ctl_antivirus",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "антивирусная защита запланирована на третий"
+        }
+      },
+      {
+        "from": "ci_av_portal",
+        "predicate": "protects",
+        "to": "portal_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "На узле портала `asset:portal-s2` антивирусная защита запланирована на третий"
+        }
+      },
+      {
+        "from": "ci_av_legacy",
+        "predicate": "instanceOf",
+        "to": "ctl_antivirus",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "`asset:legacy-s2` антивирусная защита установлена, отчёт о проверке приложен"
+        }
+      },
+      {
+        "from": "ci_av_legacy",
+        "predicate": "protects",
+        "to": "legacy_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "`asset:legacy-s2` антивирусная защита установлена, отчёт о проверке приложен"
+        }
+      },
+      {
+        "from": "ci_av_legacy",
+        "predicate": "evidencedBy",
+        "to": "ev_legacy_av",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "как доказательство `ev:legacy-av-2025`."
+        }
+      },
+      {
+        "from": "ci_vuln_portal",
+        "predicate": "instanceOf",
+        "to": "ctl_vuln",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями портала `asset:portal-s2` действует: ежемесячный"
+        }
+      },
+      {
+        "from": "ci_vuln_portal",
+        "predicate": "protects",
+        "to": "portal_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями портала `asset:portal-s2` действует: ежемесячный"
+        }
+      },
+      {
+        "from": "ci_vuln_portal",
+        "predicate": "evidencedBy",
+        "to": "ev_vuln",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      }
+    ],
+    "warnings": [
+      "второй фактор на дату редакции не настроен"
+    ]
+  }
+}
