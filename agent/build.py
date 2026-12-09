@@ -117,7 +117,13 @@ def build_scenario(
     ingested = ingest_scenario(scenario_dir)
     scenario_id = ingested.manifest.id
     today = run_date or date.today()
-    meta = build_run_meta(settings, scenario_dir, architecture="graph", now=now)
+    meta = build_run_meta(
+        settings,
+        scenario_dir,
+        architecture="graph",
+        now=now,
+        extra_dirs=[ingested.noise_dir] if ingested.noise_dir else [],
+    )
 
     prompt_version = _prompt_version(settings)
     cache = JsonCache(settings.runs_dir / "cache")

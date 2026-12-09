@@ -87,14 +87,15 @@ U-18 dataset ──► U-19 metrics ──► U-20 harness ──► U-21 baseli
 
 **Состояние на 2026-12-10:** V0, V1 и V2 закрыты, корпус S1 — тоже.
 `make graph S=S2 && make assess S=S2`
-даёт 8 чанков без карантина, 478 троек, 39 утверждений, 12 находок и
-coverage 0.41 (`tests/test_scenario_s2.py`). `make demo S=S3` проходит целиком:
-9 чанков, 580 троек, 56 утверждений, `asset:db-kadry` в карантине по двум зонам,
-6 находок, coverage 0.82, 6 объяснений с отбраковкой двух ссылок вне подграфа
-(`tests/test_scenario_s3.py`). `make demo S=S1` проходит целиком и даёт
-10 чанков, 756 троек, 64 утверждения, 9 строк чек-листа без единой находки,
-coverage 1.00 (`tests/test_scenario_s1.py`) — контрольная группа на ложные
-срабатывания. Gold-граф S1 (`data/gold/S1.ttl`, 144 тройки) размечен вручную;
+даёт 12 чанков (8 своих документов + 4 общих шумовых) без карантина, 494 тройки,
+39 утверждений, 12 находок и coverage 0.41 (`tests/test_scenario_s2.py`).
+`make demo S=S3` проходит целиком: 13 чанков, 596 троек, 56 утверждений,
+`asset:db-kadry` в карантине по двум зонам, 6 находок, coverage 0.82,
+6 объяснений с отбраковкой двух ссылок вне подграфа (`tests/test_scenario_s3.py`).
+`make demo S=S1` проходит целиком и даёт 12 чанков, 764 тройки, 64 утверждения,
+9 строк чек-листа без единой находки, coverage 1.00 (`tests/test_scenario_s1.py`) —
+контрольная группа на ложные срабатывания. Общий шум (`data/noise/`) добавляет
+только узлы `sec:Document` и ни одного факта, поэтому ожидания и gold не меняются. Gold-граф S1 (`data/gold/S1.ttl`, 144 тройки) размечен вручную;
 на нём извлечение даёт P = R = F1 = 1.00 — метрику извлечения считает `T-23`. Для S2 записанных объяснений нет: они появляются
 в V3 вместе с экраном «почему». Отказы объяснения
 считаются честно (`status: failed`, `unsupported_claim_rate`), а не подменяются
@@ -257,10 +258,22 @@ class CachedClient:               # обёртка над LiteLLMClient
 
 ```python
 def load_manifest(scenario_dir: Path) -> Manifest: ...
-def load_document(scenario_dir: Path, spec: DocumentSpec) -> Document: ...
+def load_noise_manifest(noise_dir: Path) -> list[DocumentSpec]: ...   # только kind: noise
+def default_noise_dir(scenario_dir: Path) -> Path | None: ...         # data/scenarios/S1 → data/noise
+def load_document(root: Path, spec: DocumentSpec) -> Document: ...
 def chunk_document(doc: Document, *, max_chars: int = 1800) -> list[Chunk]: ...
-def ingest_scenario(scenario_dir: Path) -> IngestResult: ...   # manifest, documents, chunks
+def ingest_scenario(
+    scenario_dir: Path, *, noise_dir: Path | None = None
+) -> IngestResult: ...   # manifest, documents, chunks, warnings, noise_dir
 ```
+
+**Общий шум.** `ingest_scenario` подмешивает `data/noise/manifest.yaml` после
+документов сценария (порядок стабилен: сначала сценарий, затем шум — от него
+зависит `resolve` при равных аргументах). Элементы манифеста шума валидируются
+под-схемой `$defs/document` из `schemas/scenario.schema.json`, допустим только
+`kind: noise`. Одинаковый `doc:<имя>` у сценария и шума → `IngestError`: молчаливая
+подмена документа запрещена. Нет каталога шума → сценарий читается как раньше
+(`noise_dir=None`); каталог есть, а манифеста в нём нет → `IngestError`.
 
 **Алгоритм чанкинга:**
 1. Разбить текст по пустым строкам и заголовкам `#` на блоки.
@@ -692,7 +705,7 @@ class BuildInvalid(BuildError):  # прогон недействителен (к
 class BuildSummary(BaseModel):
     scenario_id: str
     run_id: str                     # из U-15, задаёт каталог прогона
-    corpus_hash: str                # sha256 корпуса сценария
+    corpus_hash: str                # sha256 корпуса сценария вместе с data/noise
     run_date: date
     documents: int
     chunks: int
@@ -778,6 +791,7 @@ def build_run_meta(
     model: str | None = None,          # None → extractor_model
     model_version: str | None = None,  # None → model
     now: datetime | None = None,       # None → текущий UTC
+    extra_dirs: Iterable[Path] = (),   # общий шум: входит в corpus_hash
 ) -> RunMeta: ...
 def parse_run_id(run_id: str) -> RunIdParts: ...
 ```
@@ -791,6 +805,12 @@ def parse_run_id(run_id: str) -> RunIdParts: ...
 содержимого». Порядок аргументов не влияет, переименование файла — влияет,
 перенос корня в другой каталог — нет. Пустой список, каталог вместо файла и
 файл вне `root` → `RunMetaError`.
+**`extra_dirs`:** файлы дополнительных каталогов (общий шум) входят в тот же хэш;
+корень для относительных ключей — `os.path.commonpath` от корпуса и всех
+`extra_dirs`, поэтому для `data/scenarios/S1` + `data/noise` ключи получаются
+`scenarios/S1/docs/...` и `noise/charter.md` — хэш не зависит от того, где лежит
+`data`. Несуществующий `extra_dirs` → `RunMetaError`; без `extra_dirs` ключи
+считаются от каталога сценария, как раньше.
 **Версии:** онтология — `owl:versionInfo` из `ontology/core.ttl`; правила — поле
 `version` в `rules/fstec17-core.yaml`. Нет файла или поля → `RunMetaError`.
 **Инварианты:** отсутствие или пустота любого поля, отрицательная температура,
@@ -798,7 +818,8 @@ def parse_run_id(run_id: str) -> RunIdParts: ...
 архитектура → `RunMetaError`; `now` без пояса → `RunMetaError`; `started_at`
 приводится к UTC и обрезается до секунд, чтобы `run_id` и `parse_run_id`
 сходились.
-**Тесты:** `tests/test_runmeta.py` — 23 кейса: порядок файлов не меняет хэш,
+**Тесты:** `tests/test_runmeta.py` — 25 кейсов: порядок файлов не меняет хэш,
+шум меняет хэш и учитывается в нём, отсутствующий каталог шума → `RunMetaError`,
 изменение содержимого и переименование меняют, пустой/битый вход, версии
 онтологии и правил, формат и безопасность `run_id`, разбор обратно, отказ на
 naive-времени и пустых полях.
@@ -857,6 +878,7 @@ naive-времени и пустых полях.
 | 13 | — | приёмка V0 | `make demo S=S9` |
 | 14 | U-16 | meta-проверки на S2 + корпус S2 | `make graph S=S2 && make assess S=S2`; `uv run pytest tests/test_scenario_s2.py -q` |
 | 15 | U-16 | корпус-ловушка S3 + записанные объяснения | `make demo S=S3`; `uv run pytest tests/test_scenario_s3.py -q` |
+| 16 | U-05, U-15 | общий каталог шума `data/noise/` | `uv run pytest tests/test_noise.py tests/test_ingest.py tests/test_runmeta.py -q` |
 
 Параллельно можно вести: шаг 2 (`U-02`, `U-08`, `U-11` независимы), шаг 3
 (`U-03`, `U-04`). Всё остальное — последовательно: каждый следующий юнит
@@ -873,14 +895,15 @@ naive-времени и пустых полях.
 | 4 | `data/scenarios/S9/manifest.yaml` (1 актив `asset:db-pdn-s2`, 1 документ), `data/scenarios/S9/docs/registry.md` |
 | 5 | `data/fixtures/llm/extract-v1/S9/doc_registry_c00.json` — записанный ответ: 3 сущности, 2 связи, 1 предупреждение |
 | 6 | `data/aliases.yaml` — 4 записи (две базы, зона, категория; для asset нужен явный `type`); второй чанк реального документа `doc:registry#c01` и его ответ `doc_registry_c01.json` с алиасом |
-| 7 | `data/fixtures/graph/S9.expected.ttl` — золотой граф S9: 42 тройки, 3 утверждения (сверка по `canonical_hash`, `run_date=2026-12-09`) |
+| 7 | `data/fixtures/graph/S9.expected.ttl` — золотой граф S9: 58 троек (42 по фактам + 16 узлов общих шумовых документов), 3 утверждения (сверка по `canonical_hash`, `run_date=2026-12-09`) |
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
 | 9 | `data/fixtures/expected/S9.findings.yaml` — 5 находок полного каталога на S9 (2 актива: `db-pdn-s2`, `web-pay-01`) |
 | 10 | `data/fixtures/llm/explain-v1/S9/fnd_FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
 | 11 | новых файлов нет: `build` собирает S9 на уже записанном `extract-v1/S9`; сценарий для проверки порога карантина (≥ 5 чанков, один сбойный) создаётся тестом в `tmp_path` |
-| 12 | новых файлов нет: корпус для `corpus_hash` — каталог `data/scenarios/S9` целиком; `run_id` в тестах фиксируется через `now=2026-12-09T15:30:05Z` |
+| 12 | новых файлов нет: корпус для `corpus_hash` — каталог `data/scenarios/S9` целиком плюс `data/noise` (`extra_dirs`); `run_id` в тестах фиксируется через `now=2026-12-09T15:30:05Z` |
 | 14 | `data/scenarios/S2/` — манифест, 8 документов по одному чанку, `expected/findings.yaml` (12 находок + 2 `forbidden`); `data/fixtures/llm/extract-v1/S2/` — 8 записанных ответов; записи S2 в `data/aliases.yaml` |
 | 15 | `data/scenarios/S3/` — манифест, 9 документов по одному чанку, `expected/findings.yaml` (6 находок + 6 `forbidden`); `data/fixtures/llm/extract-v1/S3/` — 9 ответов экстрактора; `data/fixtures/llm/explain-v1/S3/` — 6 объяснений, в двух намеренно битая ссылка; записи S3 в `data/aliases.yaml` |
+| 16 | `data/noise/manifest.yaml` и 4 документа (`charter`, `support-regulation`, `safety-instruction`, `order-2019`), по одному чанку каждый; `data/fixtures/llm/extract-v1/{S1,S2,S3,S9}/doc_{charter,support-regulation,safety-instruction,order-2019}_c00.json` — пустые извлечения: офлайн-прогон воспроизводит «шум без фактов», но проверить, что живая модель не тянет из шума факты, можно только в V4 (`T-25`) |
 
 Фикстуры лежат в `data/fixtures/llm/extract-v1/<сценарий>/`: id чанка строится
 из имени документа (`doc:registry#c00`), а имена документов повторяются между

@@ -66,15 +66,15 @@ def test_s1_builds_every_document_without_loss(tmp_path: Path) -> None:
     summary, _, _ = built(tmp_path)
 
     assert summary.scenario_id == "S1"
-    assert summary.documents == 10
-    assert summary.chunks == 10
-    assert summary.extracted == 10
+    assert summary.documents == 12
+    assert summary.chunks == 12
+    assert summary.extracted == 12
     assert summary.quarantined_chunks == []
     assert summary.quarantine_share == 0.0
     # Шумовые документы дают `empty_extraction` — это норма; расхождения
     # «сущность манифеста не подтверждена корпусом» быть не должно.
     assert not [w for w in summary.warnings if "manifest_absent" in w]
-    assert len([w for w in summary.warnings if w.endswith(":empty_extraction")]) == 2
+    assert len([w for w in summary.warnings if w.endswith(":empty_extraction")]) == 4
 
 
 def test_s1_graph_conforms_and_nothing_is_quarantined(tmp_path: Path) -> None:

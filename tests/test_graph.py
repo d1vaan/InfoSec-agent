@@ -442,7 +442,7 @@ def test_triple_count_matches_store(scenario) -> None:
     stats = materialize(resolved, documents, manifest, store, run_date=RUN_DATE)
 
     assert stats.triples == len(store)
-    assert stats.triples == 42
+    assert stats.triples == 58
 
 
 def test_fixture_json_is_consumed_as_is() -> None:

@@ -84,9 +84,3 @@ documents:
   - path: docs/restore-act.md
     kind: evidence
     date: "2025-04-02"
-  - path: docs/charter.md
-    kind: noise
-    date: "2024-12-01"
-  - path: docs/support-regulation.md
-    kind: noise
-    date: "2024-10-15"

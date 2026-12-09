@@ -16,6 +16,7 @@ from agent.models import Chunk, Document, DocumentSpec, Manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO_SCHEMA = ROOT / "schemas" / "scenario.schema.json"
+NOISE_MANIFEST = "manifest.yaml"
 
 _MARKDOWN = {".md", ".markdown"}
 _PLAIN = {".txt", ".log", ""}
@@ -39,6 +40,7 @@ class IngestResult:
     documents: list[Document] = field(default_factory=list)
     chunks: list[Chunk] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    noise_dir: Path | None = None
 
 
 def _slug(value: str) -> str:
@@ -73,6 +75,59 @@ def load_manifest(scenario_dir: Path) -> Manifest:
         return Manifest.model_validate(data)
     except ValidationError as exc:
         raise IngestError(path, f"не соответствует модели: {exc.errors()[0]['msg']}") from exc
+
+
+def default_noise_dir(scenario_dir: Path) -> Path | None:
+    """Общий каталог шума рядом с каталогом сценариев: `data/scenarios/S1` → `data/noise`."""
+    candidate = Path(scenario_dir).parent.parent / "noise"
+    return candidate if candidate.is_dir() else None
+
+
+def _document_validator() -> jsonschema.Draft202012Validator:
+    """Валидатор одного документа: `$defs/document` схемы сценария."""
+    root = json.loads(SCENARIO_SCHEMA.read_text(encoding="utf-8"))
+    return jsonschema.Draft202012Validator({"$ref": "#/$defs/document", "$defs": root["$defs"]})
+
+
+def load_noise_manifest(noise_dir: Path) -> list[DocumentSpec]:
+    """Прочитать манифест общего каталога шума: только документы `kind: noise`."""
+    path = Path(noise_dir) / NOISE_MANIFEST
+    if not path.is_file():
+        raise IngestError(path, "манифест шума не найден")
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise IngestError(path, f"не разобран YAML: {exc}") from exc
+    if not isinstance(data, dict) or set(data) != {"documents"}:
+        raise IngestError(path, "ожидался объект с единственным полем documents")
+    items = data["documents"]
+    if not isinstance(items, list) or not items:
+        raise IngestError(path, "documents должен быть непустым списком")
+
+    validator = _document_validator()
+    specs: list[DocumentSpec] = []
+    for item in items:
+        errors = sorted(validator.iter_errors(item), key=lambda error: list(error.path))
+        if errors:
+            raise IngestError(path, f"документ шума не соответствует схеме: {errors[0].message}")
+        spec = DocumentSpec.model_validate(item)
+        if spec.kind != "noise":
+            raise IngestError(path, f"{spec.path}: в каталоге шума допустим только kind: noise")
+        specs.append(spec)
+    return specs
+
+
+def _reject_duplicate_documents(scenario_dir: Path, specs: list[DocumentSpec]) -> None:
+    """Один ID документа — один файл: иначе чанки двух документов неразличимы."""
+    seen: dict[str, str] = {}
+    for spec in specs:
+        doc_id = doc_id_for(spec.path)
+        known = seen.get(doc_id)
+        if known is not None:
+            raise IngestError(
+                scenario_dir, f"документ {doc_id} объявлен дважды: {known} и {spec.path}"
+            )
+        seen[doc_id] = spec.path
 
 
 def _read_csv(path: Path) -> str:
@@ -182,30 +237,46 @@ def chunk_document(doc: Document, *, max_chars: int = 1800) -> list[Chunk]:
     return chunks
 
 
-def ingest_scenario(scenario_dir: Path) -> IngestResult:
-    """Прочитать сценарий целиком: манифест, документы, чанки."""
-    manifest = load_manifest(scenario_dir)
+def ingest_scenario(scenario_dir: Path, *, noise_dir: Path | None = None) -> IngestResult:
+    """Прочитать сценарий целиком: манифест, общий шум, документы, чанки."""
+    directory = Path(scenario_dir)
+    manifest = load_manifest(directory)
+    noise = Path(noise_dir) if noise_dir is not None else default_noise_dir(directory)
+
+    plan: list[tuple[Path, DocumentSpec]] = [(directory, spec) for spec in manifest.documents]
+    if noise is not None:
+        plan.extend((noise, spec) for spec in load_noise_manifest(noise))
+    _reject_duplicate_documents(directory, [spec for _, spec in plan])
+
     documents: list[Document] = []
     chunks: list[Chunk] = []
     warnings: list[str] = []
 
-    for spec in manifest.documents:
-        doc = load_document(scenario_dir, spec)
+    for root, spec in plan:
+        doc = load_document(root, spec)
         documents.append(doc)
         doc_chunks = chunk_document(doc)
         if not doc_chunks:
             warnings.append(f"empty_document:{doc.id}")
         chunks.extend(doc_chunks)
 
-    return IngestResult(manifest=manifest, documents=documents, chunks=chunks, warnings=warnings)
+    return IngestResult(
+        manifest=manifest,
+        documents=documents,
+        chunks=chunks,
+        warnings=warnings,
+        noise_dir=noise,
+    )
 
 
 __all__ = [
     "IngestError",
     "IngestResult",
     "chunk_document",
+    "default_noise_dir",
     "doc_id_for",
     "ingest_scenario",
     "load_document",
     "load_manifest",
+    "load_noise_manifest",
 ]

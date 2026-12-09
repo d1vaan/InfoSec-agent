@@ -216,7 +216,8 @@ def test_s9_fixture_ingests() -> None:
     result = ingest_scenario(S9)
 
     assert result.manifest.id == "S9"
-    assert len(result.documents) == 1
+    assert [doc.id for doc in result.documents][:1] == ["doc:registry"]
+    assert len(result.documents) == 5
     assert result.chunks
     for chunk in result.chunks:
         doc = next(d for d in result.documents if d.id == chunk.doc_id)
@@ -239,3 +240,160 @@ def test_max_chars_must_be_positive() -> None:
 
     with pytest.raises(ValueError):
         chunk_document(doc, max_chars=0)
+
+
+# --- общий каталог шума ---------------------------------------------------
+
+
+def write_scenario(
+    root: Path, documents: list[dict[str, str]], *, asset_id: str = "asset:db01"
+) -> Path:
+    """Мини-сценарий `root/data/scenarios/S7` с заданным списком документов."""
+    scenario_dir = root / "data" / "scenarios" / "S7"
+    (scenario_dir / "docs").mkdir(parents=True)
+    payload = {
+        "id": "S7",
+        "title": "Мини-сценарий",
+        "system": {"id": "sys-a", "name": "Система"},
+        "assets": [
+            {"id": asset_id, "type": "Database", "name": "БД", "zone": "zone:dmz"},
+        ],
+        "documents": documents,
+    }
+    (scenario_dir / "manifest.yaml").write_text(yaml.safe_dump(payload), encoding="utf-8")
+    return scenario_dir
+
+
+def write_noise(root: Path, documents: list[dict[str, str]]) -> Path:
+    """Каталог шума рядом с каталогом сценариев: `root/data/noise`."""
+    noise_dir = root / "data" / "noise"
+    (noise_dir / "docs").mkdir(parents=True, exist_ok=True)
+    (noise_dir / "manifest.yaml").write_text(
+        yaml.safe_dump({"documents": documents}), encoding="utf-8"
+    )
+    return noise_dir
+
+
+def test_noise_documents_are_mixed_into_scenario(tmp_path: Path) -> None:
+    scenario_dir = write_scenario(tmp_path, [{"path": "docs/registry.md", "kind": "registry"}])
+    (scenario_dir / "docs" / "registry.md").write_text("# Реестр\n", encoding="utf-8")
+    noise_dir = write_noise(
+        tmp_path,
+        [
+            {"path": "docs/charter.md", "kind": "noise"},
+            {"path": "docs/safety.md", "kind": "noise"},
+        ],
+    )
+    for name in ("charter.md", "safety.md"):
+        (noise_dir / "docs" / name).write_text(f"# {name}\n\nОбщий текст.\n", encoding="utf-8")
+
+    result = ingest_scenario(scenario_dir)
+
+    assert [doc.id for doc in result.documents] == [
+        "doc:registry",
+        "doc:charter",
+        "doc:safety",
+    ]
+    assert result.noise_dir == noise_dir
+    assert result.manifest.documents == [DocumentSpec(path="docs/registry.md", kind="registry")]
+    assert {c.doc_id for c in result.chunks} == {"doc:registry", "doc:charter", "doc:safety"}
+    assert result.warnings == []
+
+
+def test_noise_without_sibling_catalog_is_plain_scenario(tmp_path: Path) -> None:
+    scenario_dir = write_scenario(tmp_path, [{"path": "docs/registry.md", "kind": "registry"}])
+    (scenario_dir / "docs" / "registry.md").write_text("# Реестр\n", encoding="utf-8")
+
+    result = ingest_scenario(scenario_dir)
+
+    assert [doc.id for doc in result.documents] == ["doc:registry"]
+    assert result.noise_dir is None
+
+
+def test_explicit_noise_dir_overrides_default(tmp_path: Path) -> None:
+    scenario_dir = write_scenario(tmp_path, [{"path": "docs/registry.md", "kind": "registry"}])
+    (scenario_dir / "docs" / "registry.md").write_text("# Реестр\n", encoding="utf-8")
+    custom = tmp_path / "elsewhere" / "noise"
+    (custom / "docs").mkdir(parents=True)
+    (custom / "docs" / "charter.md").write_text("# Устав\n", encoding="utf-8")
+    (custom / "manifest.yaml").write_text(
+        yaml.safe_dump({"documents": [{"path": "docs/charter.md", "kind": "noise"}]}),
+        encoding="utf-8",
+    )
+    write_noise(tmp_path, [])  # соседний каталог не должен использоваться
+
+    result = ingest_scenario(scenario_dir, noise_dir=custom)
+
+    assert result.noise_dir == custom
+    assert [doc.id for doc in result.documents] == ["doc:registry", "doc:charter"]
+
+
+def test_noise_dir_without_manifest_raises(tmp_path: Path) -> None:
+    scenario_dir = write_scenario(tmp_path, [{"path": "docs/registry.md", "kind": "registry"}])
+    (scenario_dir / "docs" / "registry.md").write_text("# Реестр\n", encoding="utf-8")
+    empty = tmp_path / "data" / "noise"
+    empty.mkdir()
+
+    with pytest.raises(IngestError) as info:
+        ingest_scenario(scenario_dir)
+
+    assert "манифест шума" in str(info.value)
+
+
+def test_noise_manifest_rejects_non_noise_kind(tmp_path: Path) -> None:
+    scenario_dir = write_scenario(tmp_path, [{"path": "docs/registry.md", "kind": "registry"}])
+    (scenario_dir / "docs" / "registry.md").write_text("# Реестр\n", encoding="utf-8")
+    noise_dir = write_noise(tmp_path, [{"path": "docs/charter.md", "kind": "policy"}])
+    (noise_dir / "docs" / "charter.md").write_text("# Устав\n", encoding="utf-8")
+
+    with pytest.raises(IngestError) as info:
+        ingest_scenario(scenario_dir)
+
+    assert "noise" in str(info.value)
+
+
+def test_noise_manifest_rejects_unknown_field(tmp_path: Path) -> None:
+    scenario_dir = write_scenario(tmp_path, [{"path": "docs/registry.md", "kind": "registry"}])
+    (scenario_dir / "docs" / "registry.md").write_text("# Реестр\n", encoding="utf-8")
+    noise_dir = write_noise(tmp_path, [])
+    (noise_dir / "manifest.yaml").write_text(
+        yaml.safe_dump({"documents": [], "extra": 1}), encoding="utf-8"
+    )
+
+    with pytest.raises(IngestError):
+        ingest_scenario(scenario_dir)
+
+
+def test_document_id_collision_between_scenario_and_noise_is_rejected(tmp_path: Path) -> None:
+    scenario_dir = write_scenario(tmp_path, [{"path": "docs/registry.md", "kind": "registry"}])
+    (scenario_dir / "docs" / "registry.md").write_text("# Реестр\n", encoding="utf-8")
+    (scenario_dir / "docs" / "charter.md").write_text("# Свой устав\n", encoding="utf-8")
+    manifest = yaml.safe_load((scenario_dir / "manifest.yaml").read_text(encoding="utf-8"))
+    manifest["documents"].append({"path": "docs/charter.md", "kind": "noise"})
+    (scenario_dir / "manifest.yaml").write_text(yaml.safe_dump(manifest), encoding="utf-8")
+    noise_dir = write_noise(tmp_path, [{"path": "docs/charter.md", "kind": "noise"}])
+    (noise_dir / "docs" / "charter.md").write_text("# Общий устав\n", encoding="utf-8")
+
+    with pytest.raises(IngestError) as info:
+        ingest_scenario(scenario_dir)
+
+    assert "doc:charter" in str(info.value)
+    assert "дважды" in str(info.value)
+
+
+def test_document_id_collision_inside_manifest_is_rejected(tmp_path: Path) -> None:
+    scenario_dir = write_scenario(
+        tmp_path,
+        [
+            {"path": "docs/registry.md", "kind": "registry"},
+            {"path": "other/registry.md", "kind": "policy"},
+        ],
+    )
+    (scenario_dir / "docs" / "registry.md").write_text("# Реестр\n", encoding="utf-8")
+    (scenario_dir / "other").mkdir()
+    (scenario_dir / "other" / "registry.md").write_text("# Другой реестр\n", encoding="utf-8")
+
+    with pytest.raises(IngestError) as info:
+        ingest_scenario(scenario_dir)
+
+    assert "doc:registry" in str(info.value)

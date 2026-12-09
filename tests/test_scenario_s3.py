@@ -52,8 +52,8 @@ def test_s3_builds_all_chunks_without_extraction_loss(tmp_path: Path) -> None:
     summary, _, _ = built(tmp_path)
 
     assert summary.scenario_id == "S3"
-    assert summary.documents == 9
-    assert summary.chunks == 9
+    assert summary.documents == 13
+    assert summary.chunks == 13
     assert summary.quarantined_chunks == []
     assert summary.quarantine_share == 0.0
     assert summary.warnings, "предупреждения об отсутствующих приложениях должны дойти до отчёта"

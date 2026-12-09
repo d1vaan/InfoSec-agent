@@ -1,0 +1,17 @@
+{
+  "request_id": "doc:safety-instruction#c00",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "document_id": "doc:safety-instruction",
+    "chunk_id": "doc:safety-instruction#c00",
+    "entities": [],
+    "relations": [],
+    "warnings": [
+      "документ не описывает активы контура"
+    ]
+  }
+}

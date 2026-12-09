@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 S9 = ROOT / "data" / "scenarios" / "S9"
 FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S9"
 GOLDEN = ROOT / "data" / "fixtures" / "graph" / "S9.expected.ttl"
-GOLDEN_TRIPLES = 42
+GOLDEN_TRIPLES = 58
 RUN_DATE = date(2026, 12, 9)
 NOW = datetime(2026, 12, 9, 15, 30, 5, tzinfo=UTC)
 
@@ -117,7 +117,7 @@ def test_build_summary_describes_run(tmp_path: Path) -> None:
     assert isinstance(summary, BuildSummary)
     assert summary.scenario_id == "S9"
     assert summary.run_date == RUN_DATE
-    assert (summary.documents, summary.chunks, summary.extracted) == (1, 2, 2)
+    assert (summary.documents, summary.chunks, summary.extracted) == (5, 6, 6)
     assert summary.quarantined_chunks == []
     assert summary.statements == 3
     assert summary.triples == GOLDEN_TRIPLES
@@ -159,6 +159,10 @@ def test_build_writes_graph_shacl_and_extractions(tmp_path: Path) -> None:
     assert [item["chunk_id"] for item in extractions] == [
         "doc:registry#c00",
         "doc:registry#c01",
+        "doc:charter#c00",
+        "doc:support-regulation#c00",
+        "doc:safety-instruction#c00",
+        "doc:order-2019#c00",
     ]
 
     meta = json.loads(summary.run_meta_path.read_text(encoding="utf-8"))
@@ -190,7 +194,7 @@ def test_repeat_build_is_served_from_cache(tmp_path: Path) -> None:
     calls_after_first = client.calls
     second = build_scenario(S9, settings, client, run_date=RUN_DATE)
 
-    assert calls_after_first == 2
+    assert calls_after_first == 6
     assert client.calls == calls_after_first
     assert second.canonical_hash == first.canonical_hash
 

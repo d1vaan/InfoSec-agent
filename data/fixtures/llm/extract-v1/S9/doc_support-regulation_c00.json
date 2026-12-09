@@ -1,0 +1,17 @@
+{
+  "request_id": "doc:support-regulation#c00",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "document_id": "doc:support-regulation",
+    "chunk_id": "doc:support-regulation#c00",
+    "entities": [],
+    "relations": [],
+    "warnings": [
+      "документ не описывает активы контура"
+    ]
+  }
+}

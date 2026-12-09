@@ -5,6 +5,26 @@
 @prefix sec: <https://uniit.ru/ontology/sec#> .
 @prefix zone: <https://uniit.ru/ontology/zone#> .
 
+<https://uniit.ru/id/doc/charter> a sec:Document ;
+    sec:date "2024-12-01" ;
+    sec:kind "noise" ;
+    sec:path "charter.md" .
+
+<https://uniit.ru/id/doc/order-2019> a sec:Document ;
+    sec:date "2019-04-05" ;
+    sec:kind "noise" ;
+    sec:path "order-2019.md" .
+
+<https://uniit.ru/id/doc/safety-instruction> a sec:Document ;
+    sec:date "2023-09-12" ;
+    sec:kind "noise" ;
+    sec:path "safety-instruction.md" .
+
+<https://uniit.ru/id/doc/support-regulation> a sec:Document ;
+    sec:date "2024-10-15" ;
+    sec:kind "noise" ;
+    sec:path "support-regulation.md" .
+
 <https://uniit.ru/id/stmt/515181e2e596de88> a sec:Statement ;
     rdf:object zone:dmz ;
     rdf:predicate sec:inZone ;

@@ -46,6 +46,45 @@ def corpus(tmp_path: Path) -> Path:
     return directory
 
 
+def noise_corpus(tmp_path: Path) -> Path:
+    """Общий каталог шума рядом с каталогом сценариев."""
+    directory = tmp_path / "noise"
+    directory.mkdir()
+    (directory / "manifest.yaml").write_text("documents: []\n", encoding="utf-8")
+    (directory / "charter.md").write_text("устав службы\n", encoding="utf-8")
+    return directory
+
+
+def test_build_run_meta_hashes_shared_noise(tmp_path: Path) -> None:
+    directory = corpus(tmp_path)
+    noise = noise_corpus(tmp_path)
+
+    without = build_run_meta(settings_for(), directory, architecture="graph", now=NOW)
+    with_noise = build_run_meta(
+        settings_for(), directory, architecture="graph", now=NOW, extra_dirs=[noise]
+    )
+
+    assert with_noise.corpus_hash != without.corpus_hash
+    (noise / "charter.md").write_text("другой устав\n", encoding="utf-8")
+    changed = build_run_meta(
+        settings_for(), directory, architecture="graph", now=NOW, extra_dirs=[noise]
+    )
+    assert changed.corpus_hash != with_noise.corpus_hash
+
+
+def test_build_run_meta_rejects_missing_extra_dir(tmp_path: Path) -> None:
+    directory = corpus(tmp_path)
+
+    with pytest.raises(RunMetaError):
+        build_run_meta(
+            settings_for(),
+            directory,
+            architecture="graph",
+            now=NOW,
+            extra_dirs=[tmp_path / "nope"],
+        )
+
+
 # --- corpus_hash ----------------------------------------------------------
 
 

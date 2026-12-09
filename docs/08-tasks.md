@@ -26,6 +26,7 @@
 | 2026-12-09 | T-20 | done | `data/scenarios/S3/` (9 документов, 9 чанков, 580 троек, 56 утверждений), `expected/findings.yaml` — 6 находок + 6 `forbidden`; `explain-v1/S3/` — 6 объяснений, 2 ссылки вне подграфа отброшены; `make demo S=S3` — код 0; `tests/test_scenario_s3.py` — 10 тестов; `make test` — 324 passed |
 | 2026-12-10 | T-17 | done | `data/scenarios/S1/`: 10 документов, 10 чанков, 756 троек, 64 утверждения, 45 сущностей; `expected/findings.yaml` — 14 `forbidden` и ни одной положительной находки; `explain` без каталога фикстур на пустом списке (код 0); `tests/test_scenario_s1.py` — 11 тестов; `make demo S=S1` — код 0, coverage 1.00; `make test` — 335 passed |
 | 2026-12-10 | T-18 | done | `data/gold/S1.ttl` — ручная разметка: 45 сущностей и 54 связи (144 тройки), без утверждений и выводов; `tests/test_gold_s1.py` — 10 проверок (термины онтологии, полнота мер, ID в тексте корпуса, имена против `aliases.yaml`); попутно закрыт дубль `ev:vuln-report-2025` в `data/aliases.yaml` и добавлен запрет двух записей на один ID (`tests/test_resolve.py`); `make test` — 346 passed |
+| 2026-12-10 | T-21 | done | `data/noise/` — 4 общих документа (`charter`, `support-regulation` перенесены из S1, `safety-instruction`, `order-2019`) и манифест; `ingest_scenario` подмешивает каталог во все сценарии и падает на дубле `doc:<имя>`; `build_run_meta(extra_dirs=...)` включает шум в `corpus_hash`; `tests/test_noise.py` — 6 проверок, `tests/test_ingest.py` — 8 новых; S1 = 12 документов, 764 тройки, gold 45/54 не изменился; `make test` — 362 passed |
 
 ## Инфраструктура
 
@@ -68,7 +69,7 @@
 | T-18 | Gold-граф S1 | Р3+Р1 | T-17 | `data/gold/S1.ttl` | ~100 троек, вручную |
 | T-19 | Корпус S2 + ожидания | Р3 | T-17 | `data/scenarios/S2/`, `expected/findings.yaml` | 12 ожидаемых находок + `forbidden: true` на ложные срабатывания |
 | T-20 | Корпус S3 (ловушки) + ожидания | Р3 | T-19 | `data/scenarios/S3/` | ловушки из `06` §S3; находки совпадают с `expected`, ложные запрещены |
-| T-21 | Шумовые документы | Р3 | T-17 | `data/noise/` | 3–5 документов |
+| T-21 | Шумовые документы (done) | Р3 | T-17 | `data/noise/` | 4 общих документа, подмешиваются во все сценарии; см. `docs/06` §Шум |
 | T-22 | Датасет 20–30 ассертов, freeze `gold-v1` | Р3 | T-18, T-19, T-20 | `data/gold/`, тег | тег в git, README датасета |
 
 ## Оценка

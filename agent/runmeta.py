@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -153,6 +154,11 @@ def _temperature_tag(temperature: float) -> str:
     return f"{temperature:g}"
 
 
+def _corpus_root(directory: Path, extra_dirs: Iterable[Path]) -> Path:
+    """Общий корень корпуса и дополнительных каталогов: ключи не зависят от переноса."""
+    return Path(os.path.commonpath([directory.resolve(), *(p.resolve() for p in extra_dirs)]))
+
+
 def build_run_meta(
     settings: Settings,
     corpus: Path,
@@ -161,15 +167,31 @@ def build_run_meta(
     model: str | None = None,
     model_version: str | None = None,
     now: datetime | None = None,
+    extra_dirs: Iterable[Path] = (),
 ) -> RunMeta:
-    """Собрать паспорт прогона по настройкам и каталогу корпуса."""
+    """Собрать паспорт прогона по настройкам и каталогу корпуса.
+
+    `extra_dirs` — каталоги, чьи файлы тоже входят в прогон (общий шум): они
+    попадают в тот же хэш корпуса, иначе два разных корпуса получат один паспорт.
+    """
     if architecture not in _ARCHITECTURES:
         raise RunMetaError("architecture", f"допустимо {'|'.join(_ARCHITECTURES)}")
 
     directory = Path(corpus)
     if not directory.is_dir():
         raise RunMetaError("corpus", f"нет каталога корпуса: {directory}")
+    extras: list[Path] = []
+    for raw in extra_dirs:
+        extra = Path(raw)
+        if not extra.is_dir():
+            raise RunMetaError("corpus", f"нет каталога шума: {extra}")
+        extras.append(extra)
+
     files = sorted(path for path in directory.rglob("*") if path.is_file())
+    for extra in extras:
+        files.extend(sorted(path for path in extra.rglob("*") if path.is_file()))
+    files = sorted(files)
+    root = _corpus_root(directory, extras)
 
     started_at = now or datetime.now(UTC)
     if started_at.tzinfo is None:
@@ -192,7 +214,7 @@ def build_run_meta(
         model_version=model_version or run_model,
         prompt_version=settings.prompt_version,
         temperature=settings.temperature,
-        corpus_hash=corpus_hash(files, root=directory),
+        corpus_hash=corpus_hash(files, root=root),
         rules_version=rules_version(),
         ontology_version=ontology_version(),
         started_at=started_at,
