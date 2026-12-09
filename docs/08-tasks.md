@@ -17,6 +17,7 @@
 | 2026-12-09 | T-11 | done | `agent/graph.py`: сущности и связи → тройки + `stmt:<hash16>` с провенансом; S9 → 42 тройки, 3 утверждения, SHACL conforms; `make test` — 169 passed |
 | 2026-12-09 | T-05 | done | `agent/validate.py`: SHACL с онтологией отдельным графом, разбор отчёта, карантин узлов и утверждений; `sh:severity` перенесён на форму (ADR-0005); `make test` — 198 passed |
 | 2026-12-09 | T-14 | done | `agent/assess.py`: статусная матрица, `alternatives`, `unknown`, coverage по ADR-0003, CLI `make assess S=S9`; `make test` — 222 passed |
+| 2026-12-09 | T-15 | done | `agent/explain.py`: подграф ≤ 40 троек, промпт со списком допустимых ID, 1 retry, `postcheck` и `unsupported_claim_rate`; `make test` — 244 passed |
 
 ## Инфраструктура
 

@@ -249,7 +249,7 @@ class Coverage(_Strict):
 
 class Claim(_Strict):
     text: str = Field(min_length=1)
-    cites: list[RefId] = Field(min_length=1)
+    cites: list[RefId] = Field(default_factory=list)
 
 
 class Explanation(_Strict):

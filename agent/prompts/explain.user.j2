@@ -1,0 +1,16 @@
+Находка: {{ finding_id }}
+Правило: {{ rule_id }}
+Актив: {{ subject }}
+Статус: {{ status }} | серьёзность: {{ severity }} | тип: {{ finding_type }}
+Версия промпта: {{ prompt_version }}
+
+Подграф обоснования ({{ triple_count }} троек, «субъект предикат объект»):
+{% for line in triples %}
+- {{ line }}
+{% endfor %}
+
+Допустимые ID (только они разрешены в cites):
+{{ allowed_ids }}
+
+JSON-схема ответа:
+{{ schema_json }}

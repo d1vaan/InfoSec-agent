@@ -1,0 +1,25 @@
+{
+  "request_id": "fnd:FSTEC17-IAF.1-db-pdn-s2",
+  "model": "recorded",
+  "tokens_in": 742,
+  "tokens_out": 131,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Мера многофакторной аутентификации не внедрена для базы персональных данных в демилитаризованной зоне.",
+    "claims": [
+      {
+        "text": "База db-pdn-s2 размещена в демилитаризованной зоне zone:dmz.",
+        "cites": ["asset:db-pdn-s2", "zone:dmz", "stmt:ac8fd2f6b074f124"]
+      },
+      {
+        "text": "База хранит персональные данные получателей выплат.",
+        "cites": ["asset:db-pdn-s2", "cat:PDn", "stmt:f34e03385b62b38b"]
+      },
+      {
+        "text": "Политика 2025 требует MFA для всех баз с ПДн",
+        "cites": ["doc:policy-2025"]
+      }
+    ]
+  }
+}

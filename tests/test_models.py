@@ -197,9 +197,10 @@ def test_manifest_id_must_match_schema() -> None:
         Manifest.model_validate(payload)
 
 
-def test_claim_requires_cites() -> None:
-    with pytest.raises(ValidationError):
-        Claim(text="Мера не внедрена", cites=[])
+def test_claim_may_have_no_cites_for_postcheck() -> None:
+    # Пустой cites допустим на уровне модели: такое утверждение отбрасывает
+    # postcheck в agent/explain.py, а не валидатор.
+    assert Claim(text="Мера не внедрена", cites=[]).cites == []
 
     explanation = Explanation(
         finding_id="fnd:FSTEC17-IAF.1-db-pdn-01",

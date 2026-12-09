@@ -602,30 +602,59 @@ def coverage(rows: list[ChecklistRow]) -> Coverage: ...
 
 ### U-13. explain
 
-**Модуль:** `agent/explain.py`, шаблон `agent/prompts/explain.j2`
+**Модуль:** `agent/explain.py`, шаблоны `agent/prompts/explain.system.j2` и
+`explain.user.j2`
 **Ответственность:** находка + подграф → `Explanation` с проверенными ссылками.
 
 ```python
 def build_subgraph(store: GraphStore, finding: Finding, *, max_triples: int = 40) -> list[Triple]: ...
+def build_prompt(finding: Finding, subgraph: list[Triple], *,
+                 prompt_version: str = "explain-v1") -> tuple[str, str]: ...
+def allowed_ids(subgraph: list[Triple]) -> set[str]: ...
 def explain(finding: Finding, subgraph: list[Triple], llm: LLMClient, *,
             prompt_version: str = "explain-v1") -> Explanation: ...
-def postcheck(explanation: Explanation, allowed_ids: set[str]) -> Explanation: ...
+def postcheck(explanation: Explanation, allowed: set[str]) -> Explanation: ...
+def unsupported_claim_rate(explanation: Explanation) -> float: ...
+def main(argv: list[str] | None = None) -> int: ...
 ```
 
-**Алгоритм:** BFS от узла находки по `justifiedBy`, `about`, `rdf:subject`,
-`assertedBy`, `evidencedBy`, `instanceOf`, `protects`, `inZone`, `processes`,
-`rdf:type`; останов на `max_triples`; детерминированный порядок. В промпт
-передаётся список допустимых ID. Ответ валидируется схемой (1 retry), затем
-`postcheck`: утверждение с пустым `cites` или ссылкой вне `allowed_ids` →
-в `dropped`.
-**Инварианты:** `allowed_ids` = все субъекты/объекты подграфа; сумма
-`len(claims)+len(dropped)` сохраняется при постпроверке;
-`unsupported_claim_rate = len(dropped)/max(1, len(claims)+len(dropped))`.
+**Алгоритм подграфа:** обход в ширину от узла `finding.subject` по
+`about`, `assertedBy`, `evidencedBy`, `instanceOf`, `protects`, `inZone`,
+`processes`, `rdf:subject`, `rdf:object`, `rdf:type`; обход идёт по тройкам в обе
+стороны (утверждение ссылается на актив через `rdf:subject`). Продолжается обход
+только от узлов `asset:`, `stmt:`, `ci:`, `ev:` — зоны, категории, меры-типы и
+документы служат листьями, иначе через общую зону в подграф попадают чужие
+активы. Останов на `max_triples`, результат отсортирован.
+**Промпт:** подграф компактными именами, список допустимых ID и JSON-схема
+ответа (выводится из pydantic-модели `_Answer`, отдельного файла в `schemas/`
+нет). `allowed_ids` — значения подграфа, компактная запись которых выглядит как
+ID сущности (`asset:`, `zone:`, `cat:`, `ctl:`, `req:`, `ci:`, `ev:`, `doc:`,
+`stmt:`, `fnd:`); классы онтологии (`sec:Database`) и литералы в него не входят.
+**Валидация и постпроверка:** ответ проверяется JSON-схемой и pydantic; при
+ошибке — 1 retry с перечнем ошибок. Затем `postcheck`: утверждение с пустым
+`cites` или ссылкой вне `allowed_ids` уходит в `dropped` (текстом). Поэтому
+`Claim.cites` допускает пустой список — отбраковка это работа постпроверки, а не
+валидатора. Правила подграфа и постпроверки —
+`docs/adr/0006-explain-evidence.md`.
+**Инварианты:** сумма `len(claims)+len(dropped)` сохраняется при постпроверке;
+`unsupported_claim_rate = len(dropped)/max(1, len(claims)+len(dropped))`;
+пустой подграф → `ExplainError` (объяснять нечего).
 **Ошибки:** `LLMUnavailable` → `ExplainError(finding_id, reason)`; CLI продолжает
 остальные находки и пишет `status: "failed"` для неудачной.
-**Тесты:** `tests/test_explain.py` — ссылка вне подграфа отброшена; пустой
-`cites` отброшен; валидное объяснение не меняется; подграф ≤ 40 троек.
-**Acceptance:** `uv run pytest tests/test_explain.py -q`.
+**CLI:** `python -m agent.explain --scenario S9 [--graph PATH] [--fixtures PATH]
+[--out PATH] [--rules PATH]` — гоняет `assess` по графу, объясняет каждую
+находку записанными ответами (`data/fixtures/llm/explain-v1`), пишет
+`eval/results/<S>-explain/explain.json` со списком объяснений и агрегированным
+`unsupported_claim_rate`; нет графа или каталога фикстур → код 2.
+**Тесты:** `tests/test_explain.py` — подграф: состав, отсутствие чужих активов,
+детерминизм, лимит троек; ссылка вне подграфа отброшена; пустой `cites`
+отброшен; валидное объяснение не меняется; сохранение суммы; записанный ответ
+даёт 2 утверждения из 3; 1 retry при невалидном ответе; CLI с частичными
+фикстурами.
+**Acceptance:** `uv run pytest tests/test_explain.py -q`. Проверка руками до
+`U-14`: `uv run python -m agent.explain --scenario S9
+--graph data/fixtures/graph/S9.expected.ttl` (4 находки без фикстур дают
+`status: "failed"`, это ожидаемо).
 
 ### U-14. build
 
@@ -747,7 +776,7 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 | 7 | `data/fixtures/graph/S9.expected.ttl` — золотой граф S9: 42 тройки, 3 утверждения (сверка по `canonical_hash`, `run_date=2026-12-09`) |
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
 | 9 | `data/fixtures/expected/S9.findings.yaml` — 5 находок полного каталога на S9 (2 актива: `db-pdn-s2`, `web-pay-01`) |
-| 10 | `data/fixtures/llm/explain-v1/fnd-FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
+| 10 | `data/fixtures/llm/explain-v1/fnd_FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
 
 Имя файла фикстуры — `request_id`, у которого всё вне `[A-Za-z0-9._-]` заменено
 на `_` (`agent/llm/client.py::fixture_path`). Поэтому `doc:registry#c00`
