@@ -67,7 +67,7 @@ agent/            пайплайн оценки
   models.py       [+] pydantic-контракты (U-01)
   ingest.py       [+] документы → чанки (U-05)
   extract.py      [+] чанк → ExtractionResult, LLM (U-06)
-  resolve.py      [ ] локальные ID → канонические (U-07)
+  resolve.py      [+] локальные ID → канонические, алиасы (U-07)
   graph.py        [ ] сущности → тройки + Statement (U-09)
   store.py        [+] RDF-хранилище, канонический хэш (U-08)
   validate.py     [ ] SHACL + карантин (U-10)
@@ -98,7 +98,8 @@ data/
 eval/             [ ] dataset, metrics, harness, baselines (U-18..U-21)
 ui/               [ ] Streamlit-приложение (U-17)
 
-tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client, cache, ingest
+tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client,
+                      cache, ingest, extract, resolve
 docs/             документация, ADR, промты
 ```
 
@@ -107,6 +108,7 @@ docs/             документация, ADR, промты
 Документация, онтология, схемы и правила зафиксированы (v0.1); план сборки —
 `docs/13-build-plan.md`. Окружение поднято (`uv`, Python 3.11). Реализованы
 `U-01 models`, `U-02 settings`, `U-03 llm_client`, `U-04 cache`, `U-05 ingest`,
-`U-06 extract`, `U-08 store`, `U-11 rules_compile`; фикстура `S9` собирается в
-чанки и извлекается в проверенные факты. `make test` (121 тест) и `make lint`
-зелёные. Остальные юниты `U-07…U-21` — в работе по плану.
+`U-06 extract`, `U-07 resolve`, `U-08 store`, `U-11 rules_compile`; фикстура `S9`
+проходит путь «документ → чанки → проверенные факты → канонические сущности».
+`make test` (147 тестов) и `make lint` зелёные. Остальные юниты `U-09…U-21` — в
+работе по плану.

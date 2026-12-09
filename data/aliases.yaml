@@ -1,0 +1,32 @@
+# Алиасы: как документы называют объекты графа.
+# Формат — docs/03-data-contracts.md, раздел 7.
+# Ключ поиска — (нормализованное имя, тип): имя из `name` экстрактора, не ID.
+# Для asset-алиасов `type` обязателен: префикс `asset:` не говорит, хост это
+# или база. Для zone/cat/ctl/ci/ev/req тип выводится из префикса.
+
+- canonical: asset:db-pdn-s2
+  type: Database
+  aliases:
+    - База данных db-pdn-s2
+    - db-pdn-s2
+    - БД портала
+    - portal_db
+    - payments-db
+
+- canonical: asset:web-pay-01
+  type: Host
+  aliases:
+    - Веб-сервер личного кабинета получателя
+    - web-pay-01
+    - Шлюз удалённого доступа
+
+- canonical: zone:dmz
+  aliases:
+    - Демилитаризованная зона
+    - dmz
+    - ДМЗ
+
+- canonical: cat:PDn
+  aliases:
+    - Персональные данные
+    - ПДн

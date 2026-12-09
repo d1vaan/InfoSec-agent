@@ -320,39 +320,65 @@ class AliasTable(BaseModel):
     def load(cls, path: Path = Path("data/aliases.yaml")) -> "AliasTable": ...
     def canonical_for(self, name: str, type_: str) -> str | None: ...
 
+class ResolvedRelation(BaseModel):
+    subject: EntityId
+    predicate: Predicate
+    object: EntityId
+    confidence: Confidence
+    source: SourceRef
+    chunk_id: str
+
 class ResolveResult(BaseModel):
-    entities: dict[str, Entity]
-    alias_index: dict[str, str]                  # нормализованное имя → id
-    local_map: dict[tuple[str, str], str]        # (doc_id, local_id) → id
+    entities: dict[str, Entity]                  # id → сущность
+    relations: list[ResolvedRelation]            # канонические концы
+    alias_index: dict[tuple[str, str], str]      # (имя, тип) → id
+    local_map: dict[tuple[str, str], str]        # (chunk_id, local_id) → id
     ambiguous: list[str]
     conflicts: list[dict[str, str]]              # расхождения атрибутов
+    warnings: list[str]
 
 def resolve(extractions: list[ExtractionResult], manifest: Manifest,
             aliases: AliasTable) -> ResolveResult: ...
 ```
 
+Ключ `local_map` — **чанк**, а не документ: `local_id` уникален внутри ответа,
+и в двух чанках одного документа `zone_dmz` может означать разные объекты.
+
 **Алгоритм:**
 1. Засеять `alias_index` из `manifest.assets` (id + name) и `data/aliases.yaml`.
+   Имя канонической сущности берётся из манифеста: он выверен руками, ответ
+   модели — нет. Имена из ответов уходят в `aliases`.
 2. Нормализация имени: `casefold`, `ё → е`, схлопывание пробелов, снятие
-   кавычек. Ключ — `(нормализованное имя, тип)`.
-3. Совпадение по ключу → существующий ID. Совпадение имени при другом типе →
-   `AMBIGUOUS`, запись в `ambiguous`.
-4. Иначе — новый ID: `asset:auto-<sha1(имя|тип)[:8]>` (временный контракт,
-   ADR-0004); для слов `zone:`, `cat:`, `ctl:` — совпадение по `rdfs:label` из
-   онтологии, иначе новый `AMBIGUOUS`-узел не создаётся.
-5. Связи: концы ищутся в `local_map`; неизвестный конец → warning
-   `dangling_relation`, связь отбрасывается.
-6. Атрибуты: одинаковый ключ с разными значениями → первое значение, конфликт в
-   `conflicts` (его разбирает `X-CONTRADICTION`).
+   кавычек (`«»„“”"` и обратные). Ключ — `(нормализованное имя, тип)`.
+3. Совпадение по ключу → существующий ID. Иначе — новый
+   `<префикс>:auto-<sha1(имя|тип)[:8]>` (ADR-0004; у `cat:` и `ctl:` дефиса нет,
+   его не допускает контракт ID).
+4. Префикс `zone:`, `cat:`, `ctl:`, `req:` участвует в правилах, поэтому
+   авто-ID такого узла помечается `AMBIGUOUS` + warning `unmatched_canonical`:
+   правило не должно молча срабатывать не на том узле.
+5. `System`, `Threat`, `Risk` префикса в контракте ID не имеют: сущность
+   пропускается с warning `unsupported_type:<тип>:<local_id>` (ADR-0004, п. 5).
+6. Одно имя при разных типах → узлы **не** сливаются, оба получают
+   `AMBIGUOUS` и warning `name_collision`.
+7. Один и тот же узел, собранный по имени из нескольких ответов **без**
+   алиаса, помечается `AMBIGUOUS`: совпадение имени — догадка, алиас —
+   утверждение.
+8. Связи: концы ищутся в `local_map` по `(chunk_id, local_id)`; неизвестный
+   конец → warning `dangling_relation`, связь отбрасывается. Связь узла с самим
+   собой → warning `self_relation`, тоже отбрасывается.
+9. Атрибуты: одинаковый ключ с разными значениями → первое значение (порядок
+   детерминирован: ответы сортируются по `(document_id, chunk_id)`, сущности
+   внутри ответа — по `local_id`), конфликт в `conflicts` (его разбирает
+   `X-CONTRADICTION`).
 
-**Инварианты:** `len(local_map) == Σ сущностей во всех ответах`; все ID проходят
-regex из `U-01`; два хоста с одинаковым именем в разных зонах **не** сливаются
-(ключ включает тип, но не зону — поэтому нужен ручной алиас; в тесте фиксируем
-поведение: разные `local_id` в разных документах → разные ID, если имена
-различаются; полное совпадение имени и типа → один ID, `AMBIGUOUS`).
-**Тесты:** `tests/test_resolve.py` — совпадение по алиасу; разные типы с одним
-именем → `AMBIGUOUS`; висячая связь отброшена; детерминизм ID (два прогона →
-одинаковые ID).
+**Инварианты:** `len(local_map) == Σ материализованных сущностей` (пропущенные
+по п. 5 не входят); все ID проходят regex из `U-01`; каждый конец связи есть в
+`entities`; результат не зависит от порядка входных ответов (связи, конфликты и
+`ambiguous` сортируются).
+**Тесты:** `tests/test_resolve.py` — совпадение по алиасу и по имени из
+манифеста; разные типы с одним именем → `AMBIGUOUS`; авто-ID для зоны →
+`AMBIGUOUS`; `System` пропущен; висячая и петлевая связи отброшены; конфликт
+атрибутов; детерминизм ID и независимость от порядка ответов.
 **Acceptance:** `uv run pytest tests/test_resolve.py -q`.
 
 ### U-08. store
@@ -657,7 +683,7 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 |---|---|
 | 4 | `data/scenarios/S9/manifest.yaml` (1 актив `asset:db-pdn-s2`, 1 документ), `data/scenarios/S9/docs/registry.md` |
 | 5 | `data/fixtures/llm/extract-v1/doc_registry_c00.json` — записанный ответ: 3 сущности, 2 связи, 1 предупреждение |
-| 6 | `data/aliases.yaml` — 2 записи; `data/fixtures/llm/extract-v1/doc_registry_c01.json` с алиасом |
+| 6 | `data/aliases.yaml` — 4 записи (две базы, зона, категория; для asset нужен явный `type`); второй чанк реального документа `doc:registry#c01` и его ответ `doc_registry_c01.json` с алиасом |
 | 7 | `data/fixtures/graph/S9.expected.ttl` — 18 троек, 6 утверждений |
 | 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
 | 9 | `data/fixtures/expected/S9.findings.yaml` — одна находка `fnd:FSTEC17-IAF.1-db-pdn-s2` |

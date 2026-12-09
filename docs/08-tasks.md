@@ -13,6 +13,7 @@
 | 2026-12-09 | T-08 | done | `agent/ingest.py`, фикстура `data/scenarios/S9`; 4 формата, инвариант смещений; `make test` — 94 passed |
 | 2026-12-09 | T-09 | done | `agent/extract.py`, промпты и фикстура `extract-v1`; валидация, 1 retry, `ExtractionError` |
 | 2026-12-09 | T-10 | done | `check_quotes`: цитата вне чанка → `AMBIGUOUS` + warning; `make test` — 121 passed |
+| 2026-12-09 | T-12 | done | `agent/resolve.py`, `data/aliases.yaml`, второй чанк `doc:registry#c01`; авто-ID, конфликты атрибутов, `unsupported_type`; `make test` — 147 passed |
 
 ## Инфраструктура
 

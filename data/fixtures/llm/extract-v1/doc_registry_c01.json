@@ -1,0 +1,60 @@
+{
+  "request_id": "doc:registry#c01",
+  "model": "qwen3",
+  "tokens_in": 940,
+  "tokens_out": 240,
+  "usd": 0.0,
+  "seconds": 3.1,
+  "data": {
+    "document_id": "doc:registry",
+    "chunk_id": "doc:registry#c01",
+    "entities": [
+      {
+        "local_id": "db_portal",
+        "type": "Database",
+        "name": "БД портала",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "В документации службы сопровождения та же СУБД называется «БД портала»."
+        }
+      },
+      {
+        "local_id": "gateway",
+        "type": "Host",
+        "name": "Шлюз удалённого доступа",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Удалённый доступ администраторов `dbadmin` выполняется через шлюз"
+        }
+      },
+      {
+        "local_id": "zone_dmz",
+        "type": "Zone",
+        "name": "Демилитаризованная зона",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Шлюз принимает подключения только из `zone:dmz`"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "gateway",
+        "predicate": "inZone",
+        "to": "zone_dmz",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Шлюз принимает подключения только из `zone:dmz`"
+        }
+      }
+    ],
+    "warnings": []
+  }
+}
