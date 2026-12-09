@@ -11,5 +11,5 @@ eval/results/*
 *.log
 .DS_Store
 
-# локальная конфигурация harness с ключами
-opencode.json
+# локальная конфигурация harness с ключами (в т.ч. примеры — в них тоже бывают живые ключи)
+opencode*.json
