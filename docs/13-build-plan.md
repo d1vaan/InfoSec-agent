@@ -1,6 +1,6 @@
 # 13. План сборки (V0)
 
-Ближайший работающий срез — V0: один документ `S1-mini` проходит
+Ближайший работающий срез — V0: один документ `S9` проходит
 ingest → extract → resolve → graph → SHACL → одно правило → находка → объяснение.
 
 Документ задаёт юниты, их контракты и порядок сборки. Источник правды по
@@ -76,7 +76,7 @@ U-18 dataset ──► U-19 metrics ──► U-20 harness ──► U-21 baseli
 
 | Срез | Что работает end-to-end | Юниты | Демо-команда |
 |---|---|---|---|
-| **V0** | один документ → граф → правило `FSTEC17-IAF.1` → находка → объяснение с цитатой | U-01…U-15 | `make demo S=S1-mini` |
+| **V0** | один документ → граф → правило `FSTEC17-IAF.1` → находка → объяснение с цитатой | U-01…U-15 | `make demo S=S9` |
 | **V1** | корпус S2 → 10 нормативных правил → findings + coverage + SHACL-карантин + метаправила `X-UNCONFIRMED`/`X-UNCLASSIFIED`/`X-NO-OWNER` | +U-16 | `make graph S=S2 && make assess S=S2` |
 | **V2** | S3: два противоречащих реестра, `planned` против `implemented`, однофамильные хосты | U-16 (contradiction), U-07 | `make demo S=S3` |
 | **V3** | UI: находка → подграф → цитата в документе | +U-17 | `make ui S=S2` |
@@ -555,10 +555,10 @@ materialize → validate → quarantine → запись `data/graph/<S>.ttl`,
 **Инварианты:** `ExtractionError` по чанку → чанк в карантин, прогон продолжается;
 карантин > 20% чанков → `BuildInvalid` (правило протокола); повторный прогон на
 кэше → тот же `canonical_hash`.
-**CLI:** `python -m agent.build --scenario S1-mini [--offline]`.
+**CLI:** `python -m agent.build --scenario S9 [--offline]`.
 **Тесты:** `tests/test_build.py` — мини-сценарий собирается, TTL непустой, хэш
 стабилен на повторном прогоне.
-**Acceptance:** `make graph S=S1-mini` — код 0, файл непустой.
+**Acceptance:** `make graph S=S9` — код 0, файл непустой.
 
 ### U-15. runmeta
 
@@ -631,16 +631,16 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 | 1 | U-01 | модели + smoke-тест | `make test` (зелёный впервые) |
 | 2 | U-02, U-08, U-11 | settings, store, компилятор правил | `uv run pytest tests/test_settings.py tests/test_store_contract.py tests/test_rules_compile.py -q` |
 | 3 | U-03, U-04 | клиент LLM + кэш | `uv run pytest tests/test_llm_client.py tests/test_cache.py -q` |
-| 4 | U-05 | ingest + фикстура `S1-mini` | `uv run pytest tests/test_ingest.py -q` |
+| 4 | U-05 | ingest + фикстура `S9` | `uv run pytest tests/test_ingest.py -q` |
 | 5 | U-06 | extractor на записанной фикстуре | `uv run pytest tests/test_extract.py -q` |
 | 6 | U-07 | resolve + `data/aliases.yaml` | `uv run pytest tests/test_resolve.py -q` |
 | 7 | U-09 | материализация графа | `uv run pytest tests/test_graph.py -q` |
 | 8 | U-10 | SHACL + карантин | `uv run pytest tests/test_shacl.py -q` |
-| 9 | U-12 | assess + coverage + CLI | `make assess S=S1-mini --only-rule FSTEC17-IAF.1` |
+| 9 | U-12 | assess + coverage + CLI | `make assess S=S9 --only-rule FSTEC17-IAF.1` |
 | 10 | U-13 | explain + постпроверка | `uv run pytest tests/test_explain.py -q` |
 | 11 | U-15 | runmeta | `uv run pytest tests/test_runmeta.py -q` |
-| 12 | U-14 | сборка одной командой | `make graph S=S1-mini` |
-| 13 | — | приёмка V0 | `make demo S=S1-mini` |
+| 12 | U-14 | сборка одной командой | `make graph S=S9` |
+| 13 | — | приёмка V0 | `make demo S=S9` |
 
 Параллельно можно вести: шаг 2 (`U-02`, `U-08`, `U-11` независимы), шаг 3
 (`U-03`, `U-04`). Всё остальное — последовательно: каждый следующий юнит
@@ -654,20 +654,24 @@ def build_run_meta(settings: Settings, corpus: Path, *, architecture: str) -> Ru
 
 | Шаг | Что лежит в репозитории |
 |---|---|
-| 4 | `data/fixtures/S1-mini/manifest.yaml` (1 актив `asset:db-pdn-s2`, 1 документ), `data/fixtures/S1-mini/docs/registry.md` |
+| 4 | `data/scenarios/S9/manifest.yaml` (1 актив `asset:db-pdn-s2`, 1 документ), `data/scenarios/S9/docs/registry.md` |
 | 5 | `data/fixtures/llm/extract-v1/doc-registry#c00.json` — записанный ответ: 2 сущности, 2 связи, 1 предупреждение |
 | 6 | `data/aliases.yaml` — 2 записи; `data/fixtures/llm/extract-v1/doc-registry#c01.json` с алиасом |
-| 7 | `data/fixtures/graph/S1-mini.expected.ttl` — 18 троек, 6 утверждений |
-| 8 | `data/fixtures/graph/S1-mini.broken.ttl` — актив без `inZone` |
-| 9 | `data/fixtures/expected/S1-mini.findings.yaml` — одна находка `fnd:FSTEC17-IAF.1-db-pdn-s2` |
+| 7 | `data/fixtures/graph/S9.expected.ttl` — 18 троек, 6 утверждений |
+| 8 | `data/fixtures/graph/S9.broken.ttl` — актив без `inZone` |
+| 9 | `data/fixtures/expected/S9.findings.yaml` — одна находка `fnd:FSTEC17-IAF.1-db-pdn-s2` |
 | 10 | `data/fixtures/llm/explain-v1/fnd-FSTEC17-IAF.1-db-pdn-s2.json` — 3 утверждения, 1 с битой ссылкой |
 
 Правило фикстур: записанный ответ LLM — это данные, а не эталон качества. Его
 задача — сделать срез проверяемым без сети. Реальное качество измеряется в V4 на
 живой модели (`@pytest.mark.llm`).
 
-Манифест `S1-mini` — не сценарий из `docs/06`, а техническая фикстура: один
+Манифест `S9` — не сценарий из `docs/06`, а техническая фикстура: один
 актив, один документ, одно правило. Полные S1–S3 появляются в V1.
+
+Идентификатор `S9` выбран потому, что `schemas/scenario.schema.json` требует
+`^S[0-9]+$`: имя вида `S1-mini` схемой запрещено. Каталог — `data/scenarios/S9`,
+чтобы работали существующие цели `make graph/assess/demo`.
 
 ## 6. Сквозные инварианты
 
