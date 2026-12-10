@@ -86,14 +86,14 @@ def test_s2_warnings_are_attributed_and_do_not_block_build(tmp_path: Path) -> No
     assert summary.warnings
     assert all(item.startswith("doc:") for item in summary.warnings)
     assert any("empty_extraction" in item for item in summary.warnings)
-    assert result.coverage.data_coverage == 1.0
+    assert result.coverage.data_coverage == 0.6923
 
 
 def test_s2_coverage_and_data_coverage(tmp_path: Path) -> None:
     _, _, result = built(tmp_path)
 
-    assert result.coverage.data_coverage == 1.0
-    assert 0.3 <= result.coverage.coverage <= 0.6
+    assert result.coverage.data_coverage == 0.6923
+    assert 0.5 <= result.coverage.coverage <= 0.7
     assert result.coverage.top_gaps
 
 

@@ -27,10 +27,10 @@
   rule: FSTEC17-IAF.2
   asset: asset:admws-kadry
   severity: medium
-  status: missing
+  status: null
   required_evidence: []
-  forbidden: false
-  notes: "АРМ администратора с hasPrivilege=admin, ctl:UniqueAccounts в корпусе не заявлена"
+  forbidden: true
+  notes: "СП-2: ctl:UniqueAccounts нигде в корпусе S3 не заявлена → no_data, строка вне знаменателя, находки нет"
 
 - id: fnd:FSTEC17-RSB.2-bkp-kadry
   rule: FSTEC17-RSB.2

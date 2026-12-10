@@ -14,6 +14,7 @@ from agent.models import (
     ChecklistRow,
     CheckStatus,
     Coverage,
+    DataGap,
     Finding,
 )
 from agent.store import GraphStore, compact_iri
@@ -53,6 +54,7 @@ STATUSES = frozenset({"planned", "implemented", "failed", "unconfirmed"})
 QUERY_HEADER = """\
 PREFIX sec: <https://uniit.ru/ontology/sec#>
 PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX ctl: <https://uniit.ru/ontology/ctl#>
 """
 
 
@@ -135,6 +137,17 @@ def _ambiguous_assets(store: GraphStore) -> set[str]:
     return {compact_iri(row["asset"]) for row in rows}
 
 
+def _any_control_exists(store: GraphStore, control_iri: str) -> bool:
+    """True если в графе есть хотя бы одно внедрение меры с instanceOf `control_iri`."""
+    rows = store.query(
+        QUERY_HEADER
+        + "SELECT ?ci WHERE {"
+        + f"  ?ci a sec:ControlImplementation ; sec:instanceOf {control_iri}"
+        + "} LIMIT 1"
+    )
+    return len(rows) > 0
+
+
 def _finding(rule: Rule, asset: str, status: CheckStatus, justified: list[str]) -> Finding | None:
     if status in {"missing", "failed"}:
         spec = rule.on_fail
@@ -176,10 +189,15 @@ def assess(
 
     rows: list[ChecklistRow] = []
     findings: list[Finding] = []
+    data_gaps: list[DataGap] = []
 
     for compiled_rule in control_rules:
         rule = compiled_rule.rule
         weight = _severity(rule)
+        control_iri: str = rule.require.control if rule.require else ""
+        any_exists = _any_control_exists(store, control_iri) if control_iri else True
+        no_data_assets: list[str] = []
+
         for asset, implementations in _implementations(store, compiled_rule).items():
             if asset in ambiguous:
                 rows.append(
@@ -189,8 +207,23 @@ def assess(
                         status="unknown",
                         severity_weight=weight,
                         score=0.0,
+                        reason="ambiguous",
                     )
                 )
+                continue
+
+            if not implementations and not any_exists:
+                rows.append(
+                    ChecklistRow(
+                        rule_id=rule.id,
+                        asset_id=asset,
+                        status="unknown",
+                        severity_weight=weight,
+                        score=0.0,
+                        reason="no_data",
+                    )
+                )
+                no_data_assets.append(asset)
                 continue
 
             justified = [asset, *statements.get(asset, []), f"req:{rule.id}"]
@@ -200,9 +233,9 @@ def assess(
                 alternatives: list[str] = []
                 evidence: list[str] = []
             else:
-                scored = [(_status(item, rule), item) for item in implementations]
-                status, winner = min(scored, key=lambda pair: (PRIORITY[pair[0]], pair[1].ci))
-                alternatives = [item.ci for _, item in scored if item.ci != winner.ci]
+                impl_scored = [(_status(item, rule), item) for item in implementations]
+                status, winner = min(impl_scored, key=lambda pair: (PRIORITY[pair[0]], pair[1].ci))
+                alternatives = [item.ci for _, item in impl_scored if item.ci != winner.ci]
                 forbidden = rule.require is not None and rule.require.evidence == "forbidden"
                 evidence = [] if forbidden else list(winner.evidence)
 
@@ -222,6 +255,9 @@ def assess(
             if finding is not None:
                 findings.append(finding)
 
+        if no_data_assets and control_iri:
+            data_gaps.append(DataGap(rule_id=rule.id, control=control_iri, assets=no_data_assets))
+
     findings.extend(meta_findings(store, [item.rule for item in meta_rules]))
     rows.sort(key=lambda item: (item.rule_id, item.asset_id))
     findings.sort(key=lambda item: (item.rule_id, item.id))
@@ -230,6 +266,7 @@ def assess(
         checklist=rows,
         findings=findings,
         coverage=coverage(rows),
+        data_gaps=data_gaps,
     )
 
 
@@ -253,14 +290,14 @@ def coverage(rows: list[ChecklistRow]) -> Coverage:
     ranked = sorted(losses.items(), key=lambda pair: (-pair[1], pair[0]))
     top_gaps = [rule_id for rule_id, loss in ranked if loss > 0][:5]
 
-    assets = {row.asset_id for row in rows}
-    unknown_assets = {row.asset_id for row in rows if row.status == "unknown"}
-    evaluated = len(assets) - len(unknown_assets)
+    total_rows = len(rows)
+    assessed_rows = len(scored)
     return Coverage(
         coverage=round(earned / total, 4) if total else 0.0,
         coverage_by_severity=by_severity,
-        data_coverage=round(evaluated / len(assets), 4) if assets else 0.0,
+        data_coverage=round(assessed_rows / total_rows, 4) if total_rows else 0.0,
         top_gaps=top_gaps,
+        assessed_rows=assessed_rows,
     )
 
 

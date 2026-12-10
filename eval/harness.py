@@ -285,6 +285,7 @@ def _score(
     explanations: list[Explanation],
     meter: MeteredClient,
     extractions: list[ExtractionResult],
+    assessed_rows: int = -1,
 ) -> dict[str, float | None]:
     report = match(findings, expected)
     scores: dict[str, float | None] = {}
@@ -299,6 +300,8 @@ def _score(
     scores["tokens_in"] = float(meter.tokens_in)
     scores["tokens_out"] = float(meter.tokens_out)
     scores.setdefault("stability", None)
+    if assessed_rows == 0:
+        scores["coverage"] = None
     return scores
 
 
@@ -448,6 +451,7 @@ def _one(
         explanations=explanations,
         meter=combined,
         extractions=extractions,
+        assessed_rows=result.coverage.assessed_rows,
     )
     undefined = [name for name, value in scores.items() if value is None]
     return ScenarioRun(

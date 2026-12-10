@@ -369,7 +369,13 @@ def test_meta_rule_without_check_is_rejected() -> None:
 
 
 def test_assess_merges_meta_findings(compiled) -> None:
-    store = store_of(asset(zone=None), control())
+    # asset:db01 без зоны (meta-правила), asset:portal01 в dmz с ПДн (control-правила)
+    # ci:mfa-01 (ctl:MFA) — _any_control_exists вернёт True, portal01 получит missing
+    store = store_of(
+        asset(zone=None),
+        asset(slug="portal01", type_name="Application", zone="zone:dmz"),
+        control(),
+    )
 
     result = assess(store, compiled, scenario_id="S9")
 

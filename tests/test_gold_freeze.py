@@ -104,15 +104,15 @@ def test_manifest_counts_match_expected_findings() -> None:
     composition = manifest()["composition"]
     positive, forbidden = expected_asserts()
 
-    assert composition["asserts_positive"] == positive == 18
-    assert composition["asserts_forbidden"] == forbidden == 22
+    assert composition["asserts_positive"] == positive == 13
+    assert composition["asserts_forbidden"] == forbidden == 27
     assert composition["asserts"] == positive + forbidden == 40
 
 
 def test_manifest_version_matches_protocol() -> None:
     payload = manifest()
 
-    assert payload["version"] == payload["tag"] == "gold-v1"
+    assert payload["version"] == payload["tag"] == "gold-v2"
     match = re.search(r"^Версия (\S+)", PROTOCOL.read_text(encoding="utf-8"), re.MULTILINE)
     assert match is not None, "в протоколе нет строки «Версия …»"
     assert payload["protocol"] == match.group(1), "датасет заморожен против другой версии протокола"

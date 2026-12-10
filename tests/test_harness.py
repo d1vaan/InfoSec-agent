@@ -102,7 +102,7 @@ def test_traps_scenario_produces_findings_and_survives_failed_explanations(
 ) -> None:
     (row,) = run(config_for(tmp_path, scenarios=["S3"]))
 
-    assert row.findings == 6
+    assert row.findings == 5
     assert row.metrics["finding_recall"] == 1.0
     # Объяснения могут отказать (нет фикстуры) — прогон от этого не падает.
     assert row.explanations_failed >= 0

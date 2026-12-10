@@ -96,9 +96,16 @@ def only(rule_id: str, store: GraphStore, *, scenario_id: str = "S9"):
 
 
 def test_missing_control_is_zero_and_finding(compiled) -> None:
-    report = assess(store_of(asset(), statement("aaaaaaaaaaaaaaaa")), compiled, scenario_id="S9")
+    # Мера есть на другом активе → статус missing, а не no_data
+    store = store_of(
+        asset(),
+        statement("aaaaaaaaaaaaaaaa"),
+        asset(slug="web01", type_name="Host"),
+        control(slug="mfa-web", protects="asset:web01", evidence=("ev:policy-1",)),
+    )
+    report = assess(store, compiled, scenario_id="S9")
 
-    row = report.checklist[0]
+    row = next(item for item in report.checklist if item.asset_id == "asset:db01")
     assert row.status == "missing"
     assert row.score == 0.0
     assert row.ci_id is None
@@ -107,12 +114,18 @@ def test_missing_control_is_zero_and_finding(compiled) -> None:
 
 
 def test_finding_justifies_with_asset_statement_and_requirement(compiled) -> None:
-    report = only(
-        "FSTEC17-IAF.1",
-        store_of(asset(), statement("aaaaaaaaaaaaaaaa"), statement("bbbbbbbbbbbbbbbb")),
+    store = store_of(
+        asset(),
+        statement("aaaaaaaaaaaaaaaa"),
+        statement("bbbbbbbbbbbbbbbb"),
+        # Мера того же типа на другом активе → db01 получит missing
+        asset(slug="web01", type_name="Host"),
+        control(slug="mfa-web", protects="asset:web01", evidence=("ev:policy-1",)),
     )
 
-    finding = report.findings[0]
+    report = only("FSTEC17-IAF.1", store)
+
+    finding = next(f for f in report.findings if f.subject == "asset:db01")
     assert finding.id == "fnd:FSTEC17-IAF.1-db01"
     assert finding.rule_id == "FSTEC17-IAF.1"
     assert finding.subject == "asset:db01"
@@ -297,7 +310,8 @@ def test_coverage_known_numbers() -> None:
 
     assert result.coverage == 0.5
     assert result.coverage_by_severity == {"high": 0.5, "medium": 0.5}
-    assert result.data_coverage == 0.5
+    assert result.data_coverage == 0.75  # 3 scored / 4 total rows
+    assert result.assessed_rows == 3
     assert result.top_gaps == ["R2", "R3"]
 
 
@@ -338,6 +352,7 @@ def test_two_runs_give_identical_json(compiled) -> None:
 
 
 def test_golden_s9_is_assessed_without_controls(compiled) -> None:
+    # S9 has no ControlImplementation nodes → every row is unknown + no_data
     store = open_store(backend="memory")
     store.load(GOLDEN.read_text(encoding="utf-8"))
 
@@ -345,30 +360,18 @@ def test_golden_s9_is_assessed_without_controls(compiled) -> None:
 
     row = next(item for item in report.checklist if item.rule_id == "FSTEC17-IAF.1")
     assert row.asset_id == "asset:db-pdn-s2"
-    assert row.status == "missing"
-    assert report.findings[0].justified_by == [
-        "asset:db-pdn-s2",
-        "stmt:ac8fd2f6b074f124",
-        "stmt:f34e03385b62b38b",
-        "req:FSTEC17-IAF.1",
-    ]
+    assert row.status == "unknown"
+    assert row.reason == "no_data"
+    assert report.findings == []
 
 
 def test_golden_s9_matches_expected_findings(compiled) -> None:
-    import yaml
-
+    # S9 has no ControlImplementation nodes → no_data for every rule → no findings.
     store = open_store(backend="memory")
     store.load(GOLDEN.read_text(encoding="utf-8"))
     report = assess(store, compiled, scenario_id="S9")
 
-    expected = yaml.safe_load(EXPECTED.read_text(encoding="utf-8"))
-    actual = [
-        {"id": item.id, "rule": item.rule_id, "asset": item.subject, "severity": item.severity}
-        for item in report.findings
-    ]
-    assert len(actual) == len(expected)
-    for want, got in zip(expected, actual, strict=True):
-        assert got == {key: want[key] for key in ("id", "rule", "asset", "severity")}
+    assert report.findings == []
 
 
 # --- CLI ------------------------------------------------------------------
@@ -392,7 +395,7 @@ def test_cli_writes_json_and_prints_table(workspace: Path, monkeypatch, capsys) 
     payload = json.loads(out.read_text(encoding="utf-8"))
     assert code == 0
     assert payload["scenario_id"] == "S9"
-    assert payload["checklist"][0]["status"] == "missing"
+    assert payload["checklist"][0]["status"] == "unknown"
     printed = capsys.readouterr().out
     assert "FSTEC17-IAF.1" in printed
     assert "asset:db-pdn-s2" in printed

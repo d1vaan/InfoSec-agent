@@ -1,39 +1,6 @@
 # Ожидаемые находки для полного каталога правил на золотом графе S9.
 # Формат — docs/03-data-contracts.md §5.
-# В S9 нет ни одного узла ControlImplementation, поэтому все применимые
-# правила дают `missing` с серьёзностью из `on_fail`.
-- id: fnd:FSTEC17-IAF.1-db-pdn-s2
-  rule: FSTEC17-IAF.1
-  asset: asset:db-pdn-s2
-  severity: high
-  required_evidence: []
-  forbidden: false
-  notes: "MFA не внедрена: в графе S9 нет узлов ci:, мера отсутствует"
-- id: fnd:FSTEC17-RSB.1-web-pay-01
-  rule: FSTEC17-RSB.1
-  asset: asset:web-pay-01
-  severity: high
-  required_evidence: []
-  forbidden: false
-  notes: "Резервное копирование не внедрено для интернет-сервиса"
-- id: fnd:FSTEC17-RSB.2-web-pay-01
-  rule: FSTEC17-RSB.2
-  asset: asset:web-pay-01
-  severity: medium
-  required_evidence: []
-  forbidden: false
-  notes: "Проверка восстановления из копии не внедрена"
-- id: fnd:FSTEC17-UPD.1-db-pdn-s2
-  rule: FSTEC17-UPD.1
-  asset: asset:db-pdn-s2
-  severity: high
-  required_evidence: []
-  forbidden: false
-  notes: "Установка обновлений не внедрена для базы с ПДн"
-- id: fnd:ISO-A.8.13-db-pdn-s2
-  rule: ISO-A.8.13
-  asset: asset:db-pdn-s2
-  severity: high
-  required_evidence: []
-  forbidden: false
-  notes: "Резервное копирование по ISO A.8.13 не внедрено"
+# В S9 нет ни одного узла ControlImplementation. По контракту СП-2 (T-34, docs/14 §2)
+# при отсутствии любых внедрений нужного типа меры в графе статус = unknown + reason=no_data,
+# находка не создаётся и строка исключается из знаменателя покрытия.
+[]

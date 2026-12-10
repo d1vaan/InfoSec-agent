@@ -229,6 +229,14 @@ class Finding(_Strict):
     message: str | None = None
 
 
+class DataGap(_Strict):
+    """Правило, по которому нет данных: в графе нет ни одного внедрения нужного типа меры."""
+
+    rule_id: RuleCode
+    control: str = Field(min_length=1)
+    assets: list[AssetId] = Field(default_factory=list)
+
+
 class ChecklistRow(_Strict):
     rule_id: RuleCode
     asset_id: AssetId
@@ -238,6 +246,7 @@ class ChecklistRow(_Strict):
     ci_id: CiId | None = None
     evidence: list[EvId] = Field(default_factory=list)
     alternatives: list[CiId] = Field(default_factory=list)
+    reason: Literal["no_data", "ambiguous"] | None = None
 
 
 class Coverage(_Strict):
@@ -245,6 +254,7 @@ class Coverage(_Strict):
     coverage_by_severity: dict[str, float] = Field(default_factory=dict)
     data_coverage: float = Field(ge=0.0, le=1.0)
     top_gaps: list[str] = Field(default_factory=list)
+    assessed_rows: int = Field(default=0, ge=0)
 
 
 class Claim(_Strict):
@@ -279,6 +289,7 @@ class AssessmentResult(_Strict):
     checklist: list[ChecklistRow] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
     coverage: Coverage
+    data_gaps: list[DataGap] = Field(default_factory=list)
 
 
 class SystemSpec(_Strict):

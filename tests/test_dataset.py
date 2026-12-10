@@ -43,12 +43,12 @@ def expected_s2():
 
 
 def test_expected_counts_match_the_frozen_manifest() -> None:
-    """40 ассертов: 18 положительных и 22 запрещающих (`data/gold/manifest.yaml`)."""
+    """40 ассертов: 13 положительных и 27 запрещающих (`data/gold/manifest.yaml`)."""
     total = [item for scenario in ("S1", "S2", "S3") for item in load_expected(scenario)]
 
     assert len(total) == 40
-    assert sum(1 for item in total if not item.forbidden) == 18
-    assert sum(1 for item in total if item.forbidden) == 22
+    assert sum(1 for item in total if not item.forbidden) == 13
+    assert sum(1 for item in total if item.forbidden) == 27
 
 
 def test_s1_is_a_control_group_without_positive_asserts() -> None:
@@ -58,11 +58,11 @@ def test_s1_is_a_control_group_without_positive_asserts() -> None:
     assert all(item.forbidden for item in items)
 
 
-def test_s2_has_twelve_positive_and_two_forbidden() -> None:
+def test_s2_has_eight_positive_and_six_forbidden() -> None:
     items = expected_s2()
 
     assert len(items) == 14
-    assert sum(1 for item in items if item.forbidden) == 2
+    assert sum(1 for item in items if item.forbidden) == 6
     assert {item.asset for item in items if item.id == "fnd:X-UNCONFIRMED-backup-db-01"} == {
         "ci:backup-db-01"
     }
@@ -127,12 +127,12 @@ def test_perfect_cell_matches_every_positive() -> None:
     )
 
     assert isinstance(report, MatchReport)
-    assert len(report.matched) == 12
+    assert len(report.matched) == 8
     assert report.missed == []
     assert report.unexpected == []
     assert report.forbidden_hits == []
-    assert report.expected_positive == 12
-    assert report.produced == 12
+    assert report.expected_positive == 8
+    assert report.produced == 8
 
 
 def test_forbidden_assert_is_a_false_positive_not_a_match() -> None:
@@ -148,15 +148,15 @@ def test_forbidden_assert_is_a_false_positive_not_a_match() -> None:
 def test_unknown_pair_is_unexpected_and_duplicate_counts_once() -> None:
     expected = expected_s2()
     items = [
-        finding("FSTEC17-IAF.1", "asset:db-pdn-s2"),
-        finding("FSTEC17-IAF.1", "asset:db-pdn-s2", fid="fnd:FSTEC17-IAF.1-db-pdn-s2-dup"),
+        finding("FSTEC17-RSB.2", "asset:bkp-s2"),
+        finding("FSTEC17-RSB.2", "asset:bkp-s2", fid="fnd:FSTEC17-RSB.2-bkp-s2-dup"),
         finding("FSTEC17-ZNI.1", "asset:db-pdn-s2"),
     ]
 
     report = match(items, expected)
 
     assert len(report.matched) == 1
-    assert report.unexpected == ["fnd:FSTEC17-IAF.1-db-pdn-s2-dup", "fnd:FSTEC17-ZNI.1-db-pdn-s2"]
+    assert report.unexpected == ["fnd:FSTEC17-RSB.2-bkp-s2-dup", "fnd:FSTEC17-ZNI.1-db-pdn-s2"]
     assert report.produced == 3
 
 
@@ -165,13 +165,13 @@ def test_missed_expectation_is_reported_by_id() -> None:
     produced = [
         finding(item.rule, item.asset, severity=item.severity)
         for item in expected
-        if item.id != "fnd:FSTEC17-UPD.1-db-pdn-s2"
+        if item.id != "fnd:FSTEC17-ANZ.1-portal-s2"
     ]
 
     report = match(produced, expected)
 
-    assert report.missed == ["fnd:FSTEC17-UPD.1-db-pdn-s2"]
-    assert len(report.matched) == 11
+    assert report.missed == ["fnd:FSTEC17-ANZ.1-portal-s2"]
+    assert len(report.matched) == 7
 
 
 def test_severity_and_status_are_compared_only_where_asserted() -> None:
@@ -181,7 +181,7 @@ def test_severity_and_status_are_compared_only_where_asserted() -> None:
         finding(
             item.rule,
             item.asset,
-            severity="critical" if item.id == "fnd:FSTEC17-IAF.2-admws-kadry" else item.severity,
+            severity="critical" if item.id == "fnd:FSTEC17-IAF.1-portal-kadry" else item.severity,
             status=item.status or "missing",
         )
         for item in positives
@@ -190,7 +190,7 @@ def test_severity_and_status_are_compared_only_where_asserted() -> None:
     report = match(produced, expected)
     by_id = {item.expected_id: item for item in report.matched}
 
-    assert by_id["fnd:FSTEC17-IAF.2-admws-kadry"].severity_ok is False
+    assert by_id["fnd:FSTEC17-IAF.1-portal-kadry"].severity_ok is False
     assert by_id["fnd:X-CONTRADICTION-portal-kadry-processes"].status_ok is None
     assert by_id["fnd:FSTEC17-RSB.2-bkp-kadry"].status_ok is True
 

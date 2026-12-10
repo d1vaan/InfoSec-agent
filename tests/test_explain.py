@@ -302,9 +302,10 @@ def test_cli_explains_every_finding(workspace: Path, monkeypatch, capsys) -> Non
     payload = json.loads(out.read_text(encoding="utf-8"))
     assert code == 0
     assert payload["scenario_id"] == "S9"
-    assert len(payload["explanations"]) == 5
-    assert any(item["status"] == "failed" for item in payload["explanations"])
-    assert payload["unsupported_claim_rate"] > 0
+    # СП-2: в S9 ни одна требуемая мера не заявлена — все строки no_data,
+    # находок нет, объяснять нечего.
+    assert payload["explanations"] == []
+    assert payload["unsupported_claim_rate"] == 0
     assert "S9" in capsys.readouterr().out
 
 

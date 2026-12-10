@@ -126,8 +126,8 @@ def test_s3_declared_but_unproven_controls_are_findings(tmp_path: Path) -> None:
 def test_s3_coverage_and_data_coverage(tmp_path: Path) -> None:
     _, _, result = built(tmp_path)
 
-    assert result.coverage.data_coverage == 1.0
-    assert result.coverage.coverage == 0.82
+    assert result.coverage.data_coverage == 0.9
+    assert result.coverage.coverage == 0.8913
     assert result.coverage.top_gaps
 
 
@@ -144,7 +144,8 @@ def test_s3_explanations_drop_claims_outside_subgraph(tmp_path: Path) -> None:
 
     explanations = [explain(item, build_subgraph(store, item), client) for item in result.findings]
 
-    assert len(explanations) == 6
+    # IAF.2 ушла в no_data (СП-2): объяснений на одно меньше
+    assert len(explanations) == 5
     assert all(item.status == "ok" for item in explanations)
     # Записанные ответы намеренно содержат две ссылки вне подграфа — обе отброшены
     # целиком вместе с утверждением, а остальные утверждения сохранены.

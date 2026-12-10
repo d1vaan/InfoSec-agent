@@ -14,24 +14,24 @@
   asset: asset:db-pdn-s2
   severity: high
   required_evidence: []
-  forbidden: false
-  notes: "БД с ПДн в ДМЗ, MFA не внедрена"
+  forbidden: true
+  notes: "СП-2: ctl:MFA нигде в корпусе S2 не заявлена → no_data, строка вне знаменателя, находки нет"
 
 - id: fnd:FSTEC17-IAF.1-portal-s2
   rule: FSTEC17-IAF.1
   asset: asset:portal-s2
   severity: high
   required_evidence: []
-  forbidden: false
-  notes: "Портал с ПДн в ДМЗ, MFA не внедрена"
+  forbidden: true
+  notes: "СП-2: ctl:MFA нигде в корпусе S2 не заявлена → no_data, строка вне знаменателя, находки нет"
 
 - id: fnd:FSTEC17-IAF.2-admws-s2
   rule: FSTEC17-IAF.2
   asset: asset:admws-s2
   severity: medium
   required_evidence: []
-  forbidden: false
-  notes: "АРМ администратора, общая учётная запись admin"
+  forbidden: true
+  notes: "СП-2: ctl:UniqueAccounts нигде в корпусе S2 не заявлена → no_data, строка вне знаменателя, находки нет"
 
 - id: fnd:FSTEC17-RSB.2-bkp-s2
   rule: FSTEC17-RSB.2
@@ -54,8 +54,8 @@
   asset: asset:db-pdn-s2
   severity: high
   required_evidence: []
-  forbidden: false
-  notes: "Прямой доступ из ДМЗ к БД с ПДн: ctl:LeastPrivilege не внедрена"
+  forbidden: true
+  notes: "СП-2: ctl:LeastPrivilege нигде в корпусе S2 не заявлена → no_data, строка вне знаменателя, находки нет"
 
 - id: fnd:ISO-A.8.13-db-pdn-s2
   rule: ISO-A.8.13
