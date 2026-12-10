@@ -103,7 +103,7 @@ class StubClient:
 
 
 def test_prompt_version_is_fixed() -> None:
-    assert PROMPT_VERSION == "extract-v1"
+    assert PROMPT_VERSION == "extract-v2"
 
 
 def test_build_prompt_contains_chunk_and_schema() -> None:

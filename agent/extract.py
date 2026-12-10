@@ -10,19 +10,23 @@ from pathlib import Path
 from typing import Any, get_args
 
 import jsonschema
+import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from pydantic import ValidationError
+from rdflib import RDFS, Graph, URIRef
 
 from agent.admission import check_admission
 from agent.llm.client import LLMClient
 from agent.models import Chunk, EntityType, ExtractionResult, Predicate
 
-PROMPT_VERSION = "extract-v1"
+PROMPT_VERSION = "extract-v2"
 _MAX_ATTEMPTS = 2
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "schemas" / "extraction.schema.json"
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
+ONTOLOGY_PATH = ROOT / "ontology" / "core.ttl"
+RULES_PATH = ROOT / "rules" / "fstec17-core.yaml"
 
 _RETRY_HEADER = """
 
@@ -32,6 +36,121 @@ _RETRY_HEADER = """
 Верни исправленный JSON-объект, устранив эти ошибки. Требования схемы остаются
 в силе.
 """
+
+_SEC = "https://uniit.ru/ontology/sec#"
+_PREDICATE_IRIS = {
+    "hosts",
+    "runsOn",
+    "inZone",
+    "processes",
+    "requires",
+    "applicableTo",
+    "implements",
+    "mitigates",
+    "instanceOf",
+    "protects",
+    "evidencedBy",
+    "derivedFrom",
+}
+_ENTITY_TYPE_IRI_NAMES = {
+    "System",
+    "Zone",
+    "Host",
+    "Service",
+    "Application",
+    "Database",
+    "Account",
+    "NetworkDevice",
+    "DataCategory",
+    "Requirement",
+    "Threat",
+    "Control",
+    "ControlImplementation",
+    "Evidence",
+    "Risk",
+}
+_STATUS_DEFINITIONS = {
+    "implemented": "мера внедрена и подтверждена доказательством",
+    "planned": "мера запланирована, но ещё не реализована",
+    "failed": "мера внедрена, но не выполняет свою функцию",
+    "unconfirmed": "мера объявлена внедрённой, но доказательство в документах отсутствует",
+}
+
+
+class PromptCatalog:
+    """Словарь онтологии и кодов мер для подстановки в шаблон extract-v2."""
+
+    entity_types_doc: str  # блок «Типы сущностей»
+    predicates_doc: str  # блок «Предикаты»
+    statuses_doc: str  # блок «Статусы»
+    control_codes: list[str]  # ["ctl:MFA", ...]
+
+    def __init__(
+        self,
+        entity_types_doc: str,
+        predicates_doc: str,
+        statuses_doc: str,
+        control_codes: list[str],
+    ) -> None:
+        self.entity_types_doc = entity_types_doc
+        self.predicates_doc = predicates_doc
+        self.statuses_doc = statuses_doc
+        self.control_codes = control_codes
+
+
+@lru_cache(maxsize=1)
+def prompt_catalog(
+    ontology_path: Path = ONTOLOGY_PATH,
+    rules_path: Path = RULES_PATH,
+) -> PromptCatalog:
+    """Собрать словарь для extract-v2 из core.ttl и fstec17-core.yaml (кэшируется)."""
+    g = Graph()
+    g.parse(str(ontology_path), format="turtle")
+
+    # Типы сущностей
+    entity_lines: list[str] = []
+    for name in _ENTITY_TYPE_IRI_NAMES:
+        iri = URIRef(f"{_SEC}{name}")
+        label = str(g.value(iri, RDFS.label) or name)
+        comment = str(g.value(iri, RDFS.comment) or "")
+        entity_lines.append(f"- {name} ({label}): {comment}" if comment else f"- {name} ({label})")
+    entity_types_doc = "\n".join(entity_lines)
+
+    # Предикаты с доменом, диапазоном и описанием
+    predicate_lines: list[str] = []
+    for local in _PREDICATE_IRIS:
+        iri = URIRef(f"{_SEC}{local}")
+        label = str(g.value(iri, RDFS.label) or local)
+        comment = str(g.value(iri, RDFS.comment) or "")
+        domain_iri = g.value(iri, URIRef("http://www.w3.org/2000/01/rdf-schema#domain"))
+        range_iri = g.value(iri, URIRef("http://www.w3.org/2000/01/rdf-schema#range"))
+        domain_name = str(domain_iri).split("#")[-1] if domain_iri else "?"
+        range_name = str(range_iri).split("#")[-1] if range_iri else "?"
+        line = f"- {local} ({label}): {comment} [домен: {domain_name} → диапазон: {range_name}]"
+        predicate_lines.append(line)
+    predicates_doc = "\n".join(predicate_lines)
+
+    # Статусы
+    status_lines = [f"- {k}: {v}" for k, v in _STATUS_DEFINITIONS.items()]
+    statuses_doc = "\n".join(status_lines)
+
+    # Коды мер из каталога правил
+    catalog = yaml.safe_load(rules_path.read_text(encoding="utf-8"))
+    control_codes: list[str] = []
+    seen: set[str] = set()
+    for rule in catalog.get("rules", []):
+        require = rule.get("require") or {}
+        code = require.get("control")
+        if code and code not in seen:
+            seen.add(code)
+            control_codes.append(code)
+
+    return PromptCatalog(
+        entity_types_doc=entity_types_doc,
+        predicates_doc=predicates_doc,
+        statuses_doc=statuses_doc,
+        control_codes=control_codes,
+    )
 
 
 class ExtractionError(Exception):
@@ -69,6 +188,7 @@ def _render(template: str, **context: Any) -> str:
 
 def build_prompt(chunk: Chunk, *, prompt_version: str = PROMPT_VERSION) -> tuple[str, str]:
     """Пара (system, user) для извлечения фактов из чанка."""
+    catalog = prompt_catalog()
     return (
         _render("extract.system.j2"),
         _render(
@@ -79,6 +199,10 @@ def build_prompt(chunk: Chunk, *, prompt_version: str = PROMPT_VERSION) -> tuple
             chunk_text=chunk.text.strip(),
             entity_types=", ".join(get_args(EntityType)),
             predicates=", ".join(get_args(Predicate)),
+            entity_types_doc=catalog.entity_types_doc,
+            predicates_doc=catalog.predicates_doc,
+            statuses_doc=catalog.statuses_doc,
+            control_codes=catalog.control_codes,
             schema_json=json.dumps(extraction_schema(), ensure_ascii=False, indent=2),
         ),
     )

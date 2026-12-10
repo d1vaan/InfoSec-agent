@@ -3,7 +3,7 @@
 # Пути считаются от каталога этого файла (`eval/configs`). `repeats: 1` — базовый
 # прогон без суффикса `__rN`; 3 повтора нужны для `stability` и для H2.
 # `architectures: [llm_only]` до T-24 поднимает ошибку, а не тихо пропускается.
-prompt_version: v1
+prompt_version: v2
 repeats: 3
 architectures:
   - graph

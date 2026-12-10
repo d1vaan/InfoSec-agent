@@ -46,7 +46,7 @@ class Settings(BaseModel):
     graph_dir: Path = Path("data/graph")
     runs_dir: Path = Path("eval/results")
     fixtures_dir: Path = Path("data/fixtures/llm")
-    prompt_version: str = "v1"
+    prompt_version: str = "v2"
 
 
 def _read_env_file(path: Path) -> dict[str, str]:
