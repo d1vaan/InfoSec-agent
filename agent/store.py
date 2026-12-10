@@ -40,8 +40,15 @@ class StoreError(Exception):
     """Некорректная тройка либо недоступный бэкенд."""
 
 
+def _is_iri_text(value: str) -> bool:
+    """Пробел и управляющие символы недопустимы в IRI; такой текст — литерал."""
+    return not any(char.isspace() or not char.isprintable() for char in value)
+
+
 def expand_iri(value: str) -> URIRef:
     """Развернуть prefixed-name или полный IRI в `URIRef`."""
+    if not _is_iri_text(value):
+        raise StoreError(f"в IRI недопустимы пробелы: {value!r}")
     prefix, sep, rest = value.partition(":")
     if sep and prefix in NAMESPACES:
         return URIRef(f"{NAMESPACES[prefix]}{rest}")
@@ -74,6 +81,8 @@ def _n3(term: object) -> str:
 
 def _object(value: str) -> URIRef | RDFLiteral:
     """Объект: IRI, если разворачивается, иначе строковый литерал."""
+    if not _is_iri_text(value):
+        return RDFLiteral(value)
     prefix, _, _ = value.partition(":")
     if (
         value.startswith(("http://", "https://", "urn:"))

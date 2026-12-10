@@ -354,3 +354,53 @@ def test_quarantine_keeps_url_literals_intact() -> None:
     clean = apply_quarantine(store, validate(store))
 
     assert clean.query("SELECT ?quote WHERE { ?s sec:quote ?quote }") == [{"quote": quote}]
+
+
+# --- вывод по domain/range не должен превращать узлы в другие классы -------
+# ADR-0005 п. 1 гоняет формы с `inference="rdfs"`. Этого требует только
+# `sh:targetClass sec:Asset`: без вывода он не видит `sec:Database`. Побочный
+# эффект — `rdfs:domain`/`rdfs:range` из `core.ttl` достраивают типы: объект
+# `sec:implements` (range `sec:Requirement`) становится требованием, и форма
+# требует у актива `sec:code`. Живой прогон S2 изымал так 62 узла.
+
+
+def test_object_of_relation_with_requirement_range_is_not_quarantined() -> None:
+    implementation = (
+        f"<{ID}/ci/av01> a sec:ControlImplementation ;"
+        f'    sec:name "Антивирус" ;'
+        f"    sec:instanceOf ctl:MFA ;"
+        f'    sec:status "implemented" ;'
+        f"    sec:evidencedBy <{ID}/ev/policy-1> ;"
+        f"    sec:protects <{ASSET}> ;"
+        f"    sec:implements <{ASSET}> ."
+    )
+
+    report = validate(store_of(asset(), implementation))
+
+    assert not [item for item in report.violations if "Требование без кода" in item.message]
+    assert report.conforms
+
+
+def test_subject_of_relation_with_requirement_domain_is_not_quarantined() -> None:
+    implementation = (
+        f"<{ID}/ci/av01> a sec:ControlImplementation ;"
+        f'    sec:name "Антивирус" ;'
+        f"    sec:instanceOf ctl:MFA ;"
+        f'    sec:status "implemented" ;'
+        f"    sec:evidencedBy <{ID}/ev/policy-1> ;"
+        f"    sec:protects <{ASSET}> ;"
+        f"    sec:applicableTo <{ASSET}> ."
+    )
+
+    report = validate(store_of(asset(), implementation))
+
+    assert not [item for item in report.violations if "Требование без кода" in item.message]
+    assert report.conforms
+
+
+def test_requirement_shape_still_catches_a_real_requirement() -> None:
+    empty = f'<{ID}/req/IAF1> a sec:Requirement ; sec:confidence "EXTRACTED" .'
+
+    report = validate(store_of(asset(), empty))
+
+    assert "req:IAF1" in report.quarantined

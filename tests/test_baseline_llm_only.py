@@ -294,3 +294,45 @@ def test_schema_is_the_single_source_for_links() -> None:
 def test_schema_matches_pydantic_strictness() -> None:
     with pytest.raises(ValidationError):
         b.LlmOnlyFinding.model_validate({"rule_id": "FSTEC17-IAF.1", "subject": "asset:x"})
+
+
+def test_duplicate_cites_collapse_without_changing_the_verdict() -> None:
+    parsed = b.validate_response(
+        answer(finding(cites=["doc:policy-2025#c00", "doc:policy-2025#c00"]))
+    )
+
+    findings, kept, dropped = b.postcheck(parsed, {"doc:policy-2025#c00"})
+
+    assert findings[0].cites == ["doc:policy-2025#c00"]
+    assert (kept, dropped) == (1, 0)
+
+
+# --- словарь статусов -----------------------------------------------------
+
+
+def test_schema_status_vocabulary_is_the_assessment_one() -> None:
+    from agent.models import CheckStatus
+
+    allowed = set(CheckStatus.__args__)  # type: ignore[attr-defined]
+    schema = b.response_schema()["$defs"]["finding"]["properties"]["status"]["enum"]
+
+    assert set(schema) == allowed, "схема и модель не должны расходиться по словарю"
+    assert "implemented" not in schema, "implemented — статус меры в правилах, не находки"
+
+
+def test_rule_text_speaks_the_answer_vocabulary() -> None:
+    from rules.compile import load_rules
+
+    rule = next(item for item in load_rules().rules if item.id == "FSTEC17-IAF.1")
+
+    block = b.rule_block(rule)
+
+    assert "implemented" not in block, "модель не должна видеть слово, которого нет в схеме"
+    assert "compliant" in block
+
+
+def test_system_prompt_lists_allowed_statuses() -> None:
+    system, _ = b.build_prompt([], [], scenario_id="S2", title="Портал")
+
+    for status in ("compliant", "unconfirmed", "planned", "failed", "missing", "unknown"):
+        assert status in system

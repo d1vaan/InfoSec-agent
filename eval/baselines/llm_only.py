@@ -146,6 +146,11 @@ def _render(template: str, **context: Any) -> str:
     return _environment().get_template(template).render(**context).strip()
 
 
+# В правилах статус меры называется `implemented`, в находке — `compliant`:
+# одна и та же мысль, и модель не должна видеть слово, которого нет в схеме.
+_STATUS_WORDS = {"implemented": "compliant"}
+
+
 def rule_block(rule: Rule) -> str:
     """Одно правило рубрики человеческим текстом: что проверять и чем это грозит."""
     lines = [f"## {rule.id} — {rule.description}"]
@@ -156,6 +161,8 @@ def rule_block(rule: Rule) -> str:
         lines.append(f"Условие: {json.dumps(condition, ensure_ascii=False)}")
     if rule.require is not None:
         require = rule.require.model_dump(exclude_none=True)
+        if "status" in require:
+            require["status"] = [_STATUS_WORDS.get(item, item) for item in require["status"]]
         lines.append(f"Требуется: {json.dumps(require, ensure_ascii=False)}")
     if rule.check is not None:
         lines.append(f"Проверка: {rule.check.function}")
@@ -242,10 +249,11 @@ def postcheck(answer: _Answer, known_chunks: set[str]) -> tuple[list[LlmOnlyFind
             severity=item.severity,
             status=item.status,
             text=item.text,
-            cites=list(item.cites),
+            # Дубли ссылок не должны влиять ни на находку, ни на счёт утверждений.
+            cites=list(dict.fromkeys(item.cites)),
         )
         findings.append(finding)
-        if item.cites and all(cite in known_chunks for cite in item.cites):
+        if finding.cites and all(cite in known_chunks for cite in finding.cites):
             kept += 1
         else:
             dropped += 1

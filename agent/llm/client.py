@@ -102,6 +102,47 @@ class RecordedClient:
         )
 
 
+class RecordingClient:
+    """Живой ответ записывается фикстурой; первый ответ остаётся, как в `data/gold/`."""
+
+    def __init__(self, inner: LLMClient, root: Path) -> None:
+        self._inner = inner
+        self._root = root
+
+    def json(
+        self, *, system: str, user: str, schema: dict[str, Any], request_id: str
+    ) -> LlmResponse:
+        response = self._inner.json(system=system, user=user, schema=schema, request_id=request_id)
+        path = fixture_path(self._root, request_id)
+        if not path.is_file():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                json.dumps(
+                    {
+                        "request_id": request_id,
+                        "data": response.data,
+                        "model": response.model,
+                        "tokens_in": response.tokens_in,
+                        "tokens_out": response.tokens_out,
+                        "usd": response.usd,
+                        "seconds": response.seconds,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+        return response
+
+
+def provider_model(model: str, base_url: str | None) -> str:
+    """Имя модели для litellm: у OpenAI-совместимого эндпоинта нужен префикс `openai/`."""
+    if base_url and "/" not in model:
+        return f"openai/{model}"
+    return model
+
+
 class LiteLLMClient:
     """Один вызов модели через litellm. Ретраи — снаружи, в `extract`."""
 
@@ -122,7 +163,7 @@ class LiteLLMClient:
     ) -> LlmResponse:
         started = time.monotonic()
         kwargs: dict[str, Any] = {
-            "model": self._model,
+            "model": provider_model(self._model, self._settings.base_url),
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -170,5 +211,7 @@ __all__ = [
     "LlmError",
     "LlmResponse",
     "RecordedClient",
+    "RecordingClient",
     "fixture_path",
+    "provider_model",
 ]

@@ -27,12 +27,14 @@
         "rule": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9.-]*$" },
         "asset": { "type": "string", "pattern": "^asset:[a-z0-9][a-z0-9-]*$" },
         "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
-        "status": { "enum": ["implemented", "planned", "failed", "unconfirmed"] },
+        "status": {
+          "enum": ["compliant", "unconfirmed", "planned", "failed", "missing", "unknown"],
+          "description": "Статус меры у актива. implemented из правил = compliant здесь."
+        },
         "text": { "type": "string", "minLength": 10, "maxLength": 600 },
         "cites": {
           "type": "array",
           "maxItems": 4,
-          "uniqueItems": true,
           "items": { "type": "string", "pattern": "^doc:[a-z0-9][a-z0-9-]*#c[0-9]{2,3}$" }
         }
       }

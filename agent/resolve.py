@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
 
 from agent.models import (
+    ID_PATTERNS,
     Entity,
     EntityId,
     EntityType,
@@ -50,6 +52,10 @@ NO_HYPHEN_PREFIXES = frozenset({"cat", "ctl"})
 # догадкой: правило, привязанное к canonical-ID, иначе молча сработает не на том.
 CANONICAL_PREFIXES = frozenset({"zone", "cat", "ctl", "req"})
 
+# Документы пишут идентификатор прямо в названии: «Веб-сервер nginx (asset:nginx-s2)».
+# Экстрактор переносит такую строку в `name` целиком, поэтому ID ищется в тексте.
+_ID_TOKEN = re.compile(r"\b(asset|zone|ctl|cat|req|ci|ev):([A-Za-z0-9][A-Za-z0-9._-]*)")
+
 _QUOTES = str.maketrans({char: None for char in "«»„“”\"‘’'`"})
 _WORST = {"EXTRACTED": 0, "INFERRED": 1, "AMBIGUOUS": 2}
 
@@ -66,6 +72,46 @@ class ResolveError(Exception):
 def normalize_name(name: str) -> str:
     """Ключ сравнения имён: регистр, ё, пробелы и кавычки не различаются."""
     return " ".join(name.translate(_QUOTES).casefold().replace("ё", "е").split())
+
+
+# Предикаты, которыми модель описывает одно, а онтология — другое. Пара
+# «предикат + тип объекта»: `implements` от внедрения меры к типу меры значит
+# `instanceOf`, потому что `sec:implements` в онтологии — «мера закрывает
+# требование».
+_PREDICATE_FOR_TYPES: dict[tuple[str, str, str], str] = {
+    ("implements", "ControlImplementation", "Control"): "instanceOf",
+}
+
+
+def name_variants(name: str) -> list[str]:
+    """Нормализованное имя и его части без пояснения в скобках, по порядку доверия."""
+    normalized = normalize_name(name)
+    variants = [normalized]
+    match = re.search(r"\(([^()]*)\)", name)
+    if match is not None:
+        outside = normalize_name(f"{name[: match.start()]} {name[match.end() :]}")
+        inside = normalize_name(match.group(1))
+        if outside and outside != normalized:
+            variants.append(outside)
+        if inside and inside != normalized:
+            variants.append(inside)
+    return variants
+
+
+def split_id(name: str, type_: str) -> tuple[str, str | None]:
+    """Отделить канонический ID от названия: «Имя (asset:x)» → («Имя», «asset:x»)."""
+    prefix = TYPE_PREFIX.get(type_)
+    if prefix is None:
+        return name, None
+    for match in _ID_TOKEN.finditer(name):
+        candidate = match.group(0)
+        if match.group(1) != prefix or not ID_PATTERNS[prefix].match(candidate):
+            continue
+        rest = " ".join(f"{name[: match.start()]} {name[match.end() :]}".split())
+        rest = re.sub(r"[()\[\]]", " ", rest)
+        rest = " ".join(rest.split()).strip(" -—,:;")
+        return (rest or name), candidate
+    return name, None
 
 
 def _auto_id(name: str, type_: str) -> str:
@@ -111,6 +157,8 @@ class AliasTable(BaseModel):
 
     records: list[AliasRecord] = Field(default_factory=list)
     _index: dict[tuple[str, str], str] = PrivateAttr(default_factory=dict)
+    # Алиасы по типу, длинные раньше: имя модели часто длиннее алиаса.
+    _by_type: dict[str, list[tuple[str, str]]] = PrivateAttr(default_factory=dict)
 
     @model_validator(mode="after")
     def _build_index(self) -> AliasTable:
@@ -133,7 +181,13 @@ class AliasTable(BaseModel):
                         f"алиас {key[0]!r} ({key[1]}) задан дважды: {known} и {record.canonical}"
                     )
                 index[key] = record.canonical
+        by_type: dict[str, list[tuple[str, str]]] = {}
+        for (alias, type_), canonical in index.items():
+            by_type.setdefault(type_, []).append((alias, canonical))
+        for items in by_type.values():
+            items.sort(key=lambda pair: (-len(pair[0]), pair[0]))
         self._index = index
+        self._by_type = by_type
         return self
 
     def __len__(self) -> int:
@@ -163,6 +217,23 @@ class AliasTable(BaseModel):
     def canonical_for(self, name: str, type_: str) -> str | None:
         """Канонический ID для имени и типа; `None`, если алиас не задан."""
         return self._index.get((normalize_name(name), type_))
+
+    def canonical_by_prefix(self, name: str, type_: str) -> str | None:
+        """Канонический ID по самому длинному алиасу в начале имени.
+
+        Модель дописывает к готовому имени пояснение и ID актива: «Резервное
+        копирование базы заявителей asset:db-pdn-s2 на asset:bkp-s2». Совпадение
+        обрывается по границе слова, иначе «Резервное копирование баз» стало бы
+        «Резервное копирование базы заявителей».
+        """
+        normalized = normalize_name(name)
+        for alias, canonical in self._by_type.get(type_, []):
+            if not normalized.startswith(alias):
+                continue
+            if len(normalized) > len(alias) and normalized[len(alias)].isalnum():
+                continue
+            return canonical
+        return None
 
 
 class ResolvedRelation(BaseModel):
@@ -272,10 +343,28 @@ def resolve(
                 warnings.append(f"unsupported_type:{entity.type}:{entity.local_id}")
                 continue
 
-            key = (normalize_name(entity.name), entity.type)
-            entity_id = index.get(key)
+            name, explicit = split_id(entity.name, entity.type)
+            key = (normalize_name(name), entity.type)
+            if explicit is None:
+                variants = name_variants(name)
+                hits = {
+                    index[(variant, entity.type)]: variant
+                    for variant in variants
+                    if (variant, entity.type) in index
+                }
+                if len(hits) > 1:
+                    warnings.append(
+                        f"variant_conflict:{key[0]}:{entity.type}:"
+                        + ",".join(variant for _, variant in sorted(hits.items()))
+                    )
+                if hits:
+                    explicit = min(hits.items())[0]
+                if explicit is None:
+                    explicit = aliases.canonical_by_prefix(name, entity.type)
+            entity_id = explicit if explicit is not None else index.get(key)
             if entity_id is not None:
                 from_name = False
+                index.setdefault(key, entity_id)
             else:
                 entity_id = _auto_id(key[0], entity.type)
                 index[key] = entity_id
@@ -285,7 +374,7 @@ def resolve(
             if accumulator is None:
                 accumulator = _Accumulator(
                     entity_id,
-                    seed_names.get(entity_id, entity.name),
+                    seed_names.get(entity_id, name),
                     entity.type,
                     auto_created=from_name,
                 )
@@ -332,22 +421,55 @@ def resolve(
         if entity.confidence == "AMBIGUOUS":
             ambiguous.append(entity_id)
 
+    # Локальные ID живут в пределах документа, а не чанка: реальный экстрактор
+    # связывает сущность из одного чанка со ссылкой на сущность из соседнего.
+    document_scope: dict[tuple[str, str], set[str]] = {}
+    for (chunk_id, local_id), entity_id in local_map.items():
+        document_scope.setdefault((chunk_id.split("#")[0], local_id), set()).add(entity_id)
+
+    def endpoint(extraction: ExtractionResult, local_id: str) -> str | None:
+        found = local_map.get((extraction.chunk_id, local_id))
+        if found is not None:
+            return found
+        candidates = document_scope.get((extraction.document_id, local_id), set())
+        if len(candidates) == 1:
+            return next(iter(candidates))
+        return None
+
     relations: list[ResolvedRelation] = []
     for extraction in ordered:
         for relation in extraction.relations:
-            subject = local_map.get((extraction.chunk_id, relation.from_))
-            target = local_map.get((extraction.chunk_id, relation.to))
+            subject = endpoint(extraction, relation.from_)
+            target = endpoint(extraction, relation.to)
             ends = f"{relation.from_}->{relation.predicate}->{relation.to}"
             if subject is None or target is None:
-                warnings.append(f"dangling_relation:{extraction.chunk_id}:{ends}")
+                clashes = [
+                    local
+                    for local in (relation.from_, relation.to)
+                    if len(document_scope.get((extraction.document_id, local), set())) > 1
+                ]
+                if clashes:
+                    warnings.append(
+                        f"ambiguous_endpoint:{extraction.chunk_id}:{ends}:{','.join(clashes)}"
+                    )
+                else:
+                    warnings.append(f"dangling_relation:{extraction.chunk_id}:{ends}")
                 continue
             if subject == target:
                 warnings.append(f"self_relation:{extraction.chunk_id}:{ends}")
                 continue
+            predicate = _PREDICATE_FOR_TYPES.get(
+                (
+                    relation.predicate,
+                    accumulators[subject].type,
+                    accumulators[target].type,
+                ),
+                relation.predicate,
+            )
             relations.append(
                 ResolvedRelation(
                     subject=subject,
-                    predicate=relation.predicate,
+                    predicate=predicate,
                     object=target,
                     confidence=relation.confidence,
                     source=relation.source,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 from pathlib import Path
 
 import pytest
@@ -270,3 +271,124 @@ def test_offline_run_reports_registry_cost_and_real_latency_keys(tmp_path: Path)
     assert row.metrics["tokens_in"] > 0
     assert row.metrics["latency_p50_ms"] is not None
     assert row.metrics["latency_p95_ms"] is not None
+
+
+# --- живой путь: имя модели на проводе ------------------------------------
+
+
+class _FakeUsage:
+    prompt_tokens = 120
+    completion_tokens = 30
+
+
+class _FakeChoice:
+    def __init__(self, content: str) -> None:
+        self.message = type("_M", (), {"content": content})()
+
+
+class _FakeResponse:
+    def __init__(self, content: str) -> None:
+        self.choices = [_FakeChoice(content)]
+        self.usage = _FakeUsage()
+
+
+def live_answer() -> str:
+    return json.dumps({"findings": [], "notes": []})
+
+
+def test_live_run_sends_provider_model_id_not_the_registry_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """В реестре модель зовётся `deepseek-flash`, у провайдера — `deepseek-v4.1-flash`."""
+    import litellm
+
+    seen: dict[str, object] = {}
+
+    def fake_completion(**kwargs: object) -> _FakeResponse:
+        seen.update(kwargs)
+        return _FakeResponse(live_answer())
+
+    monkeypatch.setattr(litellm, "completion", fake_completion)
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+
+    runs = h.run_matrix(
+        config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"]), offline=False
+    )
+
+    assert seen["model"] == "openai/deepseek-v4.1-flash", "api_id + префикс провайдера"
+    assert seen["api_base"] == "https://api.airub.ru/v1"
+    assert "__deepseek-flash__" in runs[0].run_id
+
+
+def test_both_architectures_ask_the_provider_by_api_id(tmp_path: Path) -> None:
+    config = config_for(tmp_path)
+    registry = h._registry(config)
+
+    extract, explain = h._clients(config, registry, "deepseek-flash", offline=False, scenario="S2")
+
+    assert extract._model == "deepseek-v4.1-flash"
+    assert explain._model == "deepseek-v4.1-flash"
+    assert registry["deepseek-flash"].api_id == "deepseek-v4.1-flash"
+
+
+def test_offline_clients_read_recorded_answers(tmp_path: Path) -> None:
+    config = config_for(tmp_path)
+
+    extract, explain = h._clients(
+        config, h._registry(config), "deepseek-flash", offline=True, scenario="S2"
+    )
+
+    assert extract.__class__.__name__ == "RecordedClient"
+    assert explain.__class__.__name__ == "RecordedClient"
+
+
+# --- фикстуры ветки A ------------------------------------------------------
+
+
+def test_recording_with_many_models_is_refused(tmp_path: Path) -> None:
+    config = config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"])
+    config = config.model_copy(
+        update={
+            "models": ["deepseek-flash", "qwen-plus"],
+            "record_fixtures": True,
+            "fixtures_dir": tmp_path / "fixtures",
+        }
+    )
+
+    with pytest.raises(h.HarnessError) as info:
+        h.run_matrix(config, offline=False)
+
+    assert "по одной модели" in str(info.value)
+
+
+def test_live_llm_only_run_records_a_replayable_fixture(tmp_path: Path, monkeypatch) -> None:
+    import json
+
+    import litellm
+
+    monkeypatch.setattr(
+        litellm,
+        "completion",
+        lambda **_: _FakeResponse(json.dumps({"findings": [], "notes": []})),
+    )
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    config = config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"], repeats=1)
+    config = config.model_copy(
+        update={"record_fixtures": True, "fixtures_dir": tmp_path / "fixtures"}
+    )
+
+    h.run_matrix(config, offline=False)
+
+    from eval.baselines.llm_only import PROMPT_VERSION
+
+    written = list((Path(config.fixtures_dir) / PROMPT_VERSION / "S2").glob("*.json"))
+
+    assert len(written) == 1
+    assert json.loads(written[0].read_text())["request_id"].startswith("llm-only:S2")
+    # и офлайн-прогон этой же ветки теперь читается без сети
+    offline = h.run_matrix(
+        config.model_copy(update={"record_fixtures": False}), offline=True, client=None
+    )
+    assert offline[0].metrics["schema_validity"] == 1.0

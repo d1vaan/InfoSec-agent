@@ -62,6 +62,14 @@ ID есть в корпусе сценария; подграфа в A нет (AD
 падает с сообщением «нет записанных ответов llm-only-v1», числа появляются только
 после живого прогона (T-25).
 
+**Запись фикстур — `record_fixtures` в конфиге прогона.** Живой прогон ветки A
+оборачивается `RecordingClient`: ответ сохраняется в
+`data/fixtures/llm/llm-only-v1/<scenario>/`, и его потом читает
+`RecordedClient`. Первый записанный ответ не перезаписывается — как в
+`data/gold/`. Запись разрешена только при одной модели в прогоне: имя файла
+строится из `request_id` (`llm-only:S2`) и модели не содержит, иначе ответы
+разных моделей смешались бы в одном каталоге (`HarnessError`).
+
 **Конфиги.** `eval/configs/default.yaml` остаётся `architectures: [graph]` —
 это рабочая матрица ветки B. Сравнение A vs B запускается отдельным
 `eval/configs/ab.yaml` с теми же моделями, сценариями и числом повторов.
@@ -87,3 +95,39 @@ ID есть в корпусе сценария; подграфа в A нет (AD
   заглушкой в отчёте неотличима от результата.
 - **Отдельная ветка кода на каждый сценарий** — отклонено: один запрос на весь
   корпус и есть суть baseline.
+
+## Поправка от 2026-12-10: что вскрыл живой прогон
+
+До T-25 ветка A исполнялась только на записанных ответах; первый живой прогон
+потребовал трёх уточнений контракта.
+
+**Словарь `status` — как у оценки.** В первой редакции схемы стояло
+`implemented|planned|failed|unconfirmed` — словарь *меры* из `rules/`. В ответе
+ветки A статус означает то же, что `agent.models.CheckStatus`, и словари
+разошлись: модель, глядя на рубрику, писала `implemented`, а схема его
+отвергала (живой `S2`, `qwen-plus`: отказ после повтора). Теперь схема
+перечисляет `compliant|unconfirmed|planned|failed|missing|unknown`, а
+`rule_block` переводит `implemented` → `compliant` при печати рубрики: модель не
+должна видеть слово, которого нет в схеме. Соответствие `implemented =
+compliant` сказано в системном промпте явно; закреплено тестами
+`test_schema_status_vocabulary_is_the_assessment_one`,
+`test_rule_text_speaks_the_answer_vocabulary`,
+`test_system_prompt_lists_allowed_statuses`.
+
+**`uniqueItems` у `cites` убран.** Провайдер `api.airub.ru` отвергает
+`response_format.json_schema`, если вместе с `uniqueItems` в схеме стоит
+`"type": "array"`: «When the schema contains the fields “uniqueItems”,
+“contains”, “minContains”, or “maxContains”, the type should not be “array”».
+Уникальность теперь обеспечивает постобработка (`dict.fromkeys`): дубли ссылок
+не влияют ни на находку, ни на счёт утверждений
+(`test_duplicate_cites_collapse_without_changing_the_verdict`).
+
+**Имя модели на проводе.** В реестре модель зовётся логически
+(`deepseek-flash`), провайдер знает её как `api_id` (`deepseek-v4.1-flash`), а
+`litellm` для OpenAI-совместимого эндпоинта требует ещё префикс `openai/`.
+Разделение: `run_id`, цены и метрики — по логическому имени; на провод уходит
+`provider_model(api_id, base_url)`. Без этого живой прогон падал на
+`LLM Provider NOT provided`. Закреплено тестами
+`test_live_run_sends_provider_model_id_not_the_registry_name`,
+`test_both_architectures_ask_the_provider_by_api_id` и
+`test_openai_compatible_endpoint_gets_provider_prefix`.

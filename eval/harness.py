@@ -24,7 +24,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from agent.assess import assess
 from agent.build import build_scenario
 from agent.explain import ExplainError, build_subgraph, explain
-from agent.llm.client import LiteLLMClient, LLMClient, LlmResponse, RecordedClient
+from agent.llm.client import (
+    LiteLLMClient,
+    LLMClient,
+    LlmResponse,
+    RecordedClient,
+    RecordingClient,
+)
 from agent.models import Explanation, ExtractionResult, Finding
 from agent.pricing import PricingError, Registry, load_registry
 from agent.runmeta import RULES_PATH
@@ -83,6 +89,7 @@ class Config(BaseModel):
     fixtures_dir: Path = ROOT / "data" / "fixtures" / "llm"
     results_dir: Path = ROOT / "eval" / "results"
     registry: Path = DEFAULT_REGISTRY
+    record_fixtures: bool = False
 
 
 @dataclass
@@ -204,6 +211,11 @@ def _base_url(config: Config) -> str:
     return str(base)
 
 
+def _wire(registry: Registry, model: str) -> str:
+    """Имя модели у провайдера: в реестре оно логическое, на проводе — `api_id`."""
+    return registry[model].api_id
+
+
 def _api_key(config: Config, model: str) -> str:
     price = _registry(config)[model]
     value = os.environ.get(price.api_key_env, "")
@@ -306,7 +318,11 @@ def _one_llm_only(
         if offline:
             client = RecordedClient(Path(config.fixtures_dir) / PROMPT_VERSION / scenario)
         else:
-            client = LiteLLMClient(settings, model)
+            client = LiteLLMClient(settings, _wire(registry, model))
+            if config.record_fixtures:
+                client = RecordingClient(
+                    client, Path(config.fixtures_dir) / PROMPT_VERSION / scenario
+                )
     meter = MeteredClient(inner=client, registry=registry, model=model)
     try:
         run = run_llm_only(
@@ -354,6 +370,22 @@ def _one_llm_only(
     )
 
 
+def _clients(
+    config: Config, registry: Registry, model: str, *, offline: bool, scenario: str
+) -> tuple[LLMClient, LLMClient]:
+    """Пара клиентов ветки `graph`: offline — записанные ответы, иначе облако по `api_id`."""
+    settings = _settings(config, model, offline=offline)
+    if offline:
+        return (
+            RecordedClient(Path(config.fixtures_dir) / "extract-v1" / scenario),
+            RecordedClient(Path(config.fixtures_dir) / "explain-v1" / scenario),
+        )
+    # На провод уходит `api_id` провайдера; логическое имя модели остаётся
+    # в `run_id` и в цене по реестру.
+    wire = _wire(registry, model)
+    return LiteLLMClient(settings, wire), LiteLLMClient(settings, wire)
+
+
 def _one(
     config: Config,
     registry: Registry,
@@ -378,16 +410,9 @@ def _one(
             client=client,
         )
     settings = _settings(config, model, offline=offline)
-    if offline:
-        extract_client: LLMClient = RecordedClient(
-            Path(config.fixtures_dir) / "extract-v1" / scenario
-        )
-        explain_client: LLMClient = RecordedClient(
-            Path(config.fixtures_dir) / "explain-v1" / scenario
-        )
-    else:
-        extract_client = LiteLLMClient(settings, settings.extractor_model)
-        explain_client = LiteLLMClient(settings, settings.explainer_model)
+    extract_client, explain_client = _clients(
+        config, registry, model, offline=offline, scenario=scenario
+    )
 
     meter = MeteredClient(inner=extract_client, registry=registry, model=model)
     summary = build_scenario(
@@ -456,6 +481,11 @@ def run_matrix(
     for architecture in config.architectures:
         if architecture not in ARCHITECTURES:
             raise HarnessError(f"архитектура {architecture}: допустимо {'|'.join(ARCHITECTURES)}")
+    if config.record_fixtures and len(config.models) > 1:
+        raise HarnessError(
+            "запись фикстур — по одной модели за прогон: имя файла не содержит модель, "
+            "иначе ответы разных моделей смешаются в одном каталоге"
+        )
 
     repeats: list[int | None] = (
         [None] if config.repeats == 1 else list(range(1, config.repeats + 1))

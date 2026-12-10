@@ -56,7 +56,7 @@ Predicate = Literal[
 DocumentKind = Literal["registry", "architecture", "policy", "config", "evidence", "noise"]
 Architecture = Literal["graph", "llm_only"]
 
-_ID_PATTERNS: dict[str, re.Pattern[str]] = {
+ID_PATTERNS: dict[str, re.Pattern[str]] = {
     "asset": re.compile(r"^asset:[a-z0-9][a-z0-9-]*$"),
     "zone": re.compile(r"^zone:[a-z0-9][a-z0-9-]*$"),
     "ctl": re.compile(r"^ctl:[A-Za-z][A-Za-z0-9]*$"),
@@ -82,8 +82,8 @@ def _id_validator(*kinds: str):
         if not rest or prefix not in kinds:
             allowed = ", ".join(sorted(kinds))
             raise ValueError(f"недопустимый ID {value!r}: ожидался префикс из [{allowed}]")
-        if not _ID_PATTERNS[prefix].match(value):
-            pattern = _ID_PATTERNS[prefix].pattern
+        if not ID_PATTERNS[prefix].match(value):
+            pattern = ID_PATTERNS[prefix].pattern
             raise ValueError(f"ID {value!r} не соответствует шаблону {pattern}")
         return value
 
@@ -376,6 +376,7 @@ __all__ = [
     "FindingType",
     "Manifest",
     "Predicate",
+    "ID_PATTERNS",
     "RefId",
     "RunResult",
     "ScenarioResult",

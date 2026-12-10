@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from pyshacl import validate as shacl_validate
 from rdflib import RDF, Graph, URIRef
 from rdflib import Literal as RdfLiteral
-from rdflib.namespace import SH, XSD
+from rdflib.namespace import RDFS, SH, XSD
 
 from agent.store import NAMESPACES, GraphStore, StoreError, compact_iri, expand_iri, open_store
 
@@ -83,6 +83,43 @@ def _untag_strings(graph: Graph) -> None:
             graph.add((subject, predicate, RdfLiteral(str(obj))))
 
 
+def _add_ontology_types(data: Graph, ontology: Graph) -> None:
+    """Достроить типы узлов данными онтологии: только классы, без `domain`/`range`.
+
+    Два источника типа узла. Первый — сам узел объявлен в `core.ttl`
+    (`ctl:MFA a sec:Control`): такой тип в графе не записан, но `sh:class`
+    ищет его именно в данных. Второй — `rdfs:subClassOf`: без надклассов
+    `sh:targetClass sec:Asset` не видит ни одного `sec:Database`.
+
+    `rdfs:domain`/`rdfs:range` из онтологии типы не достраивают: иначе объект
+    `sec:implements` (range `sec:Requirement`) становится требованием, и форма
+    требует у актива `sec:code`.
+    """
+    nodes = set(data.subjects()) | set(data.objects(None, None))
+    for node in nodes:
+        for cls in ontology.objects(node, RDF.type):
+            data.add((node, RDF.type, cls))
+
+    parents: dict[URIRef, set[URIRef]] = {}
+    for child, parent in ontology.subject_objects(RDFS.subClassOf):
+        if isinstance(child, URIRef) and isinstance(parent, URIRef):
+            parents.setdefault(child, set()).add(parent)
+
+    def closure(cls: URIRef) -> set[URIRef]:
+        seen: set[URIRef] = set()
+        stack = [cls]
+        while stack:
+            for parent in parents.get(stack.pop(), ()):
+                if parent not in seen:
+                    seen.add(parent)
+                    stack.append(parent)
+        return seen
+
+    for node, cls in list(data.subject_objects(RDF.type)):
+        for parent in closure(cls):
+            data.add((node, RDF.type, parent))
+
+
 def _load(path: Path, what: str) -> Graph:
     if not path.exists():
         raise ValidateError(f"нет файла {what}: {path}")
@@ -124,15 +161,18 @@ def validate(
     shapes: Path = DEFAULT_SHAPES,
     *,
     ontology: Path = DEFAULT_ONTOLOGY,
-    inference: str = "rdfs",
+    inference: str | None = None,
 ) -> ValidationReport:
     """Прогнать формы по графу и вернуть нарушения с карантинным списком."""
     data = _graph_of(store)
     shapes_graph = _load(Path(shapes), "формы")
     ontology_graph = _load(Path(ontology), "онтологию")
 
-    # Онтология нужна отдельным графом: без `rdfs:subClassOf` из core.ttl
-    # `sh:targetClass sec:Asset` не видит ни одного `sec:Database`.
+    # Без `rdfs:subClassOf` из core.ttl `sh:targetClass sec:Asset` не видит ни
+    # одного `sec:Database`, поэтому надклассы проставляются явно. Встроенный
+    # вывод pyshacl (`inference="rdfs"`) сюда не годится: он тянет за собой
+    # `domain`/`range` и перетипизирует узлы (ADR-0012).
+    _add_ontology_types(data, ontology_graph)
     _, results, _ = shacl_validate(
         data,
         shacl_graph=shapes_graph,

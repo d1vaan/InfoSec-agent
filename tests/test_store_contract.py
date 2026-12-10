@@ -125,3 +125,22 @@ def test_compact_iri_is_inverse_of_expand_iri(value: str) -> None:
 
 def test_compact_iri_keeps_unknown_iri() -> None:
     assert compact_iri("https://example.org/x") == "https://example.org/x"
+
+
+# --- пробел в значении: это литерал, а не IRI ------------------------------
+
+QUOTE = "asset:db-pdn-01 — база клиентов, доступ по паролю"
+
+
+def test_value_with_space_stays_a_literal(store) -> None:
+    """Цитата начинается с `asset:` и содержит пробел — IRI из неё не выйдет."""
+    store.add([("stmt:0123456789abcdef", "sec:quote", QUOTE)])
+
+    objects = [obj for _, _, obj in store.triples()]
+
+    assert objects == [QUOTE]
+
+
+def test_subject_with_space_is_rejected(store) -> None:
+    with pytest.raises(StoreError):
+        store.add([("doc:policy 2025", "sec:kind", "policy")])

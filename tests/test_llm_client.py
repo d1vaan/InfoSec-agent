@@ -9,6 +9,7 @@ import pytest
 
 from agent.llm.client import (
     LiteLLMClient,
+    LlmResponse,
     LLMResponseError,
     LLMUnavailable,
     RecordedClient,
@@ -210,3 +211,110 @@ def test_litellm_client_json_array_rejected(monkeypatch: pytest.MonkeyPatch) -> 
         LiteLLMClient(settings(), model="qwen3").json(
             system="s", user="u", schema=SCHEMA, request_id="r1"
         )
+
+
+def test_openai_compatible_endpoint_gets_provider_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
+    """litellm без префикса не знает провайдера: `api_base` — это OpenAI-совместимый эндпоинт."""
+    import litellm
+
+    seen: dict[str, object] = {}
+
+    def capture(**kwargs: object) -> _FakeResponse:
+        seen.update(kwargs)
+        return _FakeResponse(json.dumps(PAYLOAD))
+
+    monkeypatch.setattr(litellm, "completion", capture)
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+    client = LiteLLMClient(
+        settings(llm_backend="cloud", base_url="https://api.airub.ru/v1"),
+        model="deepseek-v4.1-flash",
+    )
+
+    response = client.json(system="s", user="u", schema=SCHEMA, request_id="r1")
+
+    assert seen["model"] == "openai/deepseek-v4.1-flash"
+    assert seen["api_base"] == "https://api.airub.ru/v1"
+    assert response.model == "deepseek-v4.1-flash", "логическое имя не портится префиксом"
+
+
+def test_model_with_provider_prefix_is_left_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    seen: dict[str, object] = {}
+    monkeypatch.setattr(
+        litellm, "completion", lambda **kw: (seen.update(kw), _FakeResponse("{}"))[1]
+    )
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+
+    LiteLLMClient(
+        settings(llm_backend="local", base_url="http://localhost:8000/v1"),
+        model="openai/qwen3-8b",
+    ).json(system="s", user="u", schema=SCHEMA, request_id="r1")
+
+    assert seen["model"] == "openai/qwen3-8b"
+
+
+def test_no_base_url_keeps_model_as_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    import litellm
+
+    seen: dict[str, object] = {}
+    monkeypatch.setattr(
+        litellm, "completion", lambda **kw: (seen.update(kw), _FakeResponse("{}"))[1]
+    )
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+
+    LiteLLMClient(settings(llm_backend="local"), model="gpt-4o-mini").json(
+        system="s", user="u", schema=SCHEMA, request_id="r1"
+    )
+
+    assert seen["model"] == "gpt-4o-mini"
+
+
+# --- запись живого ответа в фикстуру ---------------------------------------
+
+
+class _RecordingInner:
+    def __init__(self, content: str) -> None:
+        self._content = content
+        self.calls = 0
+
+    def json(self, **_kwargs: object) -> LlmResponse:
+        self.calls += 1
+        return LlmResponse(
+            data=json.loads(self._content),
+            model="qwen3",
+            tokens_in=10,
+            tokens_out=5,
+            usd=0.001,
+            seconds=0.5,
+        )
+
+
+def test_recording_client_writes_a_fixture_the_offline_client_reads(tmp_path: Path) -> None:
+    from agent.llm.client import RecordingClient
+
+    inner = _RecordingInner(json.dumps(PAYLOAD))
+    client = RecordingClient(inner, tmp_path)
+
+    live = client.json(system="s", user="u", schema=SCHEMA, request_id="llm-only:S2")
+    replayed = RecordedClient(tmp_path).json(
+        system="s", user="u", schema=SCHEMA, request_id="llm-only:S2"
+    )
+
+    assert live.data == replayed.data == PAYLOAD
+    assert replayed.tokens_in == live.tokens_in
+
+
+def test_recording_client_keeps_the_first_answer(tmp_path: Path) -> None:
+    from agent.llm.client import RecordingClient
+
+    RecordingClient(_RecordingInner(json.dumps(PAYLOAD)), tmp_path).json(
+        system="s", user="u", schema=SCHEMA, request_id="r1"
+    )
+    RecordingClient(_RecordingInner(json.dumps({**PAYLOAD, "warnings": ["иное"]})), tmp_path).json(
+        system="s", user="u", schema=SCHEMA, request_id="r1"
+    )
+
+    replayed = RecordedClient(tmp_path).json(system="s", user="u", schema=SCHEMA, request_id="r1")
+
+    assert replayed.data == PAYLOAD

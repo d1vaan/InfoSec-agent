@@ -10,6 +10,7 @@ import pytest
 from agent.ingest import load_manifest
 from agent.models import EntityId, ExtractionResult, Manifest, SourceRef
 from agent.resolve import (
+    AliasRecord,
     AliasTable,
     ResolveError,
     ResolveResult,
@@ -458,3 +459,296 @@ def test_order_of_extractions_does_not_change_result(
     assert [r.model_dump() for r in forward.relations] == [
         r.model_dump() for r in backward.relations
     ]
+
+
+# --- канонический ID внутри имени -----------------------------------------
+# Живой прогон S2: модель пишет «Веб-сервер nginx портала (asset:nginx-s2)».
+# Сравнение имён буквально такой ответ не узнаёт, и актив уходит в авто-ID.
+
+
+def test_embedded_id_is_extracted_with_the_type_prefix() -> None:
+    from agent.resolve import split_id
+
+    assert split_id("Веб-сервер nginx портала (asset:nginx-s2)", "Host") == (
+        "Веб-сервер nginx портала",
+        "asset:nginx-s2",
+    )
+
+
+def test_embedded_id_works_for_zone_with_trailing_description() -> None:
+    from agent.resolve import split_id
+
+    assert split_id("zone:dev (зона разработки)", "Zone") == ("зона разработки", "zone:dev")
+
+
+def test_bare_id_is_a_name_and_an_id() -> None:
+    from agent.resolve import split_id
+
+    assert split_id("zone:admin", "Zone") == ("zone:admin", "zone:admin")
+
+
+def test_id_of_another_type_is_not_taken() -> None:
+    from agent.resolve import split_id
+
+    assert split_id("База сведений (zone:dmz)", "Database") == ("База сведений (zone:dmz)", None)
+
+
+def test_id_prefix_must_match_the_declared_type() -> None:
+    from agent.resolve import split_id
+
+    assert split_id("Мера (ctl:MFA)", "Database") == ("Мера (ctl:MFA)", None)
+    assert split_id("Мера (ctl:MFA)", "Control") == ("Мера", "ctl:MFA")
+
+
+def test_name_without_id_is_untouched() -> None:
+    from agent.resolve import split_id
+
+    assert split_id("База данных заявителей портала", "Database") == (
+        "База данных заявителей портала",
+        None,
+    )
+
+
+def test_embedded_id_wins_over_the_alias_table(manifest: Manifest, aliases: AliasTable) -> None:
+    result = resolve(
+        [extraction("doc:registry#c00", [("db", "Database", "БД портала (asset:db-pdn-s2)")])],
+        manifest,
+        aliases,
+    )
+
+    assert "asset:db-pdn-s2" in ids(result)
+    assert result.entities["asset:db-pdn-s2"].confidence == "EXTRACTED"
+    assert not [item for item in result.warnings if item.startswith("unmatched_canonical")]
+
+
+def test_embedded_account_id_does_not_become_ambiguous(manifest: Manifest) -> None:
+    """Повтор одного и того же актива в двух документах — не конфликт имён."""
+    result = resolve(
+        [
+            extraction("doc:registry#c00", [("db", "Database", "БД (asset:db-pdn-s2)")]),
+            extraction("doc:registry#c01", [("db", "Database", "asset:db-pdn-s2")]),
+        ],
+        manifest,
+        AliasTable(records=[]),
+    )
+
+    assert ids(result) == {"asset:db-pdn-s2"}
+    assert result.entities["asset:db-pdn-s2"].confidence == "EXTRACTED"
+
+
+# --- local_id из соседнего чанка того же документа -------------------------
+# Живой прогон S2: модель связывает сущности, объявленные в другом чанке
+# документа (`ci_mfa_portal -> applicableTo -> system_portal`). Локальные ID
+# уникальны в пределах документа, а не чанка.
+
+
+def test_relation_may_reference_local_id_from_another_chunk(
+    manifest: Manifest, aliases: AliasTable
+) -> None:
+    result = resolve(
+        [
+            extraction("doc:registry#c00", [("db", "Database", "asset:db-pdn-s2")]),
+            extraction("doc:registry#c02", [("dmz", "Zone", "zone:dmz")], [("db", "hosts", "dmz")]),
+        ],
+        manifest,
+        aliases,
+    )
+
+    assert [(item.subject, item.predicate, item.object) for item in result.relations] == [
+        ("asset:db-pdn-s2", "hosts", "zone:dmz")
+    ]
+    assert not [item for item in result.warnings if item.startswith("dangling_relation")]
+
+
+def test_local_id_from_another_document_still_dangles(
+    manifest: Manifest, aliases: AliasTable
+) -> None:
+    result = resolve(
+        [
+            extraction("doc:registry#c00", [("db", "Database", "asset:db-pdn-s2")]),
+            extraction("doc:policy#c00", [], [("db", "inZone", "dmz")]),
+        ],
+        manifest,
+        aliases,
+    )
+
+    assert result.relations == []
+    assert [item for item in result.warnings if item.startswith("dangling_relation")]
+
+
+def test_same_local_id_in_two_chunks_with_different_ids_is_ambiguous(
+    manifest: Manifest, aliases: AliasTable
+) -> None:
+    result = resolve(
+        [
+            extraction("doc:registry#c00", [("db", "Database", "БД один")]),
+            extraction("doc:registry#c01", [("db", "Database", "БД два")]),
+            extraction(
+                "doc:registry#c02", [("dmz", "Zone", "zone:dmz")], [("db", "inZone", "dmz")]
+            ),
+        ],
+        manifest,
+        aliases,
+    )
+
+    assert result.relations == []
+    assert [item for item in result.warnings if item.startswith("ambiguous_endpoint")]
+
+
+# --- имя с пояснением в скобках -------------------------------------------
+# Документы пишут «Персональные данные (ПДн)», «БД портала (portal_db)»:
+# в скобках — сокращение, которое уже есть в таблице алиасов.
+
+
+def test_alias_in_parentheses_is_matched(aliases: AliasTable) -> None:
+    from agent.resolve import name_variants
+
+    assert name_variants("Персональные данные (ПДн)") == [
+        "персональные данные (пдн)",
+        "персональные данные",
+        "пдн",
+    ]
+
+
+def test_entity_named_with_alias_in_parentheses_gets_canonical_id(
+    manifest: Manifest, aliases: AliasTable
+) -> None:
+    result = resolve(
+        [extraction("doc:registry#c00", [("pdn", "DataCategory", "Персональные данные (ПДн)")])],
+        manifest,
+        aliases,
+    )
+
+    assert "cat:PDn" in ids(result)
+    assert result.entities["cat:PDn"].confidence == "EXTRACTED"
+
+
+def test_unknown_name_with_parentheses_stays_auto(manifest: Manifest, aliases: AliasTable) -> None:
+    result = resolve(
+        [extraction("doc:registry#c00", [("zz", "Zone", "Зона отдыха (внутренняя)")])],
+        manifest,
+        aliases,
+    )
+
+    assert [entity_id for entity_id in ids(result) if entity_id.startswith("zone:")] != ["zone:dmz"]
+    assert all(entity_id.startswith("zone:auto") for entity_id in ids(result))
+
+
+# --- имя, начинающееся с алиаса -------------------------------------------
+# Живой S2: модель дописывает к готовому имени пояснение и ID актива —
+# «Резервное копирование базы заявителей asset:db-pdn-s2 на asset:bkp-s2».
+# Алиас — начало такой строки, и это самое длинное совпадение, а не первое.
+
+
+def test_name_starting_with_alias_gets_canonical_id(
+    manifest: Manifest, aliases: AliasTable
+) -> None:
+    result = resolve(
+        [
+            extraction(
+                "doc:registry#c00",
+                [
+                    (
+                        "backup",
+                        "ControlImplementation",
+                        "Резервное копирование базы заявителей asset:db-pdn-s2 на asset:bkp-s2",
+                    )
+                ],
+            )
+        ],
+        manifest,
+        aliases,
+    )
+
+    assert ids(result) == {"ci:backup-db-01"}
+    assert result.entities["ci:backup-db-01"].confidence == "EXTRACTED"
+
+
+def test_longest_alias_prefix_wins(manifest: Manifest, aliases: AliasTable) -> None:
+    result = resolve(
+        [
+            extraction(
+                "doc:policy#c00",
+                [
+                    (
+                        "av",
+                        "ControlImplementation",
+                        "Антивирусная защита старого портала asset:legacy-s2",
+                    )
+                ],
+            )
+        ],
+        manifest,
+        aliases,
+    )
+
+    assert ids(result) == {"ci:av-legacy-01"}
+
+
+def test_prefix_match_does_not_cut_a_word(manifest: Manifest, aliases: AliasTable) -> None:
+    result = resolve(
+        [
+            extraction(
+                "doc:registry#c00", [("avx", "ControlImplementation", "Резервное копирование баз")]
+            )
+        ],
+        manifest,
+        aliases,
+    )
+
+    assert all(entity_id.startswith("ci:auto") for entity_id in ids(result))
+
+
+def test_the_longer_prefix_beats_the_shorter_one(manifest: Manifest, aliases: AliasTable) -> None:
+    table = AliasTable(
+        records=[
+            AliasRecord(canonical="ci:one", aliases=["Сбор журналов"]),
+            AliasRecord(canonical="ci:two", aliases=["Сбор журналов портала"]),
+        ]
+    )
+
+    result = resolve(
+        [
+            extraction(
+                "doc:policy#c00",
+                [("logs", "ControlImplementation", "Сбор журналов портала и сети")],
+            )
+        ],
+        manifest,
+        table,
+    )
+
+    assert ids(result) == {"ci:two"}
+    assert not [item for item in result.warnings if item.startswith("ambiguous_name")]
+
+
+# --- направление предиката -------------------------------------------------
+# В онтологии `sec:implements` — «мера закрывает требование», а связь внедрения
+# с типом меры задаётся `sec:instanceOf`. Модель пишет «мера реализует тип
+# меры» через `implements`; без нормализации правила не видят внедрений.
+
+
+def test_implementation_of_a_control_type_is_instance_of(
+    manifest: Manifest, aliases: AliasTable
+) -> None:
+    result = resolve(
+        [
+            extraction(
+                "doc:policy#c00",
+                [
+                    ("mfa", "ControlImplementation", "Многофакторная аутентификация портала"),
+                    ("ctl_mfa", "Control", "Многофакторная аутентификация"),
+                    ("db", "Database", "asset:db-pdn-s2"),
+                ],
+                [("mfa", "implements", "ctl_mfa"), ("mfa", "implements", "db")],
+            )
+        ],
+        manifest,
+        aliases,
+    )
+
+    assert [(item.predicate, item.object) for item in result.relations] == [
+        ("implements", "asset:db-pdn-s2"),
+        ("instanceOf", "ctl:MFA"),
+    ]
+    assert not [item for item in result.warnings if item.startswith("predicate_")]
