@@ -722,6 +722,90 @@ def test_the_longer_prefix_beats_the_shorter_one(manifest: Manifest, aliases: Al
     assert not [item for item in result.warnings if item.startswith("ambiguous_name")]
 
 
+# --- T-36: устойчивость resolve к пересказам модели (S1) -------------------
+# Задача: entity_f1 ≥ 0.70 и relation_f1 ≥ 0.60 при именах, отличных от
+# канонических. Тест прогоняет полный пайплайн resolve → materialize → метрика.
+
+
+def test_t36_resolve_survives_paraphrase_names_s1(tmp_path: Path) -> None:
+    """T-36: resolve даёт entity_f1 ≥ 0.70 и relation_f1 ≥ 0.60 при пересказах имён S1."""
+    from agent.build import build_scenario
+    from agent.llm.client import RecordedClient
+    from agent.settings import Settings
+    from agent.store import open_store
+    from eval import metrics as m
+
+    S1 = ROOT / "data" / "scenarios" / "S1"
+    FIXTURES_S1 = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S1"
+    GOLD_S1 = ROOT / "data" / "gold" / "S1.ttl"
+
+    # Словарь пересказов: имена, которые живая модель может выдать вместо
+    # канонических — сокращения, жаргон, частичные имена.
+    RENAME: dict[str, str] = {
+        "Веб-интерфейс реестра обращений": "веб-модуль системы обращений",
+        "Сервер приложений реестра обращений": "сервер приложений",
+        "База данных реестра обращений": "СУБД обращений",
+        "АРМ администратора реестра обращений": "рабочая станция администратора",
+        "Межсетевой экран контура": "межсетевой экран",
+        "Сервер сбора журналов": "SIEM-сервер",
+        "Сервер резервного копирования реестра": "сервер бэкапов",
+        "Служба каталога контура": "домен-контроллер",
+        "Шлюз удалённого доступа": "VPN-шлюз",
+        "Хост перехода": "jump host",
+        "Многофакторная аутентификация": "МФА",
+        "Уникальные учётные записи": "персональные учётки",
+        "Контроль съёмных носителей": "контроль USB-носителей",
+        "Антивирусная защита": "антивирусное ПО",
+        "Резервное копирование": "бэкап",
+        "Централизованный сбор журналов": "централизованный логгинг",
+        "Управление уязвимостями": "менеджмент уязвимостей",
+        "Минимальные привилегии": "минимальные права",
+        "Локальная сеть": "ЛВС",
+        "Административный сегмент": "админ-сегмент",
+        "Интернет-сегмент": "интернет-зона",
+        "Зона мониторинга": "мониторинговая зона",
+        "Зона резервного копирования": "зона бэкапа",
+    }
+
+    class _DirtyClient:
+        """Читает фикстуры S1 и подменяет канонические имена пересказами."""
+
+        def __init__(self, inner: RecordedClient) -> None:
+            self._inner = inner
+
+        def json(self, *, system: str, user: str, schema: dict, request_id: str):
+            resp = self._inner.json(system=system, user=user, schema=schema, request_id=request_id)
+            # Переименовать в data.entities
+            entities = resp.data.get("entities", [])
+            for e in entities:
+                if e.get("name") in RENAME:
+                    e["name"] = RENAME[e["name"]]
+            return resp
+
+    settings = Settings(
+        llm_backend="recorded",
+        extractor_model="recorded",
+        explainer_model="recorded",
+        fixtures_dir=ROOT / "data" / "fixtures" / "llm",
+        prompt_version="v1",
+        graph_dir=tmp_path / "graph",
+        runs_dir=tmp_path / "runs",
+    )
+    inner = RecordedClient(FIXTURES_S1)
+    summary = build_scenario(S1, settings, _DirtyClient(inner), run_date="2026-12-10")
+
+    built = open_store(backend="memory")
+    built.load(summary.graph_path.read_text(encoding="utf-8"))
+    gold = open_store(backend="memory")
+    gold.load(GOLD_S1.read_text(encoding="utf-8"))
+
+    scores = m.extraction_scores(gold, built)
+    assert scores["entity_f1"] is not None
+    assert scores["relation_f1"] is not None
+    assert scores["entity_f1"] >= 0.70, f"entity_f1={scores['entity_f1']:.4f} < 0.70"
+    assert scores["relation_f1"] >= 0.60, f"relation_f1={scores['relation_f1']:.4f} < 0.60"
+
+
 # --- направление предиката -------------------------------------------------
 # В онтологии `sec:implements` — «мера закрывает требование», а связь внедрения
 # с типом меры задаётся `sec:instanceOf`. Модель пишет «мера реализует тип
