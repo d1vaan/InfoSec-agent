@@ -324,6 +324,7 @@ class ScenarioResult(_Strict):
     findings: list[Finding] = Field(default_factory=list)
     coverage: Coverage
     metrics: dict[str, float] = Field(default_factory=dict)
+    metrics_undefined: list[str] = Field(default_factory=list)
 
 
 class RunResult(_Strict):
@@ -340,6 +341,7 @@ class RunResult(_Strict):
     metrics: dict[str, float] = Field(default_factory=dict)
     costs: dict[str, float] = Field(default_factory=dict)
     started_at: datetime | None = None
+    repeat: int = Field(default=0, ge=0)
 
 
 __all__ = [

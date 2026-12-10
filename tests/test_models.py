@@ -9,6 +9,7 @@ from agent.models import (
     ChecklistRow,
     Chunk,
     Claim,
+    Coverage,
     Document,
     Entity,
     Explanation,
@@ -17,6 +18,7 @@ from agent.models import (
     Finding,
     Manifest,
     RunResult,
+    ScenarioResult,
     SourceRef,
     Statement,
 )
@@ -238,6 +240,42 @@ def test_run_result_requires_metadata() -> None:
 
     payload["model_version"] = "2025-11"
     assert RunResult.model_validate(payload).model == "qwen3"
+
+
+def test_run_result_records_repeat() -> None:
+    payload = {
+        "run_id": "20261209T1200__qwen3__graph__t0",
+        "architecture": "graph",
+        "model": "qwen3",
+        "model_version": "2025-11",
+        "prompt_version": "extract-v1",
+        "temperature": 0.0,
+        "corpus_hash": "a" * 64,
+        "rules_version": "1",
+        "ontology_version": "0.1.0",
+    }
+
+    assert RunResult.model_validate(payload).repeat == 0
+
+    payload["repeat"] = 2
+    assert RunResult.model_validate(payload).repeat == 2
+
+    payload["repeat"] = -1
+    with pytest.raises(ValidationError):
+        RunResult.model_validate(payload)
+
+
+def test_scenario_result_keeps_undefined_metrics_apart_from_zero() -> None:
+    # Ноль означал бы измеренное отсутствие; «не определено» — отдельный список,
+    # иначе оно попадёт в CSV как число и в сравнение моделей как результат.
+    result = ScenarioResult(
+        coverage=Coverage(coverage=1.0, data_coverage=1.0),
+        metrics={"finding_recall": 1.0},
+        metrics_undefined=["entity_f1"],
+    )
+
+    assert result.metrics == {"finding_recall": 1.0}
+    assert result.metrics_undefined == ["entity_f1"]
 
 
 def test_source_ref_requires_quote() -> None:

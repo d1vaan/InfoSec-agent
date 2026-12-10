@@ -23,7 +23,7 @@ from agent.settings import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 12, 9, 15, 30, 5, tzinfo=UTC)
-RUN_ID = re.compile(r"^\d{8}T\d{6}Z__[A-Za-z0-9._-]+__(graph|llm_only)__t[0-9.]+$")
+RUN_ID = re.compile(r"^\d{8}T\d{6}Z__[A-Za-z0-9._-]+__(graph|llm_only)__t[0-9.]+(__r[1-9][0-9]*)?$")
 
 
 def settings_for(**overrides: object) -> Settings:
@@ -307,6 +307,33 @@ def test_parse_run_id_rejects_malformed() -> None:
     for value in ("", "20261209T153005Z__qwen3__graph", "not-a-run-id", "x__y__graph__t0"):
         with pytest.raises(RunMetaError):
             parse_run_id(value)
+
+
+def test_repeat_gets_its_own_run_id(tmp_path: Path) -> None:
+    directory = corpus(tmp_path)
+    settings = settings_for()
+
+    base = build_run_meta(settings, directory, architecture="graph", now=NOW)
+    repeated = build_run_meta(settings, directory, architecture="graph", now=NOW, repeat=2)
+
+    assert base.run_id == "20261209T153005Z__qwen3-8b__graph__t0"
+    assert repeated.run_id == "20261209T153005Z__qwen3-8b__graph__t0__r2"
+    assert parse_run_id(repeated.run_id).repeat == 2
+    assert parse_run_id(base.run_id).repeat == 0
+    assert RUN_ID.match(base.run_id) and RUN_ID.match(repeated.run_id)
+
+
+def test_repeat_numbering_starts_from_one(tmp_path: Path) -> None:
+    directory = corpus(tmp_path)
+
+    for value in (0, -1):
+        with pytest.raises(RunMetaError, match="repeat"):
+            build_run_meta(settings_for(), directory, architecture="graph", now=NOW, repeat=value)
+
+
+def test_parse_run_id_rejects_unknown_repeat() -> None:
+    with pytest.raises(RunMetaError, match="repeat"):
+        parse_run_id("20261209T153005Z__qwen3__graph__t0__x2")
 
 
 # --- валидация RunMeta ----------------------------------------------------

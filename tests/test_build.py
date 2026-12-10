@@ -199,6 +199,32 @@ def test_repeat_build_is_served_from_cache(tmp_path: Path) -> None:
     assert second.canonical_hash == first.canonical_hash
 
 
+def test_build_numbered_repeat_gets_its_own_directory(tmp_path: Path) -> None:
+    settings = settings_for(tmp_path)
+    client = RecordedClient(FIXTURES)
+
+    base = build_scenario(S9, settings, client, run_date=RUN_DATE, now=NOW)
+    repeat = build_scenario(S9, settings, client, run_date=RUN_DATE, now=NOW, repeat=2)
+
+    assert base.run_id == "20261209T153005Z__recorded__graph__t0"
+    assert repeat.run_id.endswith("__r2")
+    assert repeat.shacl_path.parent != base.shacl_path.parent
+    assert repeat.corpus_hash == base.corpus_hash
+
+
+def test_build_without_cache_asks_the_model_again(tmp_path: Path) -> None:
+    """Живой повтор обязан быть независимым: тот же ответ модели — не измерение."""
+    settings = settings_for(tmp_path)
+    client = CountingClient(RecordedClient(FIXTURES))
+
+    build_scenario(S9, settings, client, run_date=RUN_DATE, now=NOW, use_cache=False)
+    calls_after_first = client.calls
+    build_scenario(S9, settings, client, run_date=RUN_DATE, now=NOW, repeat=2, use_cache=False)
+
+    assert calls_after_first == 6
+    assert client.calls == 2 * calls_after_first
+
+
 def test_build_quarantines_failed_chunk_and_continues(tmp_path: Path) -> None:
     scenario = bulk_scenario(tmp_path)
     chunks = ingest_scenario(scenario).chunks

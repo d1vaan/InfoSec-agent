@@ -36,10 +36,10 @@ Gold содержит только сущности (тип и канониче�
 
 | Метрика | Формула |
 |---|---|
-| Entity P/R/F1 | точное совпадение `(type, normalized_name)` |
-| Relation P/R/F1 | совпадение `(subject, predicate, object)` с учётом алиасов |
-| Source accuracy | доля сущностей, чья цитата реально есть в чанке |
-| Schema validity | доля ответов, прошедших схему с первой попытки |
+| Entity P/R/F1 | точное совпадение `(type, canonical_id)` после resolve; `sec:Statement` и `sec:Document` — провенанс, не сущности |
+| Relation P/R/F1 | совпадение `(subject, predicate, object)` по шести связям gold (`inZone`, `runsOn`, `processes`, `instanceOf`, `protects`, `evidencedBy`), без реификации |
+| Source accuracy | доля фактов (сущности + связи), чья цитата реально есть в чанке: `1 − предупреждения quote_not_found / факты` |
+| Schema validity | доля ответов, прошедших схему с первой попытки: `1 − вызовы с повторным request_id / все вызовы` |
 
 ### Оценка (vs expected findings)
 
@@ -48,7 +48,15 @@ Gold содержит только сущности (тип и канониче�
 | Finding recall | доля ожидаемых находок, которые агент выдал |
 | Finding precision | доля выданных находок, которые ожидались (без `forbidden`) |
 | Severity accuracy | совпадение severity у найденных |
-| Unconfirmed recall | доля кейсов «должно быть не подтверждено», где агент так и сказал |
+| Unconfirmed recall | доля ассертов «должно быть не подтверждено», где выданная находка тоже `unconfirmed`; нет таких ассертов → «не определено» |
+
+Сопоставление — по паре `(rule, asset)`: правило плюс актив однозначно задают
+находку, а `id` датасета и `id` агента могут разойтись. Запрещающий ассерт
+(`forbidden: true`) в полноту не входит: срабатывание по нему — ложное, оно
+попадает в знаменатель точности.
+
+Сценарий без gold-графа (S2, S3) не оценивается по извлечению: `entity_f1` и
+`relation_f1` там «не определено», а не ноль — gold есть только у S1 (`docs/12`).
 
 ### Объяснимость
 
@@ -125,6 +133,11 @@ run_id,architecture,model,scenario,entity_f1,relation_f1,source_acc,
 finding_recall,finding_precision,severity_acc,citation_cov,unsupported_rate,
 latency_p50_ms,latency_p95_ms,usd,tokens_in,tokens_out,stability
 ```
+
+Пустая ячейка означает «не определено», а не ноль: те же имена приходят в
+`ScenarioResult.metrics_undefined` (`docs/03` §8, ADR-0009). Прогон без сети:
+`python -m eval.harness --offline --config eval/configs/default.yaml` — тот же
+путь кода на записанных ответах `data/fixtures/llm/`.
 
 ## Рубрика человеческой оценки (1–5)
 

@@ -198,8 +198,14 @@ documents:
 ## 8. Результат прогона — `eval/results/<run_id>.json`
 
 ```python
+class ScenarioResult(BaseModel):
+    findings: list[Finding]
+    coverage: Coverage
+    metrics: dict[str, float]          # только числа
+    metrics_undefined: list[str]       # имена метрик без значения, не нули
+
 class RunResult(BaseModel):
-    run_id: str                 # 20261210T1200__qwen3-max__graph__t0
+    run_id: str                 # 20261210T1200__qwen3-max__graph__t0[__r2]
     architecture: Literal["graph","llm_only"]
     model: str
     model_version: str
@@ -211,10 +217,16 @@ class RunResult(BaseModel):
     scenarios: dict[str, ScenarioResult]
     metrics: dict[str, float]
     costs: dict[str, float]     # tokens_in, tokens_out, usd, seconds
+    repeat: int                 # 0 — базовый прогон, N — повтор
 ```
 
 `run_id` собирается из этих же полей — прогон без полного набора метаданных
-недействителен.
+недействителен. Пятая часть `__rN` появляется только у повторов измерения
+(`repeat ≥ 1`), чтобы повтор не перезаписал каталог базового прогона.
+
+Метрика без знаменателя (нет повторов, нет положительных ассертов, нет gold)
+**отсутствует** в `metrics` и названа в `metrics_undefined` — ноль означал бы
+измеренное отсутствие, которого в этом случае нет (`docs/05`, ADR-0009).
 
 ## 9. Соглашения
 

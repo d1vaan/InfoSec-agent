@@ -67,6 +67,7 @@ class BuildSummary(BaseModel):
     extractions_path: Path
     run_meta_path: Path
     warnings: list[str] = Field(default_factory=list)
+    repeat: int = 0
 
 
 def _prompt_version(settings: Settings) -> str:
@@ -111,8 +112,15 @@ def build_scenario(
     *,
     run_date: date | None = None,
     now: datetime | None = None,
+    repeat: int | None = None,
+    use_cache: bool = True,
 ) -> BuildSummary:
-    """Собрать граф сценария и записать граф, отчёт SHACL, извлечения и паспорт."""
+    """Собрать граф сценария и записать граф, отчёт SHACL, извлечения и паспорт.
+
+    `use_cache=False` — каждый вызов модели идёт в провайдера: живой повтор
+    измерения не должен получать ответ из кэша. `repeat` нумерует повторы,
+    чтобы они не перезаписывали каталог прогона друг друга.
+    """
     scenario_dir = Path(scenario_dir)
     ingested = ingest_scenario(scenario_dir)
     scenario_id = ingested.manifest.id
@@ -123,11 +131,14 @@ def build_scenario(
         architecture="graph",
         now=now,
         extra_dirs=[ingested.noise_dir] if ingested.noise_dir else [],
+        repeat=repeat,
     )
 
     prompt_version = _prompt_version(settings)
     cache = JsonCache(settings.runs_dir / "cache")
     client = CachedClient(llm, cache, model=settings.extractor_model, prompt_version=prompt_version)
+    if not use_cache:
+        client = llm
     extractions, quarantined, warnings = _extract_all(
         ingested.chunks, client, prompt_version=prompt_version
     )
@@ -188,6 +199,7 @@ def build_scenario(
         extractions_path=extractions_path,
         run_meta_path=run_meta_path,
         warnings=sorted(warnings),
+        repeat=meta.repeat,
     )
 
 

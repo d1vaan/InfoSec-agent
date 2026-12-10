@@ -54,6 +54,7 @@ class RunMeta:
     rules_version: str
     ontology_version: str
     started_at: datetime
+    repeat: int = 0  # 0 — базовый прогон; N≥1 — повтор с суффиксом __rN в run_id
 
     def __post_init__(self) -> None:
         for field in (
@@ -71,6 +72,8 @@ class RunMeta:
             raise RunMetaError("architecture", f"допустимо {'|'.join(_ARCHITECTURES)}")
         if self.temperature < 0:
             raise RunMetaError("temperature", "температура не может быть отрицательной")
+        if self.repeat < 0:
+            raise RunMetaError("repeat", "номер повтора не может быть отрицательным")
         if not _SHA256_RE.match(self.corpus_hash):
             raise RunMetaError("corpus_hash", "ожидается sha256 в нижнем регистре")
         if self.started_at.tzinfo is None:
@@ -85,6 +88,7 @@ class RunIdParts:
     model: str
     architecture: str
     temperature: float
+    repeat: int = 0
 
 
 def corpus_hash(paths: Iterable[Path], *, root: Path | None = None) -> str:
@@ -168,14 +172,19 @@ def build_run_meta(
     model_version: str | None = None,
     now: datetime | None = None,
     extra_dirs: Iterable[Path] = (),
+    repeat: int | None = None,
 ) -> RunMeta:
     """Собрать паспорт прогона по настройкам и каталогу корпуса.
 
     `extra_dirs` — каталоги, чьи файлы тоже входят в прогон (общий шум): они
     попадают в тот же хэш корпуса, иначе два разных корпуса получат один паспорт.
+    `repeat` — номер повтора измерения: `None` — основной прогон, `n ≥ 1` — повтор
+    с суффиксом `__rn` в `run_id`, чтобы повтор не перезаписал основной прогон.
     """
     if architecture not in _ARCHITECTURES:
         raise RunMetaError("architecture", f"допустимо {'|'.join(_ARCHITECTURES)}")
+    if repeat is not None and repeat < 1:
+        raise RunMetaError("repeat", f"номер повтора начинается с 1: {repeat}")
 
     directory = Path(corpus)
     if not directory.is_dir():
@@ -199,14 +208,15 @@ def build_run_meta(
     started_at = started_at.astimezone(UTC).replace(microsecond=0)
 
     run_model = model or settings.extractor_model
-    run_id = "__".join(
-        (
-            started_at.strftime(RUN_ID_TS),
-            _slug(run_model),
-            architecture,
-            f"t{_temperature_tag(settings.temperature)}",
-        )
-    )
+    parts = [
+        started_at.strftime(RUN_ID_TS),
+        _slug(run_model),
+        architecture,
+        f"t{_temperature_tag(settings.temperature)}",
+    ]
+    if repeat:
+        parts.append(f"r{repeat}")
+    run_id = "__".join(parts)
     return RunMeta(
         run_id=run_id,
         architecture=architecture,
@@ -218,15 +228,22 @@ def build_run_meta(
         rules_version=rules_version(),
         ontology_version=ontology_version(),
         started_at=started_at,
+        repeat=repeat or 0,
     )
 
 
 def parse_run_id(run_id: str) -> RunIdParts:
     """Разобрать `run_id` обратно в компоненты; модель — slug, а не исходная строка."""
     parts = run_id.split("__")
-    if len(parts) != 4:
-        raise RunMetaError("run_id", f"ожидается 4 части через '__': {run_id!r}")
-    stamp, model, architecture, temperature = parts
+    if len(parts) not in (4, 5):
+        raise RunMetaError("run_id", f"ожидается 4 или 5 частей через '__': {run_id!r}")
+    stamp, model, architecture, temperature = parts[:4]
+    repeat = 0
+    if len(parts) == 5:
+        tag = parts[4]
+        if not re.fullmatch(r"r[1-9][0-9]*", tag):
+            raise RunMetaError("repeat", f"нет номера повтора: {tag!r}")
+        repeat = int(tag[1:])
     if not model:
         raise RunMetaError("run_id", "пустое имя модели")
     if architecture not in _ARCHITECTURES:
@@ -244,7 +261,11 @@ def parse_run_id(run_id: str) -> RunIdParts:
     if value < 0:
         raise RunMetaError("run_id", "температура не может быть отрицательной")
     return RunIdParts(
-        started_at=started_at, model=model, architecture=architecture, temperature=value
+        started_at=started_at,
+        model=model,
+        architecture=architecture,
+        temperature=value,
+        repeat=repeat,
     )
 
 
