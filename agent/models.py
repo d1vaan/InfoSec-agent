@@ -327,6 +327,15 @@ class ScenarioResult(_Strict):
     metrics_undefined: list[str] = Field(default_factory=list)
 
 
+class AdmissionStats(_Strict):
+    """Счётчики приёмки за прогон: что отбито и сколько раз модель переспросили."""
+
+    retried: int = Field(default=0, ge=0)
+    refused_chunks: int = Field(default=0, ge=0)
+    dropped_relations: int = Field(default=0, ge=0)
+    dropped_entities: int = Field(default=0, ge=0)
+
+
 class RunResult(_Strict):
     run_id: str = Field(min_length=1)
     architecture: Architecture
@@ -342,9 +351,11 @@ class RunResult(_Strict):
     costs: dict[str, float] = Field(default_factory=dict)
     started_at: datetime | None = None
     repeat: int = Field(default=0, ge=0)
+    admission: AdmissionStats = Field(default_factory=AdmissionStats)
 
 
 __all__ = [
+    "AdmissionStats",
     "Architecture",
     "AssessmentResult",
     "AssetId",

@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://uniit.ru/schemas/extraction.schema.json",
+  "$id": "https://uniit.ru/schemas/extraction.schema.v2.json",
   "title": "ExtractionResult",
-  "description": "Ответ LLM-экстрактора на один чанк документа.",
+  "version": 2,
+  "description": "Ответ LLM-экстрактора на один чанк документа. v2: у ControlImplementation обязательны attributes.status (4 значения) и необязательный attributes.status_text (ADR-0013).",
   "type": "object",
   "additionalProperties": false,
   "required": ["document_id", "chunk_id", "entities", "relations"],
@@ -64,7 +65,30 @@
           "default": "EXTRACTED"
         },
         "source": { "$ref": "#/$defs/source" }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "type": { "const": "ControlImplementation" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["attributes"],
+            "properties": {
+              "attributes": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": {
+                    "enum": ["planned", "implemented", "failed", "unconfirmed"]
+                  },
+                  "status_text": { "type": "string", "minLength": 3, "maxLength": 500 }
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "relation": {
       "type": "object",

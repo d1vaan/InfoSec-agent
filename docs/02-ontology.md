@@ -1,7 +1,7 @@
 # 02. Онтология
 
 Источник правды: `ontology/core.ttl` (классы и свойства), `ontology/shapes.ttl`
-(SHACL). Версия 0.1.2. Расширение — только через ADR.
+(SHACL). Версия 0.1.3. Расширение — только через ADR.
 
 Таблицы ниже объясняют смысл и не являются перечнем: при расхождении верна
 онтология, а таблица правится.
@@ -48,8 +48,8 @@
 | Свойство | Домен → Рейндж | Смысл |
 |---|---|---|
 | `inZone` | `System`/`Asset` → `Zone` | принадлежность зоне |
-| `hosts` | `Host` → `Service`/`Application`/`Database` | что запущено на хосте |
-| `runsOn` | `Service`/`Application`/`Database` → `Host` | обратная к `hosts` |
+| `hosts` | `Asset` → `Asset` | что размещено на активе (носителе) |
+| `runsOn` | `Asset` → `Asset` | обратная к `hosts`: на чём исполняется сервис |
 | `processes` | `Asset` → `DataCategory` | какие данные обрабатывает |
 | `requires` | `System` → `Requirement` | применимые требования |
 | `applicableTo` | `Requirement` → `Asset` (класс) | к чему применимо |

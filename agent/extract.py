@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Collection
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, get_args
@@ -12,6 +13,7 @@ import jsonschema
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from pydantic import ValidationError
 
+from agent.admission import check_admission
 from agent.llm.client import LLMClient
 from agent.models import Chunk, EntityType, ExtractionResult, Predicate
 
@@ -167,10 +169,12 @@ def extract_chunk(
     *,
     schema: dict[str, Any],
     prompt_version: str = PROMPT_VERSION,
+    known_controls: Collection[str] | None = None,
 ) -> ExtractionResult:
-    """Извлечь факты из чанка; при ошибке валидации — один повтор, затем отказ."""
+    """Извлечь факты из чанка; при нарушении контракта — один повтор, затем отказ."""
     system, user = build_prompt(chunk, prompt_version=prompt_version)
     errors: list[str] = []
+    retried_admission = False
 
     for attempt in range(_MAX_ATTEMPTS):
         prompt = (
@@ -182,7 +186,22 @@ def extract_chunk(
         except ExtractionError as exc:
             errors = exc.errors
             continue
-        return check_quotes(result, chunk)
+
+        report = check_admission(result, known_controls=known_controls)
+        if report.refused:
+            errors = [item.message for item in report.violations if item.level == 1]
+            continue
+        if report.violations and attempt + 1 < _MAX_ATTEMPTS:
+            errors = [report.retry_hint]
+            retried_admission = True
+            continue
+
+        accepted = report.result
+        if retried_admission:
+            accepted = accepted.model_copy(
+                update={"warnings": [*accepted.warnings, "admission_retried"]}
+            )
+        return check_quotes(accepted, chunk)
 
     raise ExtractionError(chunk.id, errors)
 

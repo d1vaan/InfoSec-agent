@@ -44,6 +44,7 @@ make demo               # сквозной прогон S2 + UI
 | [`docs/11-requirements.md`](docs/11-requirements.md) | все | требования FR/NFR, приёмка, состав поставки, трассировка |
 | [`docs/12-protocol.md`](docs/12-protocol.md) | Р3, лид | гипотезы, пороги и правила анализа эксперимента |
 | [`docs/13-build-plan.md`](docs/13-build-plan.md) | агенты-разработчики | юниты, их контракты и порядок сборки |
+| [`docs/14-spec-extract-contract.md`](docs/14-spec-extract-contract.md) | Р2, Р3 | спецификация доработок контракта «текст → база» (СП-1…СП-3) |
 | [`docs/prompts/impl-plan.md`](docs/prompts/impl-plan.md) | агенты-разработчики | промт для технического плана сборки (юниты, контракты, срезы) |
 | [`docs/adr/`](docs/adr/) | все | принятые решения и их причины |
 

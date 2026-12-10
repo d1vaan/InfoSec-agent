@@ -170,7 +170,7 @@ def test_build_writes_graph_shacl_and_extractions(tmp_path: Path) -> None:
     assert meta["architecture"] == "graph"
     assert meta["prompt_version"] == "v1"
     assert meta["rules_version"] == "1"
-    assert meta["ontology_version"] == "0.1.2"
+    assert meta["ontology_version"] == "0.1.3"
     assert meta["corpus_hash"] == summary.corpus_hash
 
 

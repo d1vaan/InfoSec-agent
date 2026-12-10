@@ -16,7 +16,7 @@ from agent.graph import materialize
 from agent.ingest import IngestError, ingest_scenario
 from agent.llm.cache import CachedClient, JsonCache
 from agent.llm.client import LiteLLMClient, LLMClient, LLMUnavailable, RecordedClient
-from agent.models import ExtractionResult
+from agent.models import AdmissionStats, ExtractionResult
 from agent.resolve import AliasTable, ResolveError, resolve
 from agent.runmeta import RunMetaError, build_run_meta
 from agent.settings import Settings, SettingsError, load_settings
@@ -68,6 +68,7 @@ class BuildSummary(BaseModel):
     run_meta_path: Path
     warnings: list[str] = Field(default_factory=list)
     repeat: int = 0
+    admission: AdmissionStats = Field(default_factory=AdmissionStats)
 
 
 def _prompt_version(settings: Settings) -> str:
@@ -80,24 +81,35 @@ def _extract_all(
     client: LLMClient,
     *,
     prompt_version: str,
-) -> tuple[list[ExtractionResult], list[str], list[str]]:
+) -> tuple[list[ExtractionResult], list[str], list[str], AdmissionStats]:
     """Извлечь факты по чанкам; отказ по чанку не останавливает прогон."""
     schema = extraction_schema()
     extractions: list[ExtractionResult] = []
     quarantined: list[str] = []
     warnings: list[str] = []
+    admission = AdmissionStats()
 
     for chunk in chunks:
         try:
             result = extract_chunk(chunk, client, schema=schema, prompt_version=prompt_version)
         except _RECOVERABLE as exc:
             quarantined.append(chunk.id)
+            if isinstance(exc, ExtractionError):
+                admission.refused_chunks += 1
             warnings.append(f"chunk_quarantined:{chunk.id}:{exc}")
             continue
         extractions.append(result)
         warnings.extend(f"{chunk.id}:{warning}" for warning in result.warnings)
+        if "admission_retried" in result.warnings:
+            admission.retried += 1
+        admission.dropped_relations += sum(
+            1 for item in result.warnings if item.startswith("admission_dropped:rel:")
+        )
+        admission.dropped_entities += sum(
+            1 for item in result.warnings if item.startswith("admission_dropped:entity:")
+        )
 
-    return extractions, quarantined, warnings
+    return extractions, quarantined, warnings, admission
 
 
 def _write(path: Path, text: str) -> None:
@@ -139,7 +151,7 @@ def build_scenario(
     client = CachedClient(llm, cache, model=settings.extractor_model, prompt_version=prompt_version)
     if not use_cache:
         client = llm
-    extractions, quarantined, warnings = _extract_all(
+    extractions, quarantined, warnings, admission = _extract_all(
         ingested.chunks, client, prompt_version=prompt_version
     )
     warnings.extend(f"ingest:{item}" for item in ingested.warnings)
@@ -176,7 +188,16 @@ def build_scenario(
         extractions_path,
         _dump([item.model_dump(mode="json") for item in extractions]),
     )
-    _write(run_meta_path, _dump({**asdict(meta), "scenario": scenario_id}))
+    _write(
+        run_meta_path,
+        _dump(
+            {
+                **asdict(meta),
+                "scenario": scenario_id,
+                "admission": admission.model_dump(mode="json"),
+            }
+        ),
+    )
 
     return BuildSummary(
         scenario_id=scenario_id,
@@ -200,6 +221,7 @@ def build_scenario(
         run_meta_path=run_meta_path,
         warnings=sorted(warnings),
         repeat=meta.repeat,
+        admission=admission,
     )
 
 

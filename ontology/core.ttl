@@ -12,7 +12,7 @@
 <https://uniit.ru/ontology/sec> a owl:Ontology ;
     rdfs:label "Security Assessment Ontology"@en ;
     rdfs:label "Онтология оценки защищённости"@ru ;
-    owl:versionInfo "0.1.2" ;
+    owl:versionInfo "0.1.3" ;
     rdfs:comment "Версия фиксируется в метаданных каждого прогона. Расширение — только через ADR."@ru .
 
 # ─────────────────────────────────────────────────────────────
@@ -108,14 +108,16 @@ sec:inZone a owl:ObjectProperty ;
     rdfs:label "находится в зоне"@ru .
 
 sec:hosts a owl:ObjectProperty ;
-    rdfs:domain sec:Host ;
+    rdfs:domain sec:Asset ;
     rdfs:range sec:Asset ;
     owl:inverseOf sec:runsOn ;
+    rdfs:comment "Актив размещает сервис: хост или сетевое устройство (шлюз на межсетевом экране)."@ru ;
     rdfs:label "размещает"@ru .
 
 sec:runsOn a owl:ObjectProperty ;
     rdfs:domain sec:Asset ;
-    rdfs:range sec:Host ;
+    rdfs:range sec:Asset ;
+    rdfs:comment "Сервис исполняется на активе: хосте или сетевом устройстве. Не любой актив годится в носители (ADR-0016)."@ru ;
     rdfs:label "запущен на"@ru .
 
 sec:processes a owl:ObjectProperty ;

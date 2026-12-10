@@ -5,7 +5,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 
-# Валидация запускается с inference='rdfs', иначе subClassOf-таргеты не сработают.
+# Надклассы проставляются явно из `core.ttl`, а не через inference='rdfs': встроенный
+# вывод тянет domain/range и перетипизирует узлы (`agent/validate.py`, ADR-0012).
 # sh:Violation → сущность в карантин, оценка не считается.
 # sh:Warning  → попадает в отчёт как риск качества данных.
 
