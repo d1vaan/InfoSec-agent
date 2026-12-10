@@ -153,6 +153,22 @@ def test_unconfirmed_reports_each_implementation_once() -> None:
     assert found == {"fnd:X-UNCONFIRMED-mfa-01", "fnd:X-UNCONFIRMED-logs-01"}
 
 
+def test_unconfirmed_deduplicates_suffix_collision() -> None:
+    """Два CI с одинаковым auto-ID не бросают MetaError, а нумеруются."""
+    # Одинаковый slug → одинаковый суффикс → без дедупликации была бы коллизия ID.
+    store = store_of(
+        asset(),
+        control(slug="auto-dcf8d2d3"),
+        control(slug="auto-dcf8d2d3", protects="asset:db01"),
+    )
+
+    # Не должно бросить MetaError
+    findings = unconfirmed(store, RULES["X-UNCONFIRMED"])
+    ids = {item.id for item in findings}
+    # Оба ID уникальны
+    assert len(ids) == len(findings)
+
+
 # --- X-CONTRADICTION ------------------------------------------------------
 
 

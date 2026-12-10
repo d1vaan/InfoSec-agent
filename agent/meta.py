@@ -75,15 +75,20 @@ def unconfirmed(store: GraphStore, rule: Rule) -> list[Finding]:
 }"""
     )
     findings: list[Finding] = []
+    seen_suffixes: dict[str, int] = {}
     for row in sorted(rows, key=lambda item: compact_iri(item["ci"])):
         ci = compact_iri(row["ci"])
         asset = compact_iri(row["asset"]) if row.get("asset") else None
         ctl = compact_iri(row["ctl"])
         target = asset or "активу без владельца"
+        base_suffix = ci.partition(":")[2]
+        count = seen_suffixes.get(base_suffix, 0)
+        seen_suffixes[base_suffix] = count + 1
+        suffix = base_suffix if count == 0 else f"{base_suffix}-{count}"
         findings.append(
             _finding(
                 rule,
-                suffix=ci.partition(":")[2],
+                suffix=suffix,
                 subject=ci,
                 justified_by={ci, ctl} | ({asset} if asset else set()),
                 message=(
