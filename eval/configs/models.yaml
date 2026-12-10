@@ -22,12 +22,12 @@ models:
   - name: deepseek-flash
     title: "DeepSeek 4.1 Flash"
     vendor: DeepSeek
-    api_id: null
-    status: key_pending
+    api_id: deepseek-v4.1-flash
+    api_key_env: DEEPSEEK_API_KEY
+    status: ready
     note: >-
-      У текущего ключа в каталоге видна другая модель — `deepseek-v4-pro`.
-      Это не то же самое, что «4.1 Flash»: id уточняется в консоли провайдера
-      перед прогонами, подстановка по догадке запрещена.
+      id сверен по каталогу выпущенного ключа. `deepseek-v4-pro` — другая модель,
+      подставлять её вместо 4.1 Flash запрещено.
     rub_per_mtok:
       input: 24.89
       cached_input: 0.50
@@ -36,12 +36,12 @@ models:
   - name: qwen-plus
     title: "Qwen Plus"
     vendor: Alibaba
-    api_id: null
-    status: key_pending
+    api_id: qwen-plus
+    api_key_env: QWEN_API_KEY
+    status: ready
     note: >-
-      В каталоге текущего ключа отсутствует; id уточняется вместе с выпуском
-      ключа. Цена кэша равна цене входа — скидки за кэш у этой модели нет,
-      поэтому кэширование для неё смысла не имеет.
+      id сверен по каталогу выпущенного ключа. Цена кэша равна цене входа —
+      скидки за кэш у этой модели нет, поэтому кэширование для неё смысла не имеет.
     rub_per_mtok:
       input: 49.68
       cached_input: 49.68
@@ -50,9 +50,10 @@ models:
   - name: mimo-pro
     title: "MiMo V2.6 Pro"
     vendor: Xiaomi
-    api_id: null
-    status: key_pending
-    note: "В каталоге текущего ключа отсутствует; id уточняется вместе с выпуском ключа."
+    api_id: mimo-v2.6-pro
+    api_key_env: MIMO_API_KEY
+    status: ready
+    note: "id сверен по каталогу выпущенного ключа."
     rub_per_mtok:
       input: 36.09
       cached_input: 0.30

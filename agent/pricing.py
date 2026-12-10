@@ -20,10 +20,12 @@ class PricingError(Exception):
 
 @dataclass(frozen=True)
 class Price:
-    """Цена одной модели: рубли за миллион токенов по трём тарифам."""
+    """Модель эксперимента: идентификатор API, переменная ключа и три тарифа."""
 
     name: str
     title: str
+    api_id: str
+    api_key_env: str
     rub_in: float
     rub_cached: float
     rub_out: float
@@ -89,9 +91,17 @@ def _prices(payload: dict, model: dict) -> Price:
         raise PricingError(f"{name}: цена должна быть положительной")
     if rub_cached > rub_in:
         raise PricingError(f"{name}: кэш дороже входа")
+    api_id = str(model.get("api_id") or "").strip()
+    if not api_id:
+        raise PricingError(f"{name}: не задан api_id — прогон по догадке запрещён")
+    api_key_env = str(model.get("api_key_env") or "").strip()
+    if not api_key_env:
+        raise PricingError(f"{name}: не задана переменная ключа api_key_env")
     return Price(
         name=name,
         title=model.get("title", name),
+        api_id=api_id,
+        api_key_env=api_key_env,
         rub_in=rub_in,
         rub_cached=rub_cached,
         rub_out=rub_out,

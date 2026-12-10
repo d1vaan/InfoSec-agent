@@ -91,9 +91,13 @@ fx: {rub_per_usd: 80.0, as_of: "2026-12-09"}
 models:
   - name: a
     title: A
+    api_id: a-1
+    api_key_env: A_API_KEY
     rub_per_mtok: {input: 1.0, cached_input: 1.0, output: 2.0}
   - name: a
     title: A2
+    api_id: a-2
+    api_key_env: A_API_KEY
     rub_per_mtok: {input: 1.0, cached_input: 1.0, output: 2.0}
 """
     path.write_text(body, encoding="utf-8")
@@ -109,6 +113,8 @@ fx: {rub_per_usd: 80.0, as_of: "2026-12-09"}
 models:
   - name: a
     title: A
+    api_id: a-1
+    api_key_env: A_API_KEY
     rub_per_mtok: {input: 1.0, cached_input: 5.0, output: 2.0}
 """
     path.write_text(body, encoding="utf-8")
@@ -123,3 +129,31 @@ def test_docs_describe_every_model_of_the_registry() -> None:
     for price in registry().models.values():
         assert price.title in text, f"в docs/models.md нет модели {price.title}"
         assert not math.isnan(price.rub_in)
+
+
+def test_every_model_names_its_api_id_and_key_variable() -> None:
+    """Имя модели в отчёте и id в API — разные вещи; подстановка по догадке запрещена."""
+    for price in registry().models.values():
+        assert price.api_id, f"{price.name}: пустой api_id"
+        assert " " not in price.api_id, f"{price.name}: api_id с пробелом"
+        assert price.api_key_env.endswith("_API_KEY"), price.api_key_env
+        assert price.api_key_env.isupper(), price.api_key_env
+
+
+def test_missing_api_id_is_rejected_before_any_run(tmp_path: Path) -> None:
+    path = tmp_path / "models.yaml"
+    path.write_text(
+        """
+fx: {rub_per_usd: 80.0, as_of: "2026-12-09"}
+models:
+  - name: a
+    title: A
+    api_id: null
+    api_key_env: A_API_KEY
+    rub_per_mtok: {input: 1.0, cached_input: 1.0, output: 2.0}
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(PricingError, match="api_id"):
+        load_registry(path)
