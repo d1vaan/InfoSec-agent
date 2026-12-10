@@ -213,6 +213,21 @@ def assessment_scores(report, expected: Sequence) -> dict[str, float | None]:
     }
 
 
+def claims_metrics(kept: int, dropped: int) -> dict[str, float | None]:
+    """Доля утверждений с валидной ссылкой; счёт — по утверждениям, не по ссылкам.
+
+    Общая формула для обеих архитектур: в `graph` проверка ссылки идёт против
+    подграфа обоснования, в `llm_only`— против корпуса (`docs/05`).
+    """
+    total = kept + dropped
+    if total <= 0:
+        return {"citation_cov": None, "unsupported_rate": None}
+    return {
+        "citation_cov": round(kept / total, 4),
+        "unsupported_rate": round(dropped / total, 4),
+    }
+
+
 def citation_metrics(explanations: Iterable[Explanation]) -> dict[str, float | None]:
     """Доля утверждений с валидной ссылкой после постпроверки; счёт — по утверждениям."""
     kept = 0
@@ -220,13 +235,7 @@ def citation_metrics(explanations: Iterable[Explanation]) -> dict[str, float | N
     for item in explanations:
         kept += len(item.claims)
         dropped += len(item.dropped)
-    total = kept + dropped
-    if not total:
-        return {"citation_cov": None, "unsupported_rate": None}
-    return {
-        "citation_cov": round(kept / total, 4),
-        "unsupported_rate": round(dropped / total, 4),
-    }
+    return claims_metrics(kept, dropped)
 
 
 def _adjacency(store: GraphStore) -> dict[str, set[str]]:
@@ -319,6 +328,7 @@ __all__ = [
     "Scores",
     "assessment_scores",
     "citation_metrics",
+    "claims_metrics",
     "entity_set",
     "extraction_scores",
     "latency",

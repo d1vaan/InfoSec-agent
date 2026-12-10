@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uniit.ru/schemas/llm-only.schema.json",
+  "title": "LlmOnlyAnswer",
+  "description": "Ответ ветки llm_only: находки по рубрике без построения графа. Ссылки — ID фрагментов корпуса, а не узлов.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "maxItems": 24,
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "notes": {
+      "type": "array",
+      "maxItems": 10,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "asset", "severity", "status", "text"],
+      "properties": {
+        "rule": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9.-]*$" },
+        "asset": { "type": "string", "pattern": "^asset:[a-z0-9][a-z0-9-]*$" },
+        "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+        "status": { "enum": ["implemented", "planned", "failed", "unconfirmed"] },
+        "text": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "cites": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^doc:[a-z0-9][a-z0-9-]*#c[0-9]{2,3}$" }
+        }
+      }
+    }
+  }
+}

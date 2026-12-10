@@ -132,6 +132,17 @@ class Explanation(BaseModel):
 Streamlit: граф, список находок, панель «почему», трассировка до цитаты,
 переключатель сценария. Никакой бизнес-логики.
 
+### evalb. Ветка A — `eval/baselines` (рядом с конвейером, не в нём)
+
+**Вход:** корпус сценария + каталог правил.
+**Выход:** находки и паспорт прогона; метрики считает тот же `eval.harness`.
+
+**Правила:** один запрос на сценарий, весь корпус и полная рубрика; ссылки — на
+фрагменты документов и проверяются на существование; ответ валидируется схемой,
+ошибка — один повтор, затем отказ. Графа, извлечения и объяснений здесь нет,
+поэтому `entity_f1`, `relation_f1`, `source_acc`, `trace_depth` — «не
+определено». Контракт и обоснования — `docs/adr/0010-llm-only-baseline.md`.
+
 ## Отказы и деградация
 
 | Отказ | Поведение |
@@ -141,6 +152,7 @@ Streamlit: граф, список находок, панель «почему»,
 | SHACL violation | граф не оценивается, отчёт о нарушении |
 | Нет доказательства | статус `unconfirmed`, находка `medium`, не «выполнено» |
 | Противоречие в документах | `AMBIGUOUS` + отдельная находка `contradiction` |
+| Ветка A: ответ не прошёл схему дважды | `BaselineError`, прогон не записывается |
 
 ## Детерминизм
 
@@ -157,6 +169,8 @@ agent/graph.py      agent/store.py     agent/validate.py
 agent/assess.py     agent/explain.py   agent/build.py
 agent/llm/client.py agent/llm/cache.py
 rules/compile.py    ontology/          schemas/
+eval/harness.py     eval/metrics.py    eval/dataset.py
+eval/baselines/llm_only.py
 ```
 
 Состав юнитов и порядок сборки — `docs/13-build-plan.md`.

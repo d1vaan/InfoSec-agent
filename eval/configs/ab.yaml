@@ -1,0 +1,25 @@
+# Матрица сравнения архитектур (T-24, T-25): те же модели, те же сценарии,
+# два способа получить вердикт — граф (`graph`) и один запрос по рубрике (`llm_only`).
+#
+# Отличия от `default.yaml` только в `architectures`: чтобы сравнение было
+# честным, модели, сценарии и число повторов те же. Офлайн `llm_only` без
+# записанных ответов `llm-only-v1` падает с явной ошибкой — числа этой ветки
+# существуют только после живого прогона.
+prompt_version: v1
+repeats: 3
+architectures:
+  - graph
+  - llm_only
+scenarios:
+  - S1
+  - S2
+  - S3
+models:
+  - deepseek-flash
+  - qwen-plus
+  - mimo-pro
+scenarios_dir: ../../data/scenarios
+gold_dir: ../../data/gold
+fixtures_dir: ../../data/fixtures/llm
+results_dir: ../results
+registry: models.yaml

@@ -228,6 +228,17 @@ class RunResult(BaseModel):
 **отсутствует** в `metrics` и названа в `metrics_undefined` — ноль означал бы
 измеренное отсутствие, которого в этом случае нет (`docs/05`, ADR-0009).
 
+### Ответ ветки `llm_only` — `schemas/llm-only.schema.json`
+
+Ветка A не строит граф, поэтому её ответ — не `Finding` и не `Explanation`, а
+свой объект: `findings[]` (`rule`, `asset`, `severity`, `status`, `text`,
+необязательные `cites` до 4 штук вида `doc:<slug>#cNN`) и `notes`. Причина
+отдельной схемы: `justified_by` в `Finding` — ссылки на узлы графа, которых в A
+нет. Ответ валидируется схемой и pydantic, ошибка — один повтор, затем отказ
+(ADR-0010). Дополнительно к `metrics_undefined` в A всегда попадают
+`entity_f1`, `relation_f1`, `source_acc` и `trace_depth`: считать их без графа
+не из чего.
+
 ## 9. Соглашения
 
 - Даты — ISO 8601.

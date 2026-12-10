@@ -31,6 +31,7 @@ from agent.runmeta import RULES_PATH
 from agent.settings import Settings
 from agent.store import GraphStore, open_store
 from eval import metrics as m
+from eval.baselines.llm_only import PROMPT_VERSION, BaselineError, run_llm_only
 from eval.dataset import ExpectedFinding, load_expected, match
 from rules.compile import compile_file
 
@@ -58,6 +59,9 @@ SUMMARY_COLUMNS = (
     "tokens_out",
     "stability",
 )
+
+
+ARCHITECTURES = ("graph", "llm_only")
 
 
 class HarnessError(Exception):
@@ -286,6 +290,70 @@ def _score(
     return scores
 
 
+def _one_llm_only(
+    config: Config,
+    registry: Registry,
+    *,
+    model: str,
+    scenario: str,
+    repeat: int | None,
+    offline: bool,
+    client: LLMClient | None,
+) -> ScenarioRun:
+    """Прогон ветки A: один запрос на сценарий, метрики без графа (`docs/05`)."""
+    settings = _settings(config, model, offline=offline)
+    if client is None:
+        if offline:
+            client = RecordedClient(Path(config.fixtures_dir) / PROMPT_VERSION / scenario)
+        else:
+            client = LiteLLMClient(settings, model)
+    meter = MeteredClient(inner=client, registry=registry, model=model)
+    try:
+        run = run_llm_only(
+            Path(config.scenarios_dir) / scenario,
+            settings,
+            meter,
+            repeat=repeat,
+        )
+    except BaselineError as exc:
+        if offline and "фикстуры" in exc.reason:
+            raise HarnessError(
+                f"{scenario}: ветка llm_only без записанных ответов "
+                f"({PROMPT_VERSION}); числа даёт только живой прогон"
+            ) from exc
+        raise HarnessError(f"{scenario}: ветка llm_only: {exc.reason}") from exc
+
+    expected = load_expected(scenario, scenarios_dir=Path(config.scenarios_dir))
+    scores: dict[str, float | None] = {
+        # Ни графа, ни извлечения в ветке A нет — считать нечего, и это не ноль.
+        "entity_f1": None,
+        "relation_f1": None,
+        "source_acc": None,
+        "trace_depth": None,
+    }
+    scores.update(m.assessment_scores(match(run.findings, expected), expected))
+    scores["schema_validity"] = m.schema_validity(answers=meter.answers, retried=meter.retried)
+    scores.update(m.claims_metrics(run.kept_claims, run.dropped_claims))
+    scores.update(m.latency(meter.seconds))
+    scores["usd"] = meter.usd
+    scores["tokens_in"] = float(meter.tokens_in)
+    scores["tokens_out"] = float(meter.tokens_out)
+    scores.setdefault("stability", None)
+    return ScenarioRun(
+        run_id=run.run_id,
+        architecture="llm_only",
+        model=model,
+        scenario=run.scenario_id,
+        repeat=run.repeat,
+        metrics={name: value for name, value in scores.items() if value is not None},
+        findings=len(run.findings),
+        explanations_failed=0,
+        finding_ids=run.finding_ids,
+        metrics_undefined=sorted(name for name, value in scores.items() if value is None),
+        warnings=list(run.warnings),
+    )
+
+
 def _one(
     config: Config,
     registry: Registry,
@@ -295,9 +363,20 @@ def _one(
     scenario: str,
     repeat: int | None,
     offline: bool,
+    client: LLMClient | None = None,
 ) -> ScenarioRun:
-    if architecture != "graph":
-        raise HarnessError(f"архитектура {architecture}: baseline ещё не реализован (задача T-24)")
+    if architecture not in ARCHITECTURES:
+        raise HarnessError(f"архитектура {architecture}: допустимо {'|'.join(ARCHITECTURES)}")
+    if architecture == "llm_only":
+        return _one_llm_only(
+            config,
+            registry,
+            model=model,
+            scenario=scenario,
+            repeat=repeat,
+            offline=offline,
+            client=client,
+        )
     settings = _settings(config, model, offline=offline)
     if offline:
         extract_client: LLMClient = RecordedClient(
@@ -361,18 +440,22 @@ def _one(
     )
 
 
-def run_matrix(config: Config, *, offline: bool = False) -> list[ScenarioRun]:
-    """Прогнать матрицу и записать `summary.csv` в каталог результатов."""
+def run_matrix(
+    config: Config, *, offline: bool = False, client: LLMClient | None = None
+) -> list[ScenarioRun]:
+    """Прогнать матрицу и записать `summary.csv` в каталог результатов.
+
+    `client` — подмена клиента для прогонов ветки `llm_only` (тесты и офлайн-стабы):
+    ветка A делает один запрос на сценарий, и подменить его там нечем другим.
+    """
     registry = _registry(config)
     for model in config.models:
         if model not in registry.models:
             known = ", ".join(sorted(registry.models))
             raise HarnessError(f"модели {model!r} нет в реестре; есть: {known}")
     for architecture in config.architectures:
-        if architecture != "graph":
-            raise HarnessError(
-                f"архитектура {architecture}: baseline ещё не реализован (задача T-24)"
-            )
+        if architecture not in ARCHITECTURES:
+            raise HarnessError(f"архитектура {architecture}: допустимо {'|'.join(ARCHITECTURES)}")
 
     repeats: list[int | None] = (
         [None] if config.repeats == 1 else list(range(1, config.repeats + 1))
@@ -391,6 +474,7 @@ def run_matrix(config: Config, *, offline: bool = False) -> list[ScenarioRun]:
                             scenario=scenario,
                             repeat=repeat,
                             offline=offline,
+                            client=client,
                         )
                     )
 
@@ -464,6 +548,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 __all__ = [
+    "ARCHITECTURES",
     "Config",
     "HarnessError",
     "MeteredClient",

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from agent.models import CheckStatus, EntityId, Finding, FindingId, RefId, RuleCode, Severity
+from agent.models import CheckStatus, EntityId, FindingId, RefId, RuleCode, Severity
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SCENARIOS = ROOT / "data" / "scenarios"
@@ -51,6 +53,21 @@ class MatchedFinding:
     produced_id: str
     severity_ok: bool | None
     status_ok: bool | None
+
+
+class ProducedFinding(Protocol):
+    """Что нужно от выданной находки, чтобы её можно было сопоставить с ассертом.
+
+    Ветка `graph` отдаёт `agent.models.Finding`, ветка `llm_only`—свой ответ
+    модели; сверка идёт по паре (правило, актив), поэтому общего у них только
+    эти поля.
+    """
+
+    id: str
+    rule_id: str
+    subject: str
+    severity: str
+    status: str | None
 
 
 @dataclass
@@ -124,7 +141,7 @@ def load_expected(
     return _load_items(_findings_path(path))
 
 
-def match(produced: list[Finding], expected: list[ExpectedFinding]) -> MatchReport:
+def match(produced: Sequence[ProducedFinding], expected: list[ExpectedFinding]) -> MatchReport:
     """Сопоставить находки с ассертами по паре (rule, asset)."""
     report = MatchReport(
         expected_positive=sum(1 for item in expected if not item.forbidden),
@@ -167,6 +184,7 @@ __all__ = [
     "ExpectedFinding",
     "MatchReport",
     "MatchedFinding",
+    "ProducedFinding",
     "load_expected",
     "match",
 ]

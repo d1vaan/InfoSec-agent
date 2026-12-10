@@ -44,7 +44,20 @@ def test_default_config_names_three_models_and_three_scenarios() -> None:
     assert config.repeats >= 1
 
 
-def test_config_rejects_unknown_model(tmp_path: Path) -> None:
+def test_ab_config_runs_both_architectures_on_the_same_models() -> None:
+    graph = h.load_config(ROOT / "eval" / "configs" / "default.yaml")
+    ab = h.load_config(ROOT / "eval" / "configs" / "ab.yaml")
+
+    assert ab.architectures == ["graph", "llm_only"]
+    assert ab.models == graph.models and ab.scenarios == graph.scenarios
+    assert ab.repeats == graph.repeats
+    assert ab.results_dir == graph.results_dir
+
+
+def test_config_rejects_unknown_architecture(tmp_path: Path) -> None:
+    with pytest.raises(h.HarnessError, match="graph\\|llm_only"):
+        run(config_for(tmp_path, architectures=["rag"], scenarios=["S1"]))
+
     with pytest.raises(h.HarnessError, match="реестр"):
         run(config_for(tmp_path, models=["gpt-9-imaginary"]))
 
@@ -131,9 +144,80 @@ def test_single_run_has_no_stability_and_no_repeat_suffix(tmp_path: Path) -> Non
 # --- архитектуры ----------------------------------------------------------
 
 
-def test_llm_only_architecture_is_rejected_until_baseline_exists(tmp_path: Path) -> None:
-    with pytest.raises(h.HarnessError, match="llm_only"):
-        run(config_for(tmp_path, architectures=["llm_only"]))
+def test_llm_only_offline_needs_recorded_answers(tmp_path: Path) -> None:
+    with pytest.raises(h.HarnessError, match="llm-only-v1"):
+        run(config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"]))
+
+
+class Stub:
+    """Подмена клиента на один сценарий: ветка A делает ровно один запрос."""
+
+    def __init__(self, answer: dict[str, object]) -> None:
+        self.answer = answer
+        self.calls = 0
+
+    def json(self, *, system: str, user: str, schema: dict[str, object], request_id: str):
+        self.calls += 1
+        from agent.llm.client import LlmResponse
+
+        return LlmResponse(
+            data=self.answer, model="stub", tokens_in=9000, tokens_out=400, usd=0.0, seconds=1.5
+        )
+
+
+def baseline_answer(*findings: dict[str, object]) -> dict[str, object]:
+    return {"findings": list(findings), "notes": []}
+
+
+def baseline_finding(**overrides: object) -> dict[str, object]:
+    payload: dict[str, object] = {
+        "rule": "FSTEC17-IAF.1",
+        "asset": "asset:db-pdn-s2",
+        "severity": "high",
+        "status": "failed",
+        "text": "Второй фактор для удалённого доступа к базе ПДн не подтверждён.",
+        "cites": ["doc:policy-2025#c00"],
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_llm_only_matrix_keeps_graph_metrics_undefined(tmp_path: Path) -> None:
+    from eval.dataset import load_expected
+
+    expected = load_expected("S2", scenarios_dir=ROOT / "data" / "scenarios")
+    wanted = expected[0]
+    stub = Stub(
+        baseline_answer(
+            baseline_finding(rule=wanted.rule, asset=wanted.asset, severity=wanted.severity)
+        )
+    )
+
+    runs = h.run_matrix(
+        config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"]),
+        offline=True,
+        client=stub,
+    )
+
+    assert stub.calls == 1
+    (only,) = runs
+    assert only.architecture == "llm_only"
+    assert "__llm_only__" in only.run_id
+    assert only.metrics["finding_recall"] > 0
+    for name in ("entity_f1", "relation_f1", "source_acc", "trace_depth"):
+        assert only.value(name) is None
+        assert name in only.metrics_undefined
+
+
+def test_ab_matrix_keeps_the_two_architectures_apart(tmp_path: Path) -> None:
+    config = config_for(tmp_path, architectures=["graph", "llm_only"], scenarios=["S2"])
+
+    runs = h.run_matrix(config, offline=True, client=Stub(baseline_answer()))
+
+    archs = [item.architecture for item in runs]
+    assert archs == ["graph", "llm_only"]
+    assert len({item.run_id for item in runs}) == 2
+    assert h.summary_csv(runs).count("\n") == 3
 
 
 # --- сводка ---------------------------------------------------------------

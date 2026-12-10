@@ -29,6 +29,7 @@
 | 2026-12-10 | T-21 | done | `data/noise/` — 4 общих документа (`charter`, `support-regulation` перенесены из S1, `safety-instruction`, `order-2019`) и манифест; `ingest_scenario` подмешивает каталог во все сценарии и падает на дубле `doc:<имя>`; `build_run_meta(extra_dirs=...)` включает шум в `corpus_hash`; `tests/test_noise.py` — 6 проверок, `tests/test_ingest.py` — 8 новых; S1 = 12 документов, 764 тройки, gold 45/54 не изменился; `make test` — 362 passed |
 | 2026-12-10 | T-22 | done | `data/gold/manifest.yaml` — состав и sha256 четырёх файлов датасета (gold S1 + 40 ассертов: 18 положительных, 22 запрещающих); `data/gold/README.md` — состав, ограничения, порядок смены версии; `tests/test_gold_freeze.py` — 9 проверок (манифест = файлы датасета, хэши, объёмы против графа и ассертов, версия протокола, названные ограничения, все сценарии с ожиданиями в манифесте); протокол `docs/12` v0.1 переведён в «заморожен»; тег `gold-v1`; попутно `docs/05` — 40 ассертов вместо «20–30», ветка A `llm_only` определена через проверку существования ссылки, `docs/12` §2 — H1.1 на сценариях с находками; `make test` — 371 passed |
 | 2026-12-10 | T-23 | done | `eval/harness.py`, `eval/metrics.py`, `eval/dataset.py`, `eval/configs/default.yaml`; метрика без знаменателя — пустая ячейка и имя в `metrics_undefined`, повтор — `__rN` в `run_id` при выключенном кэше (ADR-0009); `python -m eval.harness --offline` — 27 строк сводки (3 модели × 3 сценария × 3 повтора) за 8 с; `tests/test_harness.py` — 14 проверок; `make test` — 454 passed |
+| 2026-12-10 | T-24 | done | `eval/baselines/llm_only.py`, `schemas/llm-only.schema.json`, `eval/baselines/prompts/llm-only.{system,user}.j2`, `eval/configs/ab.yaml`; один запрос на сценарий со всем корпусом и полной рубрикой (14 правил, включая `X-*`), ссылки проверяются на существование чанка, `cites` необязателен, иначе `unsupported_rate` вырождается; без графа `entity_f1`/`relation_f1`/`source_acc`/`trace_depth` — «не определено»; офлайн без фикстур `llm-only-v1` — явная ошибка, числа только с живого прогона (ADR-0010); `tests/test_baseline_llm_only.py` — 21 проверка, `tests/test_harness.py` — 17; `python -m eval.harness --offline` — те же 27 строк; `make test` — 478 passed |
 
 ## Инфраструктура
 
@@ -79,7 +80,7 @@
 | ID | Задача | Роль | Зависит | Артефакт | DoD |
 |---|---|---|---|---|---|
 | T-23 | Eval harness (метрики извлечения и оценки) | Р3 | T-14, T-22 | `eval/harness.py` | считает все метрики `05` |
-| T-24 | Baseline `llm_only` | Р3 | T-23 | `eval/baselines/` | тот же пайплайн минус граф |
+| T-24 | Baseline `llm_only` (done) | Р3 | T-23 | `eval/baselines/` | тот же пайплайн минус граф |
 | T-25 | Прогоны 4–5 моделей × 3 повтора | Р3 | T-23, T-24 | `eval/results/` | `summary.csv` |
 | T-26 | Анализ галлюцинаций (3–5 кейсов) | Р3+Р2 | T-25 | раздел отчёта | каждый кейс с указанием слоя |
 
