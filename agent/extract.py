@@ -16,7 +16,7 @@ from pydantic import ValidationError
 from rdflib import RDFS, Graph, URIRef
 
 from agent.admission import check_admission
-from agent.llm.client import LLMClient
+from agent.llm.client import LLMClient, LLMResponseError
 from agent.models import Chunk, EntityType, ExtractionResult, Predicate
 
 PROMPT_VERSION = "extract-v2"
@@ -304,7 +304,12 @@ def extract_chunk(
         prompt = (
             user if attempt == 0 else f"{user}{_RETRY_HEADER.format(errors=_format_errors(errors))}"
         )
-        response = llm.json(system=system, user=prompt, schema=schema, request_id=chunk.id)
+        try:
+            response = llm.json(system=system, user=prompt, schema=schema, request_id=chunk.id)
+        except LLMResponseError as exc:
+            # Битый/обрезанный JSON — повтор с указанием ошибки, затем отказ.
+            errors = [f"ответ не является корректным JSON: {exc.reason}"]
+            continue
         try:
             result = validate_response(response.data, chunk)
         except ExtractionError as exc:

@@ -170,6 +170,7 @@ class LiteLLMClient:
             ],
             "temperature": self._settings.temperature,
             "timeout": self._settings.timeout_s,
+            "max_tokens": self._settings.max_output_tokens,
             "response_format": self._response_format(schema),
         }
         if self._settings.base_url:

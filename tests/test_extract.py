@@ -186,6 +186,33 @@ def test_unavailable_model_is_not_retried() -> None:
     assert len(client.calls) == 1
 
 
+def test_bad_json_response_is_retried_once_then_raises() -> None:
+    """LLMResponseError (битый/обрезанный JSON) даёт ровно 1 retry, затем ExtractionError."""
+    from agent.llm.client import LLMResponseError
+
+    bad_json = LLMResponseError('{"incomplete": true', "не JSON: Expecting ',' delimiter")
+    client = StubClient(bad_json, bad_json)
+
+    with pytest.raises(ExtractionError) as info:
+        extract_chunk(chunk(), client, schema=extraction_schema())
+
+    assert len(client.calls) == 2
+    assert info.value.errors
+
+
+def test_bad_json_response_succeeds_on_retry() -> None:
+    """LLMResponseError на первой попытке, корректный ответ на второй — успех."""
+    from agent.llm.client import LLMResponseError
+
+    bad_json = LLMResponseError('{"incomplete": true', "не JSON: Expecting ',' delimiter")
+    client = StubClient(bad_json, payload())
+
+    result = extract_chunk(chunk(), client, schema=extraction_schema())
+
+    assert len(client.calls) == 2
+    assert len(result.entities) == 3
+
+
 def test_quote_not_in_chunk_becomes_ambiguous() -> None:
     bad = payload(entities=[entity("db_pdn_s2", quote="база данных находится в облаке AWS")])
     client = StubClient(bad)

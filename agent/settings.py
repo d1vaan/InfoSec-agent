@@ -43,6 +43,7 @@ class Settings(BaseModel):
     api_key: SecretStr | None = None
     temperature: float = 0.0
     timeout_s: float = 120.0
+    max_output_tokens: int = 8192
     graph_dir: Path = Path("data/graph")
     runs_dir: Path = Path("eval/results")
     fixtures_dir: Path = Path("data/fixtures/llm")
