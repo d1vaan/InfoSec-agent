@@ -1,0 +1,17 @@
+# Перезапуск mimo-pro только S2+S3 (S1 завершён в live-mimo/).
+# Результаты пишутся в тот же каталог live-mimo: новые ран-директории
+# с таймстампами не перезатрут S1; summary.csv появится после S3 r3.
+prompt_version: v2
+repeats: 3
+architectures:
+  - graph
+scenarios:
+  - S2
+  - S3
+models:
+  - mimo-pro
+scenarios_dir: ../../data/scenarios
+gold_dir: ../../data/gold
+fixtures_dir: ../../data/fixtures/llm
+results_dir: ../results/live-mimo
+registry: models.yaml
