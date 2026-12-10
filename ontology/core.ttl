@@ -20,7 +20,8 @@
 # ─────────────────────────────────────────────────────────────
 
 sec:Organization a owl:Class ;
-    rdfs:label "Организация"@ru .
+    rdfs:label "Организация"@ru ;
+    rdfs:comment "Владелец или оператор оцениваемой информационной системы."@ru .
 
 sec:System a owl:Class ;
     rdfs:label "Информационная система"@ru ;
@@ -31,42 +32,52 @@ sec:Zone a owl:Class ;
     rdfs:comment "Сегмент сети или зона доверия."@ru .
 
 sec:Asset a owl:Class ;
-    rdfs:label "Актив"@ru .
+    rdfs:label "Актив"@ru ;
+    rdfs:comment "Абстрактный суперкласс для всех технических активов системы. Не инстанциируется напрямую."@ru .
 
 sec:Host a owl:Class ; rdfs:subClassOf sec:Asset ;
-    rdfs:label "Хост"@ru .
+    rdfs:label "Хост"@ru ;
+    rdfs:comment "Физический или виртуальный сервер, рабочая станция, контейнер."@ru .
 
 sec:Service a owl:Class ; rdfs:subClassOf sec:Asset ;
-    rdfs:label "Сервис"@ru .
+    rdfs:label "Сервис"@ru ;
+    rdfs:comment "Сетевой сервис или процесс, исполняемый на хосте."@ru .
 
 sec:Application a owl:Class ; rdfs:subClassOf sec:Asset ;
-    rdfs:label "Приложение"@ru .
+    rdfs:label "Приложение"@ru ;
+    rdfs:comment "Веб-приложение, мобильное или настольное ПО, обрабатывающее данные."@ru .
 
 sec:Database a owl:Class ; rdfs:subClassOf sec:Asset ;
-    rdfs:label "База данных"@ru .
+    rdfs:label "База данных"@ru ;
+    rdfs:comment "СУБД или хранилище данных. Является целевым объектом IAF-правил при наличии ПДн."@ru .
 
 sec:Account a owl:Class ; rdfs:subClassOf sec:Asset ;
-    rdfs:label "Учётная запись"@ru .
+    rdfs:label "Учётная запись"@ru ;
+    rdfs:comment "Учётная запись пользователя или системы. hasPrivilege=admin активирует IAF.2."@ru .
 
 sec:NetworkDevice a owl:Class ; rdfs:subClassOf sec:Asset ;
-    rdfs:label "Сетевое устройство"@ru .
+    rdfs:label "Сетевое устройство"@ru ;
+    rdfs:comment "Маршрутизатор, межсетевой экран, коммутатор. Может быть носителем (runsOn) сервисов."@ru .
 
 # ─────────────────────────────────────────────────────────────
 # Классы: нормативка и модель
 # ─────────────────────────────────────────────────────────────
 
 sec:DataCategory a owl:Class ;
-    rdfs:label "Категория данных"@ru .
+    rdfs:label "Категория данных"@ru ;
+    rdfs:comment "Тип обрабатываемых данных: ПДн, КИИ, служебная тайна. Влияет на скоп правил."@ru .
 
 sec:RegulatoryDocument a owl:Class ;
-    rdfs:label "Нормативный документ"@ru .
+    rdfs:label "Нормативный документ"@ru ;
+    rdfs:comment "ФСТЭК №17, ISO 27001 и аналоги. Содержит требования, связанные через partOf."@ru .
 
 sec:Requirement a owl:Class ;
     rdfs:label "Требование"@ru ;
     rdfs:comment "Положение норматива. Текст не дублируется: хранится код и ссылка."@ru .
 
 sec:Threat a owl:Class ;
-    rdfs:label "Угроза"@ru .
+    rdfs:label "Угроза"@ru ;
+    rdfs:comment "Угроза информационной безопасности из модели угроз. Нейтрализуется мерой через mitigates."@ru .
 
 sec:Control a owl:Class ;
     rdfs:label "Мера защиты (тип)"@ru ;
@@ -81,17 +92,20 @@ sec:Evidence a owl:Class ;
     rdfs:comment "Артефакт: конфиг, выгрузка, акт, скриншот-описание."@ru .
 
 sec:Risk a owl:Class ;
-    rdfs:label "Риск"@ru .
+    rdfs:label "Риск"@ru ;
+    rdfs:comment "Сочетание угрозы и актива с оценкой вероятности и ущерба."@ru .
 
 sec:Finding a owl:Class ;
     rdfs:label "Находка"@ru ;
     rdfs:comment "Вывод агента. Обязан нести justifiedBy."@ru .
 
 sec:Document a owl:Class ;
-    rdfs:label "Документ"@ru .
+    rdfs:label "Документ"@ru ;
+    rdfs:comment "Корпусный документ: политика, приказ, реестр, схема. Источник Statement через assertedBy."@ru .
 
 sec:Assessment a owl:Class ;
-    rdfs:label "Прогон оценки"@ru .
+    rdfs:label "Прогон оценки"@ru ;
+    rdfs:comment "Один прогон агента по корпусу. Метаданные хранятся в RunMeta, граф связан через onSystem."@ru .
 
 sec:Statement a owl:Class ;
     rdfs:subClassOf rdf:Statement ;
@@ -105,6 +119,7 @@ sec:Statement a owl:Class ;
 sec:inZone a owl:ObjectProperty ;
     rdfs:domain sec:Asset ;
     rdfs:range sec:Zone ;
+    rdfs:comment "Размещение актива в сегменте сети. Определяет скоп правил с привязкой к зоне."@ru ;
     rdfs:label "находится в зоне"@ru .
 
 sec:hosts a owl:ObjectProperty ;
@@ -123,88 +138,106 @@ sec:runsOn a owl:ObjectProperty ;
 sec:processes a owl:ObjectProperty ;
     rdfs:domain sec:Asset ;
     rdfs:range sec:DataCategory ;
+    rdfs:comment "Категория данных, которую обрабатывает актив. Основа скопа правил по данным."@ru ;
     rdfs:label "обрабатывает данные"@ru .
 
 sec:requires a owl:ObjectProperty ;
     rdfs:domain sec:System ;
     rdfs:range sec:Requirement ;
+    rdfs:comment "Требование, применимое к системе. Связывает каталог правил с объектом оценки."@ru ;
     rdfs:label "требует"@ru .
 
 sec:applicableTo a owl:ObjectProperty ;
     rdfs:domain sec:Requirement ;
     rdfs:range owl:Class ;
+    rdfs:comment "Класс активов, к которым применимо требование (например Database)."@ru ;
     rdfs:label "применимо к классу"@ru .
 
 sec:implements a owl:ObjectProperty ;
     rdfs:domain sec:Control ;
     rdfs:range sec:Requirement ;
+    rdfs:comment "Мера закрывает требование норматива. Основа матрицы «требование — мера»."@ru ;
     rdfs:label "закрывает требование"@ru .
 
 sec:mitigates a owl:ObjectProperty ;
     rdfs:domain sec:Control ;
     rdfs:range sec:Threat ;
+    rdfs:comment "Мера нейтрализует угрозу из модели угроз. Прообраз связи «контроль — риск»."@ru ;
     rdfs:label "нейтрализует угрозу"@ru .
 
 sec:instanceOf a owl:ObjectProperty ;
     rdfs:domain sec:ControlImplementation ;
     rdfs:range sec:Control ;
+    rdfs:comment "Тип меры, внедряемой данным внедрением. Основной ключ поиска в assess."@ru ;
     rdfs:label "является внедрением"@ru .
 
 sec:protects a owl:ObjectProperty ;
     rdfs:domain sec:ControlImplementation ;
     rdfs:range sec:Asset ;
+    rdfs:comment "Актив, который защищает внедрённая мера. Инверсия hasControlImplementation."@ru ;
     rdfs:label "защищает"@ru .
 
 sec:hasControlImplementation a owl:ObjectProperty ;
     owl:inverseOf sec:protects ;
     rdfs:domain sec:Asset ;
     rdfs:range sec:ControlImplementation ;
+    rdfs:comment "Удобная прямая связь «актив — внедрённая мера» без обхода через protects."@ru ;
     rdfs:label "имеет внедрённую меру"@ru .
 
 sec:evidencedBy a owl:ObjectProperty ;
     rdfs:domain sec:ControlImplementation ;
     rdfs:range sec:Evidence ;
+    rdfs:comment "Доказательство, подтверждающее внедрение. Отсутствие связи даёт X-UNCONFIRMED."@ru ;
     rdfs:label "подтверждается"@ru .
 
 sec:locatedAt a owl:ObjectProperty ;
     rdfs:domain sec:Evidence ;
     rdfs:range sec:Document ;
+    rdfs:comment "Документ корпуса, в котором находится доказательство (с привязкой к чанку)."@ru ;
     rdfs:label "расположено в документе"@ru .
 
 sec:justifiedBy a owl:ObjectProperty ;
     rdfs:domain sec:Finding ;
+    rdfs:comment "Узлы графа, обосновывающие находку. Обязательна: без неё объяснение невозможно."@ru ;
     rdfs:label "обосновано"@ru .
 
 sec:about a owl:ObjectProperty ;
     rdfs:domain sec:Finding ;
+    rdfs:comment "Актив, к которому относится находка. Ключ сопоставления с эталоном (rule, asset)."@ru ;
     rdfs:label "касается"@ru .
 
 sec:derivedFrom a owl:ObjectProperty ;
+    rdfs:comment "Производный объект и его источник: находка из утверждений, отчёт из прогона."@ru ;
     rdfs:label "происходит из"@ru .
 
 sec:assertedBy a owl:ObjectProperty ;
     rdfs:domain sec:Statement ;
     rdfs:range sec:Document ;
+    rdfs:comment "Документ, из которого извлечено утверждение. Основа provenance-цепочки."@ru ;
     rdfs:label "утверждается документом"@ru .
 
 sec:partOf a owl:ObjectProperty ;
     rdfs:domain sec:Requirement ;
     rdfs:range sec:RegulatoryDocument ;
+    rdfs:comment "Нормативный документ, содержащий требование. Даёт код префикса (fstec17, ISO)."@ru ;
     rdfs:label "часть документа"@ru .
 
 sec:hasThreat a owl:ObjectProperty ;
     rdfs:domain sec:Risk ;
     rdfs:range sec:Threat ;
+    rdfs:comment "Угроза, входящая в риск."@ru ;
     rdfs:label "связан с угрозой"@ru .
 
 sec:affects a owl:ObjectProperty ;
     rdfs:domain sec:Risk ;
     rdfs:range sec:Asset ;
+    rdfs:comment "Актив, затрагиваемый риском."@ru ;
     rdfs:label "затрагивает"@ru .
 
 sec:onSystem a owl:ObjectProperty ;
     rdfs:domain sec:Assessment ;
     rdfs:range sec:System ;
+    rdfs:comment "Система, которую оценивает данный прогон. Один сценарий — одна система."@ru ;
     rdfs:label "оценивает систему"@ru .
 
 # ─────────────────────────────────────────────────────────────
