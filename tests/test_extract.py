@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import copy
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import jsonschema
@@ -372,3 +375,35 @@ def test_empty_chunk_is_not_a_warning() -> None:
     result = extract_chunk(blank, client, schema=extraction_schema())
 
     assert "empty_extraction" not in result.warnings
+
+
+_PROMPT_HASH_SNIPPET = """
+import hashlib, pathlib, sys
+from agent.extract import build_prompt
+from agent.ingest import ingest_scenario
+chunk = next(iter(ingest_scenario(pathlib.Path("data/scenarios/S9")).chunks))
+system, user = build_prompt(chunk, prompt_version="extract-v2")
+print(hashlib.sha256((system + "\\n" + user).encode()).hexdigest())
+"""
+
+
+def test_prompt_is_the_same_bytes_in_every_process() -> None:
+    """Промпт не зависит от PYTHONHASHSEED: иначе кэш и повтор прогона не совпадают.
+
+    Словарь онтологии в `extract-v2` собирается обходом коллекций; пока это были
+    множества, порядок строк менялся между процессами, ключ кэша — тоже.
+    """
+    digests = set()
+    for seed in ("0", "1", "7"):
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        proc = subprocess.run(
+            [sys.executable, "-c", _PROMPT_HASH_SNIPPET],
+            check=True,
+            capture_output=True,
+            text=True,
+            cwd=ROOT,
+            env=env,
+        )
+        digests.add(proc.stdout.strip())
+
+    assert len(digests) == 1

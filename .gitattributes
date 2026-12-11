@@ -1,0 +1,19 @@
+# Рабочее дерево — всегда LF.
+#
+# Хэши датасета (`data/gold/manifest.yaml`, сторожит `tests/test_gold_freeze.py`)
+# и `corpus_hash` (`agent/runmeta.py`) считаются по байтам файла. `core.autocrlf`
+# на Windows заменяет LF на CRLF при checkout, и один и тот же коммит даёт разные
+# хэши на разных платформах: заморозка `gold-v1` перестаёт подтверждаться, а
+# паспорт прогона теряет воспроизводимость (FR-11). Атрибут здесь сильнее
+# локальной настройки git.
+* text=auto eol=lf
+
+# Бинарные артефакты не правим.
+*.docx binary
+*.xlsx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.sqlite binary
+*.gz binary
