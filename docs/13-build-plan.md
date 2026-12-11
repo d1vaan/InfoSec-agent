@@ -961,7 +961,7 @@ naive-времени и пустых полях.
 | ветка A не строит граф | `tests/test_boundaries.py`: запрет импорта `agent.graph`/`agent.store` в `eval/baselines/llm_only.py` |
 | цитата — подстрока чанка | `tests/test_extract.py::test_quote_not_in_chunk_becomes_ambiguous`, `test_whitespace_difference_is_forgiven` |
 | каждое `Finding` имеет `justifiedBy` | SHACL `FindingShape` + `tests/test_assess.py::test_justified` |
-| одинаковый вход → одинаковый результат | `tests/test_determinism.py`: два прогона, `canonical_hash` и JSON находок равны |
+| одинаковый вход → одинаковый результат | `tests/test_determinism.py`: повтор в чистом процессе с другим `PYTHONHASHSEED` и сравнение байтов `graph.ttl`, `assess.json`, `resolve.json` и `extractions.json`; порядок входа `resolve` и порядок вставки троек не влияют на вывод |
 | схема ответа LLM не нарушена | `tests/test_extract.py::test_fixture_and_schema_agree_on_rejection` |
 | контракт сценария не нарушен | `tests/test_ingest.py::test_manifest_schema` |
 | секретов в репозитории нет | `make lint` + `git grep -nE "sk-[A-Za-z0-9]{16,}"` |
