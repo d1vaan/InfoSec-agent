@@ -321,7 +321,10 @@ def test_live_run_sends_provider_model_id_not_the_registry_name(
     assert "__deepseek-flash__" in runs[0].run_id
 
 
-def test_both_architectures_ask_the_provider_by_api_id(tmp_path: Path) -> None:
+def test_both_architectures_ask_the_provider_by_api_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
     config = config_for(tmp_path)
     registry = h._registry(config)
 
