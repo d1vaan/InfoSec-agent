@@ -6,12 +6,18 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
 
 DEFAULT_REGISTRY = Path("eval/configs/models.yaml")
+
+
+def _finite(value: object) -> bool:
+    """Число, которое можно потратить: не строка, не `bool`, не `nan` и не `inf`."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 class PricingError(Exception):
@@ -55,11 +61,15 @@ class Registry:
     ) -> float:
         """Стоимость вызова в рублях; `tokens_cached` — часть `tokens_in` из кэша."""
         price = self[name]
-        for label, value in (("tokens_in", tokens_in), ("tokens_out", tokens_out)):
+        for label, value in (
+            ("tokens_in", tokens_in),
+            ("tokens_out", tokens_out),
+            ("tokens_cached", tokens_cached),
+        ):
+            if not _finite(value):
+                raise PricingError(f"{label} не конечное число: {value!r}")
             if value < 0:
                 raise PricingError(f"{label} отрицательный: {value}")
-        if tokens_cached < 0:
-            raise PricingError(f"tokens_cached отрицательный: {tokens_cached}")
         if tokens_cached > tokens_in:
             raise PricingError(f"tokens_cached={tokens_cached} больше tokens_in={tokens_in}")
 
@@ -87,8 +97,12 @@ def _prices(payload: dict, model: dict) -> Price:
         rub_out = float(table["output"])
     except (KeyError, TypeError, ValueError) as error:
         raise PricingError(f"{name}: неполный прайс rub_per_mtok ({error})") from error
-    if min(rub_in, rub_cached, rub_out) <= 0:
-        raise PricingError(f"{name}: цена должна быть положительной")
+    for label, value in (("input", rub_in), ("cached_input", rub_cached), ("output", rub_out)):
+        if not _finite(value) or value <= 0:
+            raise PricingError(
+                f"{name}: цена {label} должна быть положительным конечным числом, "
+                f"получено {value!r}"
+            )
     if rub_cached > rub_in:
         raise PricingError(f"{name}: кэш дороже входа")
     api_id = str(model.get("api_id") or "").strip()
@@ -119,8 +133,8 @@ def load_registry(path: Path = DEFAULT_REGISTRY) -> Registry:
         rub_per_usd = float(fx["rub_per_usd"])
     except (KeyError, TypeError, ValueError) as error:
         raise PricingError(f"курс рубля к доллару не задан ({error})") from error
-    if rub_per_usd <= 0:
-        raise PricingError(f"курс должен быть положительным: {rub_per_usd}")
+    if not math.isfinite(rub_per_usd) or rub_per_usd <= 0:
+        raise PricingError(f"курс должен быть положительным конечным числом: {rub_per_usd!r}")
 
     models: dict[str, Price] = {}
     for model in payload.get("models") or []:
