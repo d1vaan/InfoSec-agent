@@ -74,43 +74,59 @@
 ### Правки
 
 Трек 1 — «граф и оценка», трек 2 — «контур вызова и прогона», трек 3 — «живой контур».
-Порядок задаёт колонка «После»: трек 3 начинается с `P-28` (после `P-24`) и продолжает только после `P-17`.
+Порядок задаёт колонка «После»: внутри волны он тоже есть — `P-04` после `P-03`, а `P-29` после
+`P-12`, `P-17`, `P-20` и `P-28`. Живой контур (волна 4) стартует только после `P-29`: до него
+живой вызов модели не должен быть возможен ни одной кнопкой.
 
-| # | Правка | Спецификации | Файлы | После | Трек |
-|---|---|---|---|---|---|
-| `P-01` | AST-скан границ модулей | `F-01` | `tests/test_boundaries.py`, `docs/13-build-plan.md` | — | 1 |
-| `P-02` | Детерминизм во втором процессе | `F-02`, `F-03` | `tests/test_determinism.py`, `tests/test_scenario_s1.py`, `tests/test_scenario_s2.py`, `tests/test_scenario_s3.py` | — | 1 |
-| `P-03` | Три молчаливые подмены вывода в оценке | `F-04`, `F-06`, `F-07` | `tests/test_assess.py` | — | 1 |
-| `P-04` | Тот же инвариант на корпусе | `F-05` | `data/scenarios/S2/**`, `data/scenarios/S2/expected/findings.yaml` | `P-03` | 1 |
-| `P-05` | Мета-слой: `DISTINCT` и проверка пустого запроса | `F-08` | `agent/meta.py`, `tests/test_meta.py` | — | 1 |
-| `P-06` | Контракты ID и схема сценария как код | `F-09`, `F-10` | `agent/models.py`, `schemas/*.json`, `rules/_schema.yaml`, `tests/test_models.py`, `tests/test_ingest.py`, `agent/ingest.py` | — | 1 |
-| `P-07` | Границы чанкинга | `F-11` | `agent/ingest.py`, `tests/test_ingest.py` | `P-06` | 1 |
-| `P-08` | Контракт хранилища, карантин снизу, живучесть набора | `F-12`, `F-13`, `F-23` | `tests/test_graph.py`, `tests/test_store_contract.py`, `tests/test_shacl.py` | — | 1 |
-| `P-09` | Второй `materialize` не меняет граф | `F-14` | `agent/graph.py`, `tests/test_graph.py` | `P-08` | 1 |
-| `P-10` | Сортировки `resolve` и `FILTER(false)` | `F-15`, `F-16` | `agent/resolve.py`, `tests/test_resolve.py`, `rules/compile.py` | — | 1 |
-| `P-11` | Кэш: инварианты записи и происхождение записи | `F-17`, `F-18` | `agent/llm/cache.py`, `tests/test_cache.py` | — | 1 |
-| `P-12` | Цены: `isfinite` и границы прайсинга | `F-19` | `agent/pricing.py`, `eval/configs/models.yaml`, `tests/test_pricing.py` | — | 1 |
-| `P-13` | Настоящая заморозка эталона | `F-20` | `docs/12-protocol.md`, `data/gold/manifest.yaml`, `tests/test_gold_freeze.py` | — | 1 |
-| `P-14` | Происхождение и свежесть графа у `assess` | `F-21` | `agent/assess.py`, `agent/build.py`, `tests/test_assess.py` | `P-03` | 1 |
-| `P-15` | Переносимость eval-набора и живой фильтр метрик | `F-22` | `tests/test_baseline_llm_only.py`, `eval/metrics.py`, `tests/test_metrics.py` | — | 1 |
-| `P-16` | Отказные кейсы и точные числа в круге сквозных | `F-24`, `F-25` | `tests/test_scenario_s1.py`, `tests/test_scenario_s2.py`, `tests/test_scenario_s3.py`, `tests/test_gold_s1.py`, `tests/test_smoke.py` | `P-02` | 1 |
-| `P-17` | Клиент: байты запроса, версии, санитайз путей | `F-29`, `F-35`, `F-43` | `agent/llm/client.py`, `agent/runmeta.py`, `tests/test_llm_client.py`, `tests/test_runmeta.py`, `tests/test_build.py`, `tests/test_extract.py` | — | 2 |
-| `P-18` | `explain`: ошибки, постпроверка, коды отказа, ретрай | `F-30`, `F-44`, `F-45`, `F-46` | `agent/explain.py`, `tests/test_explain.py` | — | 2 |
-| `P-19` | Эталонные байты промптов | `F-37` | `tests/test_extract_prompt_v2.py`, `tests/test_explain.py`, `agent/prompts/explain.system.j2` | `P-18` | 2 |
-| `P-20` | Харнест: учёт, деньги, режимы матрицы | `F-31`, `F-38`, `F-42` | `eval/harness.py`, `tests/test_harness.py`, `eval/configs/default.yaml` | — | 2 |
-| `P-21` | `run_id` различает прогоны | `F-32` | `agent/runmeta.py`, `tests/test_runmeta.py` | — | 2 |
-| `P-22` | Граф прогона изолирован и опечатан | `F-33` | `agent/build.py`, `eval/harness.py`, `agent/runmeta.py` | `P-20`, `P-21` | 2 |
-|  `P-23` | `build`: порог карантина, коды CLI, версия модели | `F-39`, `F-40`, `F-41` | `agent/build.py`, `tests/test_build.py`, `docs/13-build-plan.md`, `eval/configs/models.yaml`, `eval/harness.py`, `agent/runmeta.py` | `P-14` | 2  |
-|  `P-24` | env-контракт и один источник версии промпта | `F-34`, `F-47` | `agent/settings.py`, `agent/extract.py`, `eval/harness.py`, `docs/13-build-plan.md`, `agent/llm/client.py`, `tests/test_settings.py`, `tests/test_llm_client.py` | `P-17` | 2  |
-| `P-25` | Мёртвая ветка приёмки в `extract` | `F-36` | `agent/extract.py`, `tests/test_admission.py`, `tests/test_extract.py` | — | 2 |
-|  `P-26` | Общие helper'ы в `conftest` и константа в alias-тесте | `F-26`, `F-27` | `tests/conftest.py`, `tests/test_scenario_s1.py`, `tests/test_scenario_s2.py`, `tests/test_scenario_s3.py`, `tests/test_build.py`, `tests/test_runmeta.py`, `tests/test_baseline_llm_only.py`, `tests/test_gold_s1.py` | `P-16`, `P-21`, `P-23` | 2  |
-| `P-27` | Косметика набора: ассерты, skip-ветки, мёртвый код | `F-28`, `F-48` | `tests/`, `agent/graph.py`, `agent/build.py`, `agent/assess.py`, `agent/resolve.py`, `agent/runmeta.py`, `agent/llm/client.py` | все правки с тестами | 2 |
-| `P-28` | Защитник маркера `llm` | `F-49` | `pyproject.toml`, `tests/test_network_guard.py` | `P-24` | 3 |
-| `P-29` | Потолок трат до вызова | `F-50` | `agent/build.py`, `eval/harness.py`, `agent/pricing.py`, `tests/test_build.py`, `tests/test_harness.py` | `P-17`, `P-28` | 3 |
-| `P-30` | Контур ключа модели | `F-51` | `eval/harness.py`, `agent/build.py`, `agent/explain.py`, `tests/test_harness.py`, `tests/test_settings.py` | `P-29` | 3 |
-| `P-31` | Живой smoke-набор под маркером | `F-52` | `tests/test_llm_live.py`, `agent/llm/client.py`, `agent/explain.py` | `P-29`, `P-30` | 3 |
-| `P-32` | Один живой прогон с протоколом | `F-53` | `docs/report/live-probe.md`, `agent/build.py` | `P-31` | 3 |
-| `P-33` | Пороги числами прогона и фикстуры v2 | `F-54`, `F-55` | `eval/metrics.py`, `tests/test_metrics.py`, `tests/test_pricing.py`, `agent/llm/client.py`, `eval/harness.py`, `data/fixtures/llm/extract-v2/S1`, `tests/test_extract.py` | `P-32` | 3 |
+| # | Правка | Спецификации | Файлы | После | Волна | Трек |
+|---|---|---|---|---|---|---|
+| `P-01` | AST-скан границ модулей | `F-01` | `tests/test_boundaries.py`, `docs/13-build-plan.md` | — | 1 | 1 |
+| `P-02` | Детерминизм во втором процессе | `F-02`, `F-03` | `tests/test_determinism.py`, `tests/test_scenario_s1.py`, `tests/test_scenario_s2.py`, `tests/test_scenario_s3.py` | — | 1 | 1 |
+| `P-03` | Три молчаливые подмены вывода в оценке | `F-04`, `F-06`, `F-07` | `tests/test_assess.py` | — | 1 | 1 |
+| `P-04` | Тот же инвариант на корпусе | `F-05` | `data/scenarios/S2/**`, `data/scenarios/S2/expected/findings.yaml` | `P-03` | 1 | 1 |
+| `P-05` | Мета-слой: `DISTINCT` и проверка пустого запроса | `F-08` | `agent/meta.py`, `tests/test_meta.py` | — | 2 | 1 |
+| `P-06` | Контракты ID и схема сценария как код | `F-09`, `F-10` | `agent/models.py`, `schemas/*.json`, `rules/_schema.yaml`, `tests/test_models.py`, `tests/test_ingest.py`, `agent/ingest.py` | — | 2 | 1 |
+| `P-07` | Границы чанкинга | `F-11` | `agent/ingest.py`, `tests/test_ingest.py` | `P-06` | 2 | 1 |
+| `P-08` | Контракт хранилища, карантин снизу, живучесть набора | `F-12`, `F-13`, `F-23` | `tests/test_graph.py`, `tests/test_store_contract.py`, `tests/test_shacl.py` | — | 2 | 1 |
+| `P-09` | Второй `materialize` не меняет граф | `F-14` | `agent/graph.py`, `tests/test_graph.py` | `P-08` | 2 | 1 |
+| `P-10` | Сортировки `resolve` и `FILTER(false)` | `F-15`, `F-16` | `agent/resolve.py`, `tests/test_resolve.py`, `rules/compile.py` | — | 2 | 1 |
+| `P-11` | Кэш: инварианты записи и происхождение записи | `F-17`, `F-18` | `agent/llm/cache.py`, `tests/test_cache.py` | — | 2 | 1 |
+| `P-12` | Цены: `isfinite` и границы прайсинга | `F-19` | `agent/pricing.py`, `eval/configs/models.yaml`, `tests/test_pricing.py` | — | 1 | 1 |
+| `P-13` | Настоящая заморозка эталона | `F-20` | `docs/12-protocol.md`, `data/gold/manifest.yaml`, `tests/test_gold_freeze.py` | — | 2 | 1 |
+| `P-14` | Происхождение и свежесть графа у `assess` | `F-21` | `agent/assess.py`, `agent/build.py`, `tests/test_assess.py` | `P-03` | 2 | 1 |
+| `P-15` | Переносимость eval-набора и живой фильтр метрик | `F-22` | `tests/test_baseline_llm_only.py`, `eval/metrics.py`, `tests/test_metrics.py` | — | 2 | 1 |
+| `P-16` | Отказные кейсы и точные числа в круге сквозных | `F-24`, `F-25` | `tests/test_scenario_s1.py`, `tests/test_scenario_s2.py`, `tests/test_scenario_s3.py`, `tests/test_gold_s1.py`, `tests/test_smoke.py` | `P-02` | 3 | 1 |
+| `P-17` | Клиент: байты запроса, версии, санитайз путей | `F-29`, `F-35`, `F-43` | `agent/llm/client.py`, `agent/runmeta.py`, `tests/test_llm_client.py`, `tests/test_runmeta.py`, `tests/test_build.py`, `tests/test_extract.py` | — | 1 | 2 |
+| `P-18` | `explain`: ошибки, постпроверка, коды отказа, ретрай | `F-30`, `F-44`, `F-45`, `F-46` | `agent/explain.py`, `tests/test_explain.py` | — | 1 | 2 |
+| `P-19` | Эталонные байты промптов | `F-37` | `tests/test_extract_prompt_v2.py`, `tests/test_explain.py`, `agent/prompts/explain.system.j2` | `P-18` | 2 | 2 |
+| `P-20` | Харнест: учёт, деньги, режимы матрицы | `F-31`, `F-38`, `F-42` | `eval/harness.py`, `tests/test_harness.py`, `eval/configs/default.yaml` | — | 1 | 2 |
+| `P-21` | `run_id` различает прогоны | `F-32` | `agent/runmeta.py`, `tests/test_runmeta.py` | — | 2 | 2 |
+| `P-22` | Граф прогона изолирован и опечатан | `F-33` | `agent/build.py`, `eval/harness.py`, `agent/runmeta.py` | `P-20`, `P-21` | 2 | 2 |
+| `P-23` | `build`: порог карантина, коды CLI, версия модели | `F-39`, `F-40`, `F-41` | `agent/build.py`, `tests/test_build.py`, `docs/13-build-plan.md`, `eval/configs/models.yaml`, `eval/harness.py`, `agent/runmeta.py` | `P-14` | 2 | 2 |
+| `P-24` | env-контракт и один источник версии промпта | `F-34`, `F-47` | `agent/settings.py`, `agent/extract.py`, `eval/harness.py`, `docs/13-build-plan.md`, `agent/llm/client.py`, `tests/test_settings.py`, `tests/test_llm_client.py` | `P-17` | 2 | 2 |
+| `P-25` | Мёртвая ветка приёмки в `extract` | `F-36` | `agent/extract.py`, `tests/test_admission.py`, `tests/test_extract.py` | `P-24` | 2 | 2 |
+| `P-26` | Общие helper'ы в `conftest` и константа в alias-тесте | `F-26`, `F-27` | `tests/conftest.py`, `tests/test_scenario_s1.py`, `tests/test_scenario_s2.py`, `tests/test_scenario_s3.py`, `tests/test_build.py`, `tests/test_runmeta.py`, `tests/test_baseline_llm_only.py`, `tests/test_gold_s1.py` | `P-16`, `P-21`, `P-23` | 3 | 2 |
+| `P-27` | Косметика набора: ассерты, skip-ветки, мёртвый код | `F-28`, `F-48` | `tests/`, `agent/graph.py`, `agent/build.py`, `agent/assess.py`, `agent/resolve.py`, `agent/runmeta.py`, `agent/llm/client.py` | все правки с тестами | 3 | 2 |
+| `P-28` | Защитник маркера `llm` | `F-49` | `pyproject.toml`, `tests/test_network_guard.py` | — | 1 | 3 |
+| `P-29` | Потолок трат до вызова | `F-50` | `agent/build.py`, `eval/harness.py`, `agent/pricing.py`, `tests/test_build.py`, `tests/test_harness.py` | `P-12`, `P-17`, `P-20`, `P-28` | 1 | 3 |
+| `P-30` | Контур ключа модели | `F-51` | `eval/harness.py`, `agent/build.py`, `agent/explain.py`, `tests/test_harness.py`, `tests/test_settings.py` | `P-29` | 4 | 3 |
+| `P-31` | Живой smoke-набор под маркером | `F-52` | `tests/test_llm_live.py`, `agent/llm/client.py`, `agent/explain.py` | `P-29`, `P-30` | 4 | 3 |
+| `P-32` | Один живой прогон с протоколом | `F-53` | `docs/report/live-probe.md`, `agent/build.py` | `P-31` | 4 | 3 |
+| `P-33` | Пороги числами прогона и фикстуры v2 | `F-54`, `F-55` | `eval/metrics.py`, `tests/test_metrics.py`, `tests/test_pricing.py`, `agent/llm/client.py`, `eval/harness.py`, `data/fixtures/llm/extract-v2/S1`, `tests/test_extract.py` | `P-32` | 4 | 3 |
+
+### Волны
+
+Внутри волны правки идут параллельно: треки 1 и 2 пересекаются всего в семи файлах, очередь на них
+— ниже. Между волнами параллельности нет: волна 2 опирается на защиты волны 1, волна 3 трогает
+почти все тестовые файлы и потому всегда идёт последней офлайн, волна 4 начинается только после
+`P-29` и по отдельному решению.
+
+| Волна | О чём | Правки | Задач |
+|---|---|---|---|
+| 1 | набор перестаёт зелёным сам на себе | `P-01`, `P-02`, `P-03`, `P-04`, `P-12`, `P-17`, `P-18`, `P-20`, `P-28`, `P-29` | 20 |
+| 2 | цифрам прогона можно верить | `P-05`, `P-06`, `P-07`, `P-08`, `P-09`, `P-10`, `P-11`, `P-13`, `P-14`, `P-15`, `P-19`, `P-21`, `P-22`, `P-23`, `P-24`, `P-25` | 24 |
+| 3 | хвост набора: helper'ы, точные числа, косметика | `P-16`, `P-26`, `P-27` | 6 |
+| 4 | живой слой — только после волны 1 и по вашему решению | `P-30`, `P-31`, `P-32`, `P-33` | 5 |
 
 Из 33 правки **9 не трогают код** (только тесты, данные или настройки): `P-01`, `P-02`, `P-03`,
 `P-04`, `P-08`, `P-13`, `P-16`, `P-26`, `P-28`. Три правки затрагивают контракты и потому требуют
