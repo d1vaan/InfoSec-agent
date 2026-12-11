@@ -8,12 +8,12 @@
 | Артефакт | Объём | Назначение |
 |---|---|---|
 | `data/gold/S1.ttl` | 45 сущностей и 54 связи (144 тройки) | extraction F1 |
-| `data/scenarios/S*/expected/findings.yaml` | 40 ассертов: 13 положительных и 27 запрещающих | assessment recall/precision |
+| `data/scenarios/S*/expected/findings.yaml` | 42 ассерта: 14 положительных и 28 запрещающих | assessment recall/precision |
 | `data/scenarios/S*/docs/` | 8–12 документов на сценарий | корпус |
 | `data/noise/` | 4 документа, подмешиваются во все сценарии | устойчивость к шуму (`docs/06-scenarios.md`, «Шум») |
 
 Разметка делается **до** первых прогонов и замораживается: источник правды по
-составу и хэшам — `data/gold/manifest.yaml` (текущая версия `gold-v2`), процедура
+составу и хэшам — `data/gold/manifest.yaml` (текущая версия `gold-v3`, ADR-0018), процедура
 смены версии — `data/gold/README.md`. Любая правка после — отдельная версия
 датасета и пересчёт всех метрик.
 
