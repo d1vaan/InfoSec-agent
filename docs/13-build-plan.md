@@ -219,11 +219,19 @@ class RecordedClient:     # llm_backend = recorded
 `RecordedClient` читает `<root>/<request_id>.json`; формат файла — `LlmResponse`
 плюс `request_id` для сверки. Для `extract` request_id = `chunk.id`, для
 `explain` — `finding_id`.
+**Вызов модели** (`LiteLLMClient`) идёт потоком (`stream=True`,
+`stream_options={"include_usage": True}`): шлюзы обрывают безстримовый ответ, пока
+модель молча генерирует. `reasoning_effort` и `max_output_tokens` берутся из
+`Settings` (`REASONING_EFFORT`, `MAX_OUTPUT_TOKENS`) и попадают в паспорт прогона;
+без сниженного рассуждения reasoning-модель на промпте экстрактора до JSON не
+доходит. Подробности и замеры — ADR-0017.
 **Ошибки:** `LLMUnavailable(reason)` — сеть, таймаут, отсутствующая фикстура;
-`LLMResponseError(raw, reason)` — провайдер вернул не-JSON.
+`LLMResponseError(raw, reason)` — провайдер вернул не-JSON или оборвал ответ на
+лимите токенов (`finish_reason = length`): обрезанный вывод не «дочитывается».
 **Тесты:** `tests/test_llm_client.py` — `RecordedClient` отдаёт фикстуру;
 отсутствующий `request_id` → `LLMUnavailable`; мок litellm с исключением →
-`LLMUnavailable` (без ретраев внутри клиента).
+`LLMUnavailable` (без ретраев внутри клиента); поток собирается в ответ,
+`reasoning_effort` отправляется только когда задан, обрезанный ответ → отказ.
 **Acceptance:** `uv run pytest tests/test_llm_client.py -q`.
 **Пометка:** реальный вызов — только `@pytest.mark.llm`, в `make test` не входит.
 
@@ -241,14 +249,20 @@ class JsonCache:
     def put(self, key: str, value: dict) -> None: ...
 
 class CachedClient:               # обёртка над LiteLLMClient
-    def __init__(self, inner: LLMClient, cache: JsonCache, *, model: str, prompt_version: str) -> None: ...
+    def __init__(self, inner: LLMClient, cache: JsonCache, *, model: str,
+                 prompt_version: str, generation: Mapping[str, Any] | None = None) -> None: ...
 ```
 
-**Инварианты:** `key = sha256(f"{model}|{prompt_version}|{payload}")[:32]`; запись
-атомарна (`*.tmp` + `os.replace`); битый файл — промах кэша + `logger.warning`,
-не исключение.
+**Инварианты:** `key = sha256(f"{model}|{prompt_version}|{payload}")[:32]`, где
+`payload` — `{system, user, schema, generation}`; `generation` — параметры,
+меняющие ответ модели (`temperature`, `max_output_tokens`, `reasoning_effort`),
+`None`-значения в payload не попадают: «параметр не отправляли» и «параметра нет»
+— один и тот же запрос. Без них в ключе ответ, полученный с `reasoning_effort=low`,
+доставался бы прогону без него (ADR-0017). Запись атомарна (`*.tmp` + `os.replace`);
+битый файл — промах кэша + `logger.warning`, не исключение.
 **Тесты:** `tests/test_cache.py` — промах/попадание; битый JSON → промах;
-одинаковый payload разных моделей → разные ключи.
+одинаковый payload разных моделей → разные ключи; разные параметры генерации →
+разные ключи; `None`-параметр → тот же ключ.
 **Acceptance:** `uv run pytest tests/test_cache.py -q`.
 
 ### U-05. ingest
@@ -670,15 +684,20 @@ ID сущности (`asset:`, `zone:`, `cat:`, `ctl:`, `req:`, `ci:`, `ev:`, `d
 **Ошибки:** `LLMUnavailable` → `ExplainError(finding_id, reason)`; CLI продолжает
 остальные находки и пишет `status: "failed"` для неудачной.
 **CLI:** `python -m agent.explain --scenario S9 [--graph PATH] [--fixtures PATH]
-[--out PATH] [--rules PATH]` — гоняет `assess` по графу, объясняет каждую
-находку записанными ответами (`data/fixtures/llm/explain-v1`), пишет
-`eval/results/<S>-explain/explain.json` со списком объяснений и агрегированным
-`unsupported_claim_rate`; нет графа или каталога фикстур → код 2.
+[--out PATH] [--rules PATH] [--live | --record]` — гоняет `assess` по графу, объясняет
+каждую находку и пишет `eval/results/<S>-explain/explain.json` со списком объяснений
+и агрегированным `unsupported_claim_rate`. По умолчанию ответы берутся записанными
+(`data/fixtures/llm/explain-v1/<сценарий>`); `--live` зовёт модель из настроек
+окружения, `--record` зовёт модель и дописывает ответы в каталог фикстур — без такой
+записи живое объяснение невоспроизводимо (кэш в `eval/results/` в git не попадает).
+Коды: `0` — записано, `2` — нет графа / нет каталога фикстур / конфиг не готов /
+`--live` вместе с `--record`.
 **Тесты:** `tests/test_explain.py` — подграф: состав, отсутствие чужих активов,
 детерминизм, лимит троек; ссылка вне подграфа отброшена; пустой `cites`
 отброшен; валидное объяснение не меняется; сохранение суммы; записанный ответ
 даёт 2 утверждения из 3; 1 retry при невалидном ответе; CLI с частичными
-фикстурами.
+фикстурами; `--record` пишет фикстуры, офлайн-повтор даёт тот же `explain.json`,
+`--live --record` → 2.
 **Acceptance:** `uv run pytest tests/test_explain.py -q`. Проверка руками до
 `U-14`: `uv run python -m agent.explain --scenario S9
 --graph data/fixtures/graph/S9.expected.ttl` (4 находки без фикстур дают
@@ -741,14 +760,17 @@ warning `chunk_quarantined:<id>:<причина>`, прогон продолжа
 кэше не зовёт модель и даёт тот же `canonical_hash`; `corpus_hash` не зависит от
 метки времени, `run_id` — зависит.
 **CLI:** `python -m agent.build --scenario S9 [--offline] [--run-date YYYY-MM-DD]
-[--scenario-dir PATH]`. `--offline` собирает `Settings` без env-переменных и
-берёт `RecordedClient`. Коды: `0` — собрано, `2` — нет сценария / нет фикстур /
-конфиг не готов, `3` — `BuildInvalid`.
+[--scenario-dir PATH] [--record]`. `--offline` собирает `Settings` без env-переменных
+и берёт `RecordedClient`. `--record` пишет ответы модели фикстурами в
+`data/fixtures/llm/extract-<версия>/<сценарий>` — живой прогон без записи
+невоспроизводим (кэш в `eval/results/` в git не попадает). Коды: `0` — собрано,
+`2` — нет сценария / нет фикстур / конфиг не готов / `--record` вместе с
+`--offline`, `3` — `BuildInvalid`.
 **Тесты:** `tests/test_build.py` — summary описывает прогон, хэш совпадает с
 `data/fixtures/graph/S9.expected.ttl`, записаны граф/SHACL/extractions, повтор на
 кэше без вызовов модели, карантин одного чанка из ≥ 5 проходит, карантин всех
-чанков → `BuildInvalid` без файла, CLI: `--offline` → 0, нет сценария → 2,
-нет фикстур → 3.
+чанков → `BuildInvalid` без файла, запись фикстур воспроизводится офлайн-клиентом,
+CLI: `--offline` → 0, нет сценария → 2, нет фикстур → 3, `--record --offline` → 2.
 **Acceptance:** `make graph S=S9` — код 0, файл непустой; `make demo S=S9`
 проходит build → assess → explain.
 

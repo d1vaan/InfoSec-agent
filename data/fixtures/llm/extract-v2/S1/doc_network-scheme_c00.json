@@ -1,0 +1,280 @@
+{
+  "request_id": "doc:network-scheme#c00",
+  "data": {
+    "document_id": "doc:network-scheme",
+    "chunk_id": "doc:network-scheme#c00",
+    "entities": [
+      {
+        "local_id": "sys_registry",
+        "type": "System",
+        "name": "Реестр обращений",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Схема сети «Реестра обращений»"
+        }
+      },
+      {
+        "local_id": "zone_local",
+        "type": "Zone",
+        "name": "Локальная сеть",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "локальной сети"
+        }
+      },
+      {
+        "local_id": "zone_admin",
+        "type": "Zone",
+        "name": "Административный сегмент",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит"
+        }
+      },
+      {
+        "local_id": "zone_internet",
+        "type": "Zone",
+        "name": "Интернет-сегмент",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "опубликован в интернет-сегменте"
+        }
+      },
+      {
+        "local_id": "zone_monitoring",
+        "type": "Zone",
+        "name": "Зона мониторинга",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "размещён в зоне мониторинга"
+        }
+      },
+      {
+        "local_id": "zone_backup",
+        "type": "Zone",
+        "name": "Зона резервного копирования",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "размещён в зоне резервного"
+        }
+      },
+      {
+        "local_id": "host_web_s1",
+        "type": "Host",
+        "name": "Веб-интерфейс",
+        "attributes": {
+          "asset_id": "asset:web-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1`"
+        }
+      },
+      {
+        "local_id": "host_app_s1",
+        "type": "Host",
+        "name": "Сервер приложений",
+        "attributes": {
+          "asset_id": "asset:app-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "сервер приложений `asset:app-s1`"
+        }
+      },
+      {
+        "local_id": "db_s1",
+        "type": "Database",
+        "name": "База данных",
+        "attributes": {
+          "asset_id": "asset:db-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "База данных `asset:db-s1`"
+        }
+      },
+      {
+        "local_id": "host_admws_s1",
+        "type": "Host",
+        "name": "АРМ администратора",
+        "attributes": {
+          "asset_id": "asset:admws-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "АРМ администратора `asset:admws-s1`"
+        }
+      },
+      {
+        "local_id": "host_jump_s1",
+        "type": "Host",
+        "name": "Хост перехода",
+        "attributes": {
+          "asset_id": "asset:jump-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "хост\nперехода `asset:jump-s1`"
+        }
+      },
+      {
+        "local_id": "host_ad_s1",
+        "type": "Host",
+        "name": "Служба каталога",
+        "attributes": {
+          "asset_id": "asset:ad-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "службу каталога `asset:ad-s1`"
+        }
+      },
+      {
+        "local_id": "svc_vpn_s1",
+        "type": "Service",
+        "name": "Шлюз удалённого доступа",
+        "attributes": {
+          "asset_id": "asset:vpn-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Шлюз удалённого доступа `asset:vpn-s1`"
+        }
+      },
+      {
+        "local_id": "nd_fw_s1",
+        "type": "NetworkDevice",
+        "name": "Межсетевой экран",
+        "attributes": {
+          "asset_id": "asset:fw-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "межсетевом экране `asset:fw-s1`"
+        }
+      },
+      {
+        "local_id": "host_siem_s1",
+        "type": "Host",
+        "name": "Сервер сбора журналов",
+        "attributes": {
+          "asset_id": "asset:siem-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер сбора журналов `asset:siem-s1`"
+        }
+      },
+      {
+        "local_id": "host_bkp_s1",
+        "type": "Host",
+        "name": "Сервер резервного копирования",
+        "attributes": {
+          "asset_id": "asset:bkp-s1"
+        },
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер резервного копирования `asset:bkp-s1`"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "host_web_s1",
+        "predicate": "inZone",
+        "to": "zone_local",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в"
+        }
+      },
+      {
+        "from": "host_app_s1",
+        "predicate": "inZone",
+        "to": "zone_local",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Веб-интерфейс `asset:web-s1` и сервер приложений `asset:app-s1` размещены в"
+        }
+      },
+      {
+        "from": "db_s1",
+        "predicate": "inZone",
+        "to": "zone_local",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "База данных `asset:db-s1` доступна только из локальной сети"
+        }
+      },
+      {
+        "from": "host_admws_s1",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`"
+        }
+      },
+      {
+        "from": "host_jump_s1",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Административный сегмент содержит АРМ администратора `asset:admws-s1`, хост"
+        }
+      },
+      {
+        "from": "host_ad_s1",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "и службу каталога `asset:ad-s1`"
+        }
+      },
+      {
+        "from": "svc_vpn_s1",
+        "predicate": "inZone",
+        "to": "zone_internet",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Шлюз удалённого доступа `asset:vpn-s1` опубликован в интернет-сегменте"
+        }
+      },
+      {
+        "from": "svc_vpn_s1",
+        "predicate": "runsOn",
+        "to": "nd_fw_s1",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "работает на межсетевом экране `asset:fw-s1`: отдельного хоста под VPN нет"
+        }
+      },
+      {
+        "from": "host_siem_s1",
+        "predicate": "inZone",
+        "to": "zone_monitoring",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер сбора журналов `asset:siem-s1` размещён в зоне мониторинга"
+        }
+      },
+      {
+        "from": "host_bkp_s1",
+        "predicate": "inZone",
+        "to": "zone_backup",
+        "source": {
+          "doc": "doc:network-scheme",
+          "quote": "Сервер резервного копирования `asset:bkp-s1` размещён в зоне резервного"
+        }
+      }
+    ]
+  },
+  "model": "aisafe-large-llm",
+  "tokens_in": 3442,
+  "tokens_out": 4038,
+  "usd": 0.0,
+  "seconds": 1.1123760000336915
+}

@@ -242,6 +242,28 @@ def test_build_quarantines_failed_chunk_and_continues(tmp_path: Path) -> None:
     assert any(warning.startswith(f"chunk_quarantined:{victim}") for warning in summary.warnings)
 
 
+def test_record_dir_saves_answers_that_offline_replays(tmp_path: Path) -> None:
+    """Живой прогон обязан оставлять то, чем он воспроизводится без сети (T-36)."""
+    record = tmp_path / "extract-v2" / "S9"
+    settings = settings_for(tmp_path, prompt_version="v2")
+
+    live = build_scenario(
+        S9, settings, SelectiveClient(), run_date=RUN_DATE, now=NOW, record_dir=record
+    )
+    assert live.extracted == 6
+    assert len(list(record.glob("*.json"))) == 6
+
+    replay = build_scenario(
+        S9,
+        settings,
+        RecordedClient(record),
+        run_date=RUN_DATE,
+        now=NOW + timedelta(hours=1),
+    )
+    assert (replay.triples, replay.statements) == (live.triples, live.statements)
+    assert replay.quarantined_chunks == live.quarantined_chunks
+
+
 def test_build_fails_when_quarantine_is_too_big(tmp_path: Path) -> None:
     scenario = bulk_scenario(tmp_path)
     chunks = ingest_scenario(scenario).chunks
@@ -285,6 +307,16 @@ def test_cli_offline_builds_scenario(workspace: Path, monkeypatch, capsys) -> No
     assert graph.is_file() and graph.stat().st_size > 0
     out = capsys.readouterr().out
     assert "S9" in out and "42" in out
+
+
+def test_cli_refuses_record_with_offline(workspace: Path, monkeypatch, capsys) -> None:
+    """`--record` без живого вызова бессмысленен: записывать нечего."""
+    monkeypatch.chdir(workspace)
+
+    code = main(["--scenario", "S9", "--offline", "--record"])
+
+    assert code == 2
+    assert "--record" in capsys.readouterr().err
 
 
 def test_cli_missing_scenario_exits_2(tmp_path: Path, monkeypatch, capsys) -> None:

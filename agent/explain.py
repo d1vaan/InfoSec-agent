@@ -17,8 +17,15 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from agent.assess import assess
-from agent.llm.client import LLMClient, LLMUnavailable, RecordedClient
+from agent.llm.client import (
+    LiteLLMClient,
+    LLMClient,
+    LLMUnavailable,
+    RecordedClient,
+    RecordingClient,
+)
 from agent.models import Claim, Explanation, Finding
+from agent.settings import SettingsError, load_settings
 from agent.store import Triple, compact_iri, expand_iri, open_store
 from rules.compile import compile_file
 
@@ -319,6 +326,17 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="каталог записанных объяснений; по умолчанию explain-v1/<сценарий>",
     )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="объяснять живым вызовом модели; нужны настройки провайдера в окружении",
+    )
+    parser.add_argument(
+        "--record",
+        action="store_true",
+        help="объяснять живым вызовом и записать ответы фикстурами — иначе живой "
+        "прогон не воспроизвести офлайн",
+    )
     parser.add_argument("--rules", type=Path, default=DEFAULT_RULES)
     args = parser.parse_args(argv)
 
@@ -334,11 +352,24 @@ def main(argv: list[str] | None = None) -> int:
     store = open_store(backend="memory")
     store.load(graph_path.read_text(encoding="utf-8"))
     report = assess(store, compile_file(args.rules), scenario_id=args.scenario)
-    # Контрольный сценарий без находок объяснять нечего: каталог фикстур ему не нужен.
-    if report.findings and not fixtures.is_dir():
-        print(f"нет каталога фикстур: {fixtures}", file=sys.stderr)
+    if args.live and args.record:
+        print("--record уже объясняет живым вызовом, --live с ним не нужен", file=sys.stderr)
         return 2
-    client = RecordedClient(fixtures)
+    if args.live or args.record:
+        try:
+            settings = load_settings()
+        except SettingsError as exc:
+            print(f"конфигурация не готова: {exc}", file=sys.stderr)
+            return 2
+        client: LLMClient = LiteLLMClient(settings, settings.explainer_model)
+        if args.record:
+            client = RecordingClient(client, fixtures)
+    else:
+        # Контрольный сценарий без находок объяснять нечего: каталог фикстур ему не нужен.
+        if report.findings and not fixtures.is_dir():
+            print(f"нет каталога фикстур: {fixtures}", file=sys.stderr)
+            return 2
+        client = RecordedClient(fixtures)
 
     explanations: list[Explanation] = []
     for finding in report.findings:

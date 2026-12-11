@@ -1,0 +1,242 @@
+{
+  "request_id": "doc:siem-export#c00",
+  "data": {
+    "document_id": "doc:siem-export",
+    "chunk_id": "doc:siem-export#c00",
+    "entities": [
+      {
+        "local_id": "ev_siem_export_2025",
+        "type": "Evidence",
+        "name": "Выгрузка из SIEM за февраль–март 2025",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Выгрузка зарегистрирована как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "local_id": "host_app_s1",
+        "type": "Host",
+        "name": "asset:app-s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:app-s1` | доступ, ошибки приложения | агент, подтверждено"
+        }
+      },
+      {
+        "local_id": "host_ad_s1",
+        "type": "Host",
+        "name": "asset:ad-s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:ad-s1` | аутентификация, изменения каталога | агент, подтверждено"
+        }
+      },
+      {
+        "local_id": "host_bkp_s1",
+        "type": "Host",
+        "name": "asset:bkp-s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:bkp-s1` | задания резервного копирования | агент, подтверждено"
+        }
+      },
+      {
+        "local_id": "host_siem_s1",
+        "type": "Host",
+        "name": "asset:siem-s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "журналы трёх источников поступают на сервер\n`asset:siem-s1` непрерывно"
+        }
+      },
+      {
+        "local_id": "host_web_s1",
+        "type": "Host",
+        "name": "asset:web-s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Журналы веб-интерфейса `asset:web-s1` в выгрузку не попали"
+        }
+      },
+      {
+        "local_id": "ctl_central_logging",
+        "type": "Control",
+        "name": "Централизованное журналирование",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "журналы трёх источников поступают на сервер\n`asset:siem-s1` непрерывно"
+        }
+      },
+      {
+        "local_id": "ci_central_logging_app_s1",
+        "type": "ControlImplementation",
+        "name": "Централизованное журналирование для asset:app-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "агент, подтверждено; пропусков за период не обнаружено"
+        },
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:app-s1` | доступ, ошибки приложения | агент, подтверждено"
+        }
+      },
+      {
+        "local_id": "ci_central_logging_ad_s1",
+        "type": "ControlImplementation",
+        "name": "Централизованное журналирование для asset:ad-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "агент, подтверждено; пропусков за период не обнаружено"
+        },
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:ad-s1` | аутентификация, изменения каталога | агент, подтверждено"
+        }
+      },
+      {
+        "local_id": "ci_central_logging_bkp_s1",
+        "type": "ControlImplementation",
+        "name": "Централизованное журналирование для asset:bkp-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "агент, подтверждено; пропусков за период не обнаружено"
+        },
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:bkp-s1` | задания резервного копирования | агент, подтверждено"
+        }
+      },
+      {
+        "local_id": "ci_central_logging_web_s1",
+        "type": "ControlImplementation",
+        "name": "Централизованное журналирование для asset:web-s1",
+        "attributes": {
+          "status": "failed",
+          "status_text": "агент сбора установлен, но регистрация источника на дату выгрузки не завершена"
+        },
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "агент сбора\nустановлен, но регистрация источника на дату выгрузки не завершена"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_central_logging_app_s1",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "журналы трёх источников поступают на сервер"
+        }
+      },
+      {
+        "from": "ci_central_logging_app_s1",
+        "predicate": "protects",
+        "to": "host_app_s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:app-s1` | доступ, ошибки приложения | агент, подтверждено"
+        }
+      },
+      {
+        "from": "ci_central_logging_app_s1",
+        "predicate": "evidencedBy",
+        "to": "ev_siem_export_2025",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Выгрузка подтверждает, что журналы трёх источников поступают на сервер"
+        }
+      },
+      {
+        "from": "ci_central_logging_ad_s1",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "журналы трёх источников поступают на сервер"
+        }
+      },
+      {
+        "from": "ci_central_logging_ad_s1",
+        "predicate": "protects",
+        "to": "host_ad_s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:ad-s1` | аутентификация, изменения каталога | агент, подтверждено"
+        }
+      },
+      {
+        "from": "ci_central_logging_ad_s1",
+        "predicate": "evidencedBy",
+        "to": "ev_siem_export_2025",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Выгрузка подтверждает, что журналы трёх источников поступают на сервер"
+        }
+      },
+      {
+        "from": "ci_central_logging_bkp_s1",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "журналы трёх источников поступают на сервер"
+        }
+      },
+      {
+        "from": "ci_central_logging_bkp_s1",
+        "predicate": "protects",
+        "to": "host_bkp_s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "`asset:bkp-s1` | задания резервного копирования | агент, подтверждено"
+        }
+      },
+      {
+        "from": "ci_central_logging_bkp_s1",
+        "predicate": "evidencedBy",
+        "to": "ev_siem_export_2025",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Выгрузка подтверждает, что журналы трёх источников поступают на сервер"
+        }
+      },
+      {
+        "from": "ci_central_logging_web_s1",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Журналы веб-интерфейса `asset:web-s1` в выгрузку не попали"
+        }
+      },
+      {
+        "from": "ci_central_logging_web_s1",
+        "predicate": "protects",
+        "to": "host_web_s1",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Журналы веб-интерфейса `asset:web-s1` в выгрузку не попали"
+        }
+      },
+      {
+        "from": "ci_central_logging_web_s1",
+        "predicate": "evidencedBy",
+        "to": "ev_siem_export_2025",
+        "source": {
+          "doc": "doc:siem-export",
+          "quote": "Выгрузка зарегистрирована как доказательство `ev:siem-export-2025`."
+        }
+      }
+    ],
+    "warnings": [
+      "Статус 'failed' для asset:web-s1 выведен из формулировки 'агент установлен, но регистрация не завершена' — мера развёрнута, но не выполняет функцию сбора журналов."
+    ]
+  },
+  "model": "aisafe-large-llm",
+  "tokens_in": 3421,
+  "tokens_out": 2953,
+  "usd": 0.0,
+  "seconds": 1.1388459000736475
+}

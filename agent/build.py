@@ -15,7 +15,13 @@ from agent.extract import ExtractionError, extract_chunk, extraction_schema
 from agent.graph import materialize
 from agent.ingest import IngestError, ingest_scenario
 from agent.llm.cache import CachedClient, JsonCache
-from agent.llm.client import LiteLLMClient, LLMClient, LLMUnavailable, RecordedClient
+from agent.llm.client import (
+    LiteLLMClient,
+    LLMClient,
+    LLMUnavailable,
+    RecordedClient,
+    RecordingClient,
+)
 from agent.models import AdmissionStats, ExtractionResult
 from agent.resolve import AliasTable, ResolveError, resolve
 from agent.runmeta import RunMetaError, build_run_meta
@@ -126,12 +132,16 @@ def build_scenario(
     now: datetime | None = None,
     repeat: int | None = None,
     use_cache: bool = True,
+    record_dir: Path | None = None,
 ) -> BuildSummary:
     """Собрать граф сценария и записать граф, отчёт SHACL, извлечения и паспорт.
 
     `use_cache=False` — каждый вызов модели идёт в провайдера: живой повтор
     измерения не должен получать ответ из кэша. `repeat` нумерует повторы,
-    чтобы они не перезаписывали каталог прогона друг друга.
+    чтобы они не перезаписывали каталог прогона друг друга. `record_dir` — каталог,
+    куда складывать ответы модели в формате фикстур (живой прогон без такой записи
+    невоспроизводим: кэш лежит в `eval/results/` и в git не попадает). Первый ответ
+    фикстуры не перезаписывается.
     """
     scenario_dir = Path(scenario_dir)
     ingested = ingest_scenario(scenario_dir)
@@ -148,9 +158,21 @@ def build_scenario(
 
     prompt_version = _prompt_version(settings)
     cache = JsonCache(settings.runs_dir / "cache")
-    client = CachedClient(llm, cache, model=settings.extractor_model, prompt_version=prompt_version)
+    client = CachedClient(
+        llm,
+        cache,
+        model=settings.extractor_model,
+        prompt_version=prompt_version,
+        generation={
+            "temperature": settings.temperature,
+            "max_output_tokens": settings.max_output_tokens,
+            "reasoning_effort": settings.reasoning_effort,
+        },
+    )
     if not use_cache:
         client = llm
+    if record_dir is not None:
+        client = RecordingClient(client, record_dir)
     extractions, quarantined, warnings, admission = _extract_all(
         ingested.chunks, client, prompt_version=prompt_version
     )
@@ -272,11 +294,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--run-date", type=date.fromisoformat, default=None)
     parser.add_argument("--scenario-dir", type=Path, default=None)
+    parser.add_argument(
+        "--record",
+        action="store_true",
+        help="записать ответы модели в data/fixtures/llm/extract-<версия>/<сценарий>",
+    )
     args = parser.parse_args(argv)
 
     scenario_dir = args.scenario_dir or SCENARIOS_DIR / args.scenario
     if not scenario_dir.is_dir():
         print(f"нет каталога сценария: {scenario_dir}", file=sys.stderr)
+        return 2
+    if args.record and args.offline:
+        print("--record не с чем: --offline и так читает записанные ответы", file=sys.stderr)
         return 2
 
     try:
@@ -293,8 +323,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    record_dir = _fixtures_for(settings, args.scenario) if args.record else None
     try:
-        summary = build_scenario(scenario_dir, settings, client, run_date=args.run_date)
+        summary = build_scenario(
+            scenario_dir,
+            settings,
+            client,
+            run_date=args.run_date,
+            record_dir=record_dir,
+        )
     except BuildInvalid as exc:
         print(f"прогон недействителен: {exc}", file=sys.stderr)
         return 3
@@ -310,6 +347,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"прогон: {summary.run_id}")
     print(f"канонический хэш: {summary.canonical_hash}")
     print(f"записано: {summary.graph_path}")
+    if record_dir is not None:
+        print(f"ответы модели записаны: {record_dir}")
     if not summary.conforms:
         print(
             f"SHACL: {len(summary.quarantined_nodes)} узлов в карантине",

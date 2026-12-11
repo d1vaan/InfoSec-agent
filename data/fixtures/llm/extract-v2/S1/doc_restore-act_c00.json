@@ -1,0 +1,24 @@
+{
+  "request_id": "doc:restore-act#c00",
+  "data": {
+    "document_id": "doc:restore-act",
+    "chunk_id": "doc:restore-act#c00",
+    "entities": [
+      {
+        "local_id": "system_reestr",
+        "type": "System",
+        "name": "Реестр обращений",
+        "source": {
+          "doc": "doc:restore-act",
+          "quote": "служба эксплуатации «Реестра обращений»"
+        }
+      }
+    ],
+    "relations": []
+  },
+  "model": "aisafe-large-llm",
+  "tokens_in": 3342,
+  "tokens_out": 1225,
+  "usd": 0.0,
+  "seconds": 1.1656407000264153
+}

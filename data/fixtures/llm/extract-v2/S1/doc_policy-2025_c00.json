@@ -1,0 +1,558 @@
+{
+  "request_id": "doc:policy-2025#c00",
+  "data": {
+    "document_id": "doc:policy-2025",
+    "chunk_id": "doc:policy-2025#c00",
+    "entities": [
+      {
+        "local_id": "sys_registry",
+        "type": "System",
+        "name": "Реестр обращений",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "действует для всего контура «Реестр обращений»"
+        }
+      },
+      {
+        "local_id": "net_vpn_s1",
+        "type": "NetworkDevice",
+        "name": "asset:vpn-s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "через шлюз\n`asset:vpn-s1`"
+        }
+      },
+      {
+        "local_id": "app_web_s1",
+        "type": "Application",
+        "name": "asset:web-s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "на веб-интерфейсе `asset:web-s1`"
+        }
+      },
+      {
+        "local_id": "db_db_s1",
+        "type": "Database",
+        "name": "asset:db-s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "к базе данных `asset:db-s1`"
+        }
+      },
+      {
+        "local_id": "host_app_s1",
+        "type": "Host",
+        "name": "asset:app-s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "для сервера приложений `asset:app-s1`"
+        }
+      },
+      {
+        "local_id": "host_ad_s1",
+        "type": "Host",
+        "name": "asset:ad-s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "для службы каталога `asset:ad-s1`"
+        }
+      },
+      {
+        "local_id": "host_bkp_s1",
+        "type": "Host",
+        "name": "asset:bkp-s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "сервера резервного копирования `asset:bkp-s1`"
+        }
+      },
+      {
+        "local_id": "acct_admin",
+        "type": "Account",
+        "name": "Административные учётные записи",
+        "attributes": {
+          "hasPrivilege": "admin"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Административные учётные записи персональные: общие учётные записи запрещены."
+        }
+      },
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "ctl:MFA",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна"
+        }
+      },
+      {
+        "local_id": "ctl_unique_accounts",
+        "type": "Control",
+        "name": "ctl:UniqueAccounts",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Административные учётные записи персональные: общие учётные записи запрещены."
+        }
+      },
+      {
+        "local_id": "ctl_least_privilege",
+        "type": "Control",
+        "name": "ctl:LeastPrivilege",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "по принципу\nминимальных привилегий"
+        }
+      },
+      {
+        "local_id": "ctl_antivirus",
+        "type": "Control",
+        "name": "ctl:Antivirus",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена"
+        }
+      },
+      {
+        "local_id": "ctl_central_logging",
+        "type": "Control",
+        "name": "ctl:CentralLogging",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён"
+        }
+      },
+      {
+        "local_id": "ctl_backup",
+        "type": "Control",
+        "name": "ctl:Backup",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы данных"
+        }
+      },
+      {
+        "local_id": "ctl_vuln_mgmt",
+        "type": "Control",
+        "name": "ctl:VulnManagement",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует"
+        }
+      },
+      {
+        "local_id": "ci_mfa_vpn",
+        "type": "ControlImplementation",
+        "name": "MFA на шлюзе vpn-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "Второй фактор на шлюзе настроен, конфигурация приложена как доказательство"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Второй фактор на шлюзе\nнастроен, конфигурация приложена как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "local_id": "ci_mfa_admin",
+        "type": "ControlImplementation",
+        "name": "MFA для административных учётных записей",
+        "attributes": {
+          "status": "unconfirmed",
+          "status_text": "Многофакторная аутентификация обязательна для административных учётных записей, доказательство не приложено"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз\n`asset:vpn-s1` и для административных учётных записей."
+        }
+      },
+      {
+        "local_id": "ci_unique_admin",
+        "type": "ControlImplementation",
+        "name": "Персональные административные учётные записи",
+        "attributes": {
+          "status": "unconfirmed",
+          "status_text": "Общие учётные записи запрещены, доказательство не приложено"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Административные учётные записи персональные: общие учётные записи запрещены."
+        }
+      },
+      {
+        "local_id": "ci_av_web",
+        "type": "ControlImplementation",
+        "name": "Антивирус на web-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "Антивирусная защита установлена, отчёт о проверке приложен"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`, отчёт о\nпроверке приложен как доказательство `ev:av-report-2025`."
+        }
+      },
+      {
+        "local_id": "ci_lp_db",
+        "type": "ControlImplementation",
+        "name": "Минимальные привилегии для db-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "Выгрузка ролей приложена как доказательство"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу\nминимальных привилегий; выгрузка ролей приложена как доказательство\n`ev:db-roles-2025`."
+        }
+      },
+      {
+        "local_id": "ci_backup_db",
+        "type": "ControlImplementation",
+        "name": "Резервное копирование db-s1",
+        "attributes": {
+          "status": "unconfirmed",
+          "status_text": "Выполняется по регламенту, проверка восстановления оформляется актом, конкретное доказательство не приложено"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется по регламенту\nрезервного копирования, проверка восстановления оформляется актом."
+        }
+      },
+      {
+        "local_id": "ci_log_app",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на app-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "Выгрузка из SIEM приложена как доказательство"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`;\nвыгрузка из SIEM приложена как доказательство `ev:siem-export-2025`."
+        }
+      },
+      {
+        "local_id": "ci_log_ad",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на ad-s1",
+        "attributes": {
+          "status": "unconfirmed",
+          "status_text": "Централизованный сбор журналов включён, доказательство не приложено"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1`"
+        }
+      },
+      {
+        "local_id": "ci_log_bkp",
+        "type": "ControlImplementation",
+        "name": "Централизованный сбор журналов на bkp-s1",
+        "attributes": {
+          "status": "unconfirmed",
+          "status_text": "Централизованный сбор журналов включён, доказательство не приложено"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "local_id": "ci_vuln_vpn",
+        "type": "ControlImplementation",
+        "name": "Управление уязвимостями на vpn-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "Отчёт о закрытии уязвимостей приложен как доказательство"
+        },
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует для шлюза `asset:vpn-s1`; отчёт о\nзакрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`."
+        }
+      },
+      {
+        "local_id": "ev_vpn_config",
+        "type": "Evidence",
+        "name": "ev:vpn-config-2025",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "конфигурация приложена как доказательство `ev:vpn-config-2025`"
+        }
+      },
+      {
+        "local_id": "ev_av_report",
+        "type": "Evidence",
+        "name": "ev:av-report-2025",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о\nпроверке приложен как доказательство `ev:av-report-2025`"
+        }
+      },
+      {
+        "local_id": "ev_db_roles",
+        "type": "Evidence",
+        "name": "ev:db-roles-2025",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка ролей приложена как доказательство\n`ev:db-roles-2025`"
+        }
+      },
+      {
+        "local_id": "ev_siem_export",
+        "type": "Evidence",
+        "name": "ev:siem-export-2025",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`"
+        }
+      },
+      {
+        "local_id": "ev_vuln_report",
+        "type": "Evidence",
+        "name": "ev:vuln-report-2025",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о\nзакрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз"
+        }
+      },
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "protects",
+        "to": "net_vpn_s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Второй фактор на шлюзе настроен"
+        }
+      },
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "evidencedBy",
+        "to": "ev_vpn_config",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "конфигурация приложена как доказательство `ev:vpn-config-2025`"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Многофакторная аутентификация обязательна для удалённого доступа через шлюз"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "protects",
+        "to": "acct_admin",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "и для административных учётных записей"
+        }
+      },
+      {
+        "from": "ci_unique_admin",
+        "predicate": "instanceOf",
+        "to": "ctl_unique_accounts",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Административные учётные записи персональные: общие учётные записи запрещены."
+        }
+      },
+      {
+        "from": "ci_unique_admin",
+        "predicate": "protects",
+        "to": "acct_admin",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Административные учётные записи персональные: общие учётные записи запрещены."
+        }
+      },
+      {
+        "from": "ci_av_web",
+        "predicate": "instanceOf",
+        "to": "ctl_antivirus",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена"
+        }
+      },
+      {
+        "from": "ci_av_web",
+        "predicate": "protects",
+        "to": "app_web_s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Антивирусная защита установлена на веб-интерфейсе `asset:web-s1`"
+        }
+      },
+      {
+        "from": "ci_av_web",
+        "predicate": "evidencedBy",
+        "to": "ev_av_report",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о проверке приложен как доказательство `ev:av-report-2025`"
+        }
+      },
+      {
+        "from": "ci_lp_db",
+        "predicate": "instanceOf",
+        "to": "ctl_least_privilege",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "по принципу минимальных привилегий"
+        }
+      },
+      {
+        "from": "ci_lp_db",
+        "predicate": "protects",
+        "to": "db_db_s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Доступ приложений к базе данных `asset:db-s1` предоставляется по принципу"
+        }
+      },
+      {
+        "from": "ci_lp_db",
+        "predicate": "evidencedBy",
+        "to": "ev_db_roles",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка ролей приложена как доказательство `ev:db-roles-2025`"
+        }
+      },
+      {
+        "from": "ci_backup_db",
+        "predicate": "instanceOf",
+        "to": "ctl_backup",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы данных"
+        }
+      },
+      {
+        "from": "ci_backup_db",
+        "predicate": "protects",
+        "to": "db_db_s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется по регламенту"
+        }
+      },
+      {
+        "from": "ci_log_app",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён"
+        }
+      },
+      {
+        "from": "ci_log_app",
+        "predicate": "protects",
+        "to": "host_app_s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён для сервера приложений `asset:app-s1`"
+        }
+      },
+      {
+        "from": "ci_log_app",
+        "predicate": "evidencedBy",
+        "to": "ev_siem_export",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "выгрузка из SIEM приложена как доказательство `ev:siem-export-2025`"
+        }
+      },
+      {
+        "from": "ci_log_ad",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога"
+        }
+      },
+      {
+        "from": "ci_log_ad",
+        "predicate": "protects",
+        "to": "host_ad_s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1`"
+        }
+      },
+      {
+        "from": "ci_log_bkp",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Централизованный сбор журналов включён также для службы каталога `asset:ad-s1`"
+        }
+      },
+      {
+        "from": "ci_log_bkp",
+        "predicate": "protects",
+        "to": "host_bkp_s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "и сервера резервного копирования `asset:bkp-s1`."
+        }
+      },
+      {
+        "from": "ci_vuln_vpn",
+        "predicate": "instanceOf",
+        "to": "ctl_vuln_mgmt",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует"
+        }
+      },
+      {
+        "from": "ci_vuln_vpn",
+        "predicate": "protects",
+        "to": "net_vpn_s1",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "Процесс управления уязвимостями действует для шлюза `asset:vpn-s1`"
+        }
+      },
+      {
+        "from": "ci_vuln_vpn",
+        "predicate": "evidencedBy",
+        "to": "ev_vuln_report",
+        "source": {
+          "doc": "doc:policy-2025",
+          "quote": "отчёт о закрытии уязвимостей приложен как доказательство `ev:vuln-report-2025`"
+        }
+      }
+    ],
+    "warnings": [
+      "Для ci_mfa_admin, ci_unique_admin, ci_backup_db, ci_log_ad, ci_log_bkp доказательства не приложены — статус unconfirmed.",
+      "asset:web-s1 классифицирован как Application на основании формулировки «веб-интерфейс»; может быть Host."
+    ]
+  },
+  "model": "aisafe-large-llm",
+  "tokens_in": 3650,
+  "tokens_out": 6027,
+  "usd": 0.0,
+  "seconds": 1.156285100034438
+}

@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from agent import explain as explain_module
+from agent.build import build_scenario
 from agent.explain import (
     ExplainError,
     build_prompt,
@@ -18,6 +22,7 @@ from agent.explain import (
 )
 from agent.llm.client import LlmResponse, RecordedClient
 from agent.models import Claim, Explanation, Finding
+from agent.settings import Settings
 from agent.store import compact_iri, open_store
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -316,3 +321,72 @@ def test_cli_missing_graph_exits_2(tmp_path: Path, monkeypatch, capsys) -> None:
 
     assert code == 2
     assert "S1" in capsys.readouterr().err
+
+
+def test_cli_live_and_record_conflict_exits_2(tmp_path: Path, monkeypatch, capsys) -> None:
+    """`--record` сам объясняет живым вызовом, `--live` рядом с ним — ошибка конфига."""
+    (tmp_path / "data" / "graph").mkdir(parents=True)
+    (tmp_path / "data" / "graph" / "S9.ttl").write_text(
+        GOLDEN.read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+
+    code = main(["--scenario", "S9", "--live", "--record"])
+
+    assert code == 2
+    assert "--record" in capsys.readouterr().err
+
+
+class StubLiveClient:
+    """«Живой» объяснитель: отдаёт один и тот же ответ, сеть не трогает."""
+
+    def __init__(self, settings: Any = None, model: str = "stub") -> None:
+        self.model = model
+
+    def json(self, *, system: str, user: str, schema: dict, request_id: str) -> LlmResponse:
+        return LlmResponse(
+            data={
+                "summary": "Мера не подтверждена доказательством.",
+                "claims": [{"text": "Документов, подтверждающих меру, нет.", "cites": []}],
+            },
+            model=self.model,
+            tokens_in=10,
+            tokens_out=5,
+            usd=0.0,
+            seconds=0.1,
+        )
+
+
+def test_cli_record_saves_explanations_that_replay_offline(tmp_path: Path, monkeypatch) -> None:
+    """Живое объяснение обязано оставлять то, чем оно воспроизводится без сети (T-36)."""
+    s2 = ROOT / "data" / "scenarios" / "S2"
+    s2_fixtures = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S2"
+    settings = Settings(
+        llm_backend="recorded",
+        extractor_model="recorded",
+        explainer_model="stub",
+        fixtures_dir=s2_fixtures,
+        prompt_version="v1",
+        graph_dir=tmp_path / "data" / "graph",
+        runs_dir=tmp_path / "eval" / "results",
+    )
+    summary = build_scenario(s2, settings, RecordedClient(s2_fixtures), run_date=date(2026, 12, 9))
+    assert summary.graph_path.is_file()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(explain_module, "load_settings", lambda **_: settings)
+    monkeypatch.setattr(explain_module, "LiteLLMClient", StubLiveClient)
+
+    live = main(["--scenario", "S2", "--record"])
+    recorded = sorted((tmp_path / "data" / "fixtures" / "llm" / "explain-v1" / "S2").glob("*.json"))
+    live_payload = json.loads(
+        (tmp_path / "eval" / "results" / "S2-explain" / "explain.json").read_text(encoding="utf-8")
+    )
+
+    replay = main(["--scenario", "S2"])
+    replay_payload = json.loads(
+        (tmp_path / "eval" / "results" / "S2-explain" / "explain.json").read_text(encoding="utf-8")
+    )
+
+    assert live == 0 and replay == 0
+    assert len(recorded) == len(live_payload["explanations"]) > 0
+    assert replay_payload["explanations"] == live_payload["explanations"]
