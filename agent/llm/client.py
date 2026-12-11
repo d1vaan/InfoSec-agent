@@ -51,9 +51,18 @@ class LLMClient(Protocol):
 
 
 def fixture_path(root: Path, request_id: str) -> Path:
-    """Путь к файлу записанного ответа; имя очищено от небезопасных символов."""
+    """Путь к файлу записанного ответа; имя очищено от небезопасных символов.
+
+    `request_id` — это `chunk.id` или `finding.id`, а каталог фикстур приходит из
+    аргумента командной строки, поэтому имя строится только из белого списка
+    символов. Проверка после подстановки — страховка: если белый список когда-нибудь
+    расширят разделителем, вызов упадёт здесь, а не запишет файл вне корня.
+    """
     stem = _UNSAFE.sub("_", request_id).strip("_") or "response"
-    return root / f"{stem}.json"
+    path = root / f"{stem}.json"
+    if path.name != f"{stem}.json":
+        raise LLMUnavailable(f"request_id не помещается в имя файла: {request_id!r}")
+    return path
 
 
 def _strip_fence(text: str) -> str:
@@ -71,10 +80,17 @@ def _parse_object(content: str) -> dict[str, Any]:
 
 
 class RecordedClient:
-    """Читает записанные ответы из каталога фикстур. Сеть не используется."""
+    """Читает записанные ответы из каталога фикстур. Сеть не используется.
 
-    def __init__(self, root: Path) -> None:
+    `prompt_version` — какой промпт отправляет вызывающая сторона (`extract-v1`,
+    `extract-v2`, `explain-v1`). Если он задан, фикстура обязана нести то же поле:
+    ответ, записанный под другой промпт, — это не «данные для чанка», а подмена,
+    и отличить её по содержимому нельзя.
+    """
+
+    def __init__(self, root: Path, *, prompt_version: str | None = None) -> None:
         self._root = root
+        self._prompt_version = prompt_version
 
     def json(
         self, *, system: str, user: str, schema: dict[str, Any], request_id: str
@@ -92,6 +108,13 @@ class RecordedClient:
         recorded = payload.get("request_id")
         if recorded is not None and recorded != request_id:
             raise LLMResponseError(str(recorded), f"фикстура {path.name} записана для {recorded!r}")
+        recorded_prompt = payload.get("prompt_version")
+        if self._prompt_version is not None and recorded_prompt != self._prompt_version:
+            raise LLMResponseError(
+                str(recorded_prompt),
+                f"фикстура {path.name} записана для промпта {recorded_prompt!r}, "
+                f"прогон отправляет {self._prompt_version!r}",
+            )
         return LlmResponse(
             data=payload.get("data", {}),
             model=str(payload.get("model", "recorded")),
@@ -103,11 +126,16 @@ class RecordedClient:
 
 
 class RecordingClient:
-    """Живой ответ записывается фикстурой; первый ответ остаётся, как в `data/gold/`."""
+    """Живой ответ записывается фикстурой; первый ответ остаётся, как в `data/gold/`.
 
-    def __init__(self, inner: LLMClient, root: Path) -> None:
+    `prompt_version` пишется в фикстуру рядом с `request_id`, чтобы ответ был
+    привязан к промпту, который его породил.
+    """
+
+    def __init__(self, inner: LLMClient, root: Path, *, prompt_version: str | None = None) -> None:
         self._inner = inner
         self._root = root
+        self._prompt_version = prompt_version
 
     def json(
         self, *, system: str, user: str, schema: dict[str, Any], request_id: str
@@ -115,22 +143,22 @@ class RecordingClient:
         response = self._inner.json(system=system, user=user, schema=schema, request_id=request_id)
         path = fixture_path(self._root, request_id)
         if not path.is_file():
+            payload: dict[str, Any] = {"request_id": request_id}
+            if self._prompt_version is not None:
+                payload["prompt_version"] = self._prompt_version
+            payload.update(
+                {
+                    "data": response.data,
+                    "model": response.model,
+                    "tokens_in": response.tokens_in,
+                    "tokens_out": response.tokens_out,
+                    "usd": response.usd,
+                    "seconds": response.seconds,
+                }
+            )
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
-                json.dumps(
-                    {
-                        "request_id": request_id,
-                        "data": response.data,
-                        "model": response.model,
-                        "tokens_in": response.tokens_in,
-                        "tokens_out": response.tokens_out,
-                        "usd": response.usd,
-                        "seconds": response.seconds,
-                    },
-                    ensure_ascii=False,
-                    indent=2,
-                )
-                + "\n",
+                json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
         return response

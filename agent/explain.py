@@ -314,6 +314,15 @@ def _aggregate_rate(explanations: list[Explanation]) -> float:
     return round(dropped / total, 4) if total else 0.0
 
 
+def _offline_client(fixtures: Path) -> RecordedClient:
+    """Клиент офлайн-прогона: ответы читаются под версией промпта этого CLI.
+
+    Каталог назван `explain-v1`, но файл в него может лечь и от другой подсказки —
+    id находок повторяются между корпусами. Версия в фикстуре обязана совпадать.
+    """
+    return RecordedClient(fixtures, prompt_version=PROMPT_VERSION)
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI: граф сценария → объяснения находок в explain.json."""
     parser = argparse.ArgumentParser(prog="python -m agent.explain")
@@ -363,13 +372,13 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         client: LLMClient = LiteLLMClient(settings, settings.explainer_model)
         if args.record:
-            client = RecordingClient(client, fixtures)
+            client = RecordingClient(client, fixtures, prompt_version=PROMPT_VERSION)
     else:
         # Контрольный сценарий без находок объяснять нечего: каталог фикстур ему не нужен.
         if report.findings and not fixtures.is_dir():
             print(f"нет каталога фикстур: {fixtures}", file=sys.stderr)
             return 2
-        client = RecordedClient(fixtures)
+        client = _offline_client(fixtures)
 
     explanations: list[Explanation] = []
     for finding in report.findings:

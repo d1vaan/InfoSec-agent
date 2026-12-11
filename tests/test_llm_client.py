@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import string
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -19,6 +21,8 @@ from agent.llm.client import (
 from agent.settings import Settings
 
 SCHEMA = {"type": "object", "properties": {"entities": {"type": "array"}}}
+
+SAFE_NAME_CHARS = set(string.ascii_letters + string.digits + "._-")
 
 PAYLOAD = {
     "document_id": "doc:registry",
@@ -107,6 +111,51 @@ def test_fixture_path_is_filesystem_safe(tmp_path: Path) -> None:
     assert path.parent == tmp_path
     assert "/" not in path.name
     assert path.name.endswith(".json")
+
+
+@pytest.mark.parametrize(
+    "request_id",
+    [
+        "../../evil",
+        "..\\..\\evil",
+        "..\\..\\../evil",
+        "/etc/passwd",
+        "C:\\Windows\\system32",
+        "zone:dmz/../../S1",
+        "….\\dots",
+        "",
+    ],
+)
+def test_fixture_path_never_leaves_the_root(tmp_path: Path, request_id: str) -> None:
+    """`request_id` — это `chunk.id` или `finding.id`, каталог — аргумент CLI.
+
+    Имя строится только из белого списка, поэтому ни `/`, ни `\\`, ни `..` не могут
+    увести файл за пределы каталога фикстур: ответ модели пишется туда, где его ищут.
+    """
+    path = fixture_path(tmp_path, request_id)
+
+    assert path.parent == tmp_path
+    assert path.name not in {".json", "..json"}
+    assert set(path.name) <= SAFE_NAME_CHARS
+    assert path.resolve().is_relative_to(tmp_path.resolve())
+
+
+def test_fixture_path_refuses_a_whitelist_with_a_separator(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Страховка: если белый список пропустит разделитель, вызов упадёт, а не запишет файл мимо.
+
+    Сейчас `_UNSAFE` вырезает и `/`, и `\\`, поэтому до ветки дело не доходит — тест
+    расширяет белый список намеренно и проверяет, что это замечается.
+    """
+    import re
+
+    from agent.llm import client as client_module
+
+    monkeypatch.setattr(client_module, "_UNSAFE", re.compile(r"[^A-Za-z0-9._/-]+"))
+
+    with pytest.raises(LLMUnavailable, match="не помещается"):
+        fixture_path(tmp_path, "../../evil")
 
 
 def test_litellm_client_maps_exception_to_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -425,3 +474,134 @@ def test_recording_client_keeps_the_first_answer(tmp_path: Path) -> None:
     replayed = RecordedClient(tmp_path).json(system="s", user="u", schema=SCHEMA, request_id="r1")
 
     assert replayed.data == PAYLOAD
+
+
+# --- версия промпта в записанном ответе ------------------------------------
+
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "llm"
+V1_ANSWER = FIXTURE_ROOT / "extract-v1" / "S2" / "doc_access-order_c00.json"
+
+
+@pytest.mark.parametrize(
+    ("recorded", "expected"),
+    [(None, "extract-v2"), ("extract-v1", "extract-v2"), ("extract-v2", "extract-v1")],
+)
+def test_recorded_client_refuses_an_answer_from_another_prompt(
+    tmp_path: Path, recorded: str | None, expected: str
+) -> None:
+    """Ответ, записанный под другой промпт, — подмена, а не «данные для чанка» (ADR-0017).
+
+    Содержимое такого ответа выглядит правдоподобно: отличить его можно только по
+    версии промпта, которую записывающая сторона оставила рядом с `request_id`.
+    """
+    body = {"request_id": "chunk-a", "data": PAYLOAD}
+    if recorded is not None:
+        body["prompt_version"] = recorded
+    path = fixture_path(tmp_path, "chunk-a")
+    path.write_text(json.dumps(body), encoding="utf-8")
+
+    with pytest.raises(LLMResponseError, match="промпт"):
+        RecordedClient(tmp_path, prompt_version=expected).json(
+            system="s", user="u", schema=SCHEMA, request_id="chunk-a"
+        )
+
+
+def test_recorded_client_accepts_the_matching_prompt_version(tmp_path: Path) -> None:
+    body = {"request_id": "chunk-a", "prompt_version": "extract-v2", "data": PAYLOAD}
+    path = fixture_path(tmp_path, "chunk-a")
+    path.write_text(json.dumps(body), encoding="utf-8")
+
+    response = RecordedClient(tmp_path, prompt_version="extract-v2").json(
+        system="s", user="u", schema=SCHEMA, request_id="chunk-a"
+    )
+
+    assert response.data == PAYLOAD
+
+
+def test_recorded_client_refuses_a_real_v1_answer_under_a_v2_prompt(tmp_path: Path) -> None:
+    """Тот самый кейс батча 4: файл из каталога `extract-v1` лёг в каталог `extract-v2`."""
+    if not V1_ANSWER.is_file():
+        pytest.skip("записанный ответ extract-v1 отсутствует")
+    shutil.copy(V1_ANSWER, fixture_path(tmp_path, "doc:access-order#c00"))
+
+    with pytest.raises(LLMResponseError, match="extract-v1"):
+        RecordedClient(tmp_path, prompt_version="extract-v2").json(
+            system="s", user="u", schema=SCHEMA, request_id="doc:access-order#c00"
+        )
+
+    replayed = RecordedClient(tmp_path, prompt_version="extract-v1").json(
+        system="s", user="u", schema=SCHEMA, request_id="doc:access-order#c00"
+    )
+    assert replayed.data["chunk_id"] == "doc:access-order#c00"
+
+
+def test_recording_client_writes_the_prompt_version(tmp_path: Path) -> None:
+    """Версия промпта записывается вместе с ответом: без неё фикстура ничем не подтверждена."""
+    from agent.llm.client import RecordingClient
+
+    RecordingClient(
+        _RecordingInner(json.dumps(PAYLOAD)), tmp_path, prompt_version="extract-v2"
+    ).json(system="s", user="u", schema=SCHEMA, request_id="r1")
+
+    written = json.loads(fixture_path(tmp_path, "r1").read_text(encoding="utf-8"))
+
+    assert written["prompt_version"] == "extract-v2"
+    assert written["request_id"] == "r1"
+    assert (
+        RecordedClient(tmp_path, prompt_version="extract-v2")
+        .json(system="s", user="u", schema=SCHEMA, request_id="r1")
+        .data
+        == PAYLOAD
+    )
+
+
+def test_every_recorded_answer_in_the_repository_names_its_prompt() -> None:
+    """Каталог фикстур назван версией промпта — поле внутри файла обязано это подтверждать.
+
+    Иначе каталог можно переименовать или переложить файл между каталогами, и ни один
+    прогон этого не заметит: `request_id` совпадёт, потому что id чанков в сценариях общие.
+    """
+    if not FIXTURE_ROOT.is_dir():
+        pytest.skip("каталог записанных ответов отсутствует")
+    files = sorted(FIXTURE_ROOT.rglob("*.json"))
+    broken = []
+
+    for path in files:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        expected = path.parent.parent.name
+        if payload.get("prompt_version") != expected:
+            broken.append(f"{path.relative_to(FIXTURE_ROOT)}: {payload.get('prompt_version')!r}")
+
+    assert broken == []
+    assert len(files) == 62
+
+
+# --- параметры генерации в запросе (ADR-0017 § 4) ---------------------------
+
+
+def test_request_carries_the_generation_parameters(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Бюджет ответа, температура и таймаут уходят в запрос, а не живут только в настройках.
+
+    Числа взяты не из дефолтов: иначе тест прошёл бы и на хардкоде `8192` в клиенте,
+    а расхождение «настройка ↔ запрос» — это ровно то, из-за прогон не повторяется.
+    """
+    import litellm
+
+    seen: dict[str, object] = {}
+
+    def capture(**kwargs: object) -> Iterator[_FakeChunk]:
+        seen.update(kwargs)
+        return _stream(json.dumps(PAYLOAD))
+
+    monkeypatch.setattr(litellm, "completion", capture)
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+
+    LiteLLMClient(
+        settings(max_output_tokens=1234, temperature=0.3, timeout_s=77, reasoning_effort="low"),
+        model="qwen3",
+    ).json(system="s", user="u", schema=SCHEMA, request_id="r1")
+
+    assert seen["max_tokens"] == 1234
+    assert seen["temperature"] == 0.3
+    assert seen["timeout"] == 77
+    assert seen["reasoning_effort"] == "low"

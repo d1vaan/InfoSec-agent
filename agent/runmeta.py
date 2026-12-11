@@ -54,11 +54,12 @@ class RunMeta:
     rules_version: str
     ontology_version: str
     started_at: datetime
-    repeat: int = 0  # 0 — базовый прогон; N≥1 — повтор с суффиксом __rN в run_id
     # параметры вызова, без которых прогон не повторить: бюджет ответа и режим
-    # рассуждения reasoning-моделей (ADR-0017)
-    max_output_tokens: int = 8192
-    reasoning_effort: str | None = None
+    # рассуждения reasoning-моделей (ADR-0017). Дефолтов здесь нет намеренно:
+    # забытый параметр обязан отличаться от снятого, а не совпадать с ним
+    max_output_tokens: int
+    reasoning_effort: str | None
+    repeat: int = 0  # 0 — базовый прогон; N≥1 — повтор с суффиксом __rN в run_id
 
     def __post_init__(self) -> None:
         for field in (
@@ -78,6 +79,16 @@ class RunMeta:
             raise RunMetaError("temperature", "температура не может быть отрицательной")
         if self.repeat < 0:
             raise RunMetaError("repeat", "номер повтора не может быть отрицательным")
+        if self.max_output_tokens < 1:
+            raise RunMetaError(
+                "max_output_tokens",
+                f"бюджет ответа должен быть положительным: {self.max_output_tokens}",
+            )
+        if self.reasoning_effort is not None and not self.reasoning_effort.strip():
+            raise RunMetaError(
+                "reasoning_effort",
+                "пустая строка вместо режима рассуждения: нужен текст или None",
+            )
         if not _SHA256_RE.match(self.corpus_hash):
             raise RunMetaError("corpus_hash", "ожидается sha256 в нижнем регистре")
         if self.started_at.tzinfo is None:

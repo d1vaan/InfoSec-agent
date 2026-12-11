@@ -1,5 +1,6 @@
 {
   "request_id": "doc:integration-1c#c00",
+  "prompt_version": "extract-v1",
   "model": "recorded",
   "tokens_in": 1200,
   "tokens_out": 320,

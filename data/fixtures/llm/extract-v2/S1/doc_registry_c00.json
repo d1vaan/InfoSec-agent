@@ -1,5 +1,6 @@
 {
   "request_id": "doc:registry#c00",
+  "prompt_version": "extract-v2",
   "data": {
     "document_id": "doc:registry",
     "chunk_id": "doc:registry#c00",

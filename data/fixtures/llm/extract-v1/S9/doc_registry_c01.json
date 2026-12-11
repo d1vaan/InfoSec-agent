@@ -1,5 +1,6 @@
 {
   "request_id": "doc:registry#c01",
+  "prompt_version": "extract-v1",
   "model": "qwen3",
   "tokens_in": 940,
   "tokens_out": 240,

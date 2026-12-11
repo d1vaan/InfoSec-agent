@@ -1,5 +1,6 @@
 {
   "request_id": "doc:vpn-config#c00",
+  "prompt_version": "extract-v2",
   "data": {
     "document_id": "doc:vpn-config",
     "chunk_id": "doc:vpn-config#c00",

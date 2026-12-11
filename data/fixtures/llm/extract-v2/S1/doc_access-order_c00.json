@@ -1,5 +1,6 @@
 {
   "request_id": "doc:access-order#c00",
+  "prompt_version": "extract-v2",
   "data": {
     "document_id": "doc:access-order",
     "chunk_id": "doc:access-order#c00",

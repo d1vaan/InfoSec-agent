@@ -172,7 +172,7 @@ def build_scenario(
     if not use_cache:
         client = llm
     if record_dir is not None:
-        client = RecordingClient(client, record_dir)
+        client = RecordingClient(client, record_dir, prompt_version=prompt_version)
     extractions, quarantined, warnings, admission = _extract_all(
         ingested.chunks, client, prompt_version=prompt_version
     )
@@ -279,7 +279,9 @@ def _fixtures_for(settings: Settings, scenario: str) -> Path:
 
 def _client(settings: Settings, *, offline: bool, scenario: str) -> LLMClient:
     if offline:
-        return RecordedClient(_fixtures_for(settings, scenario))
+        return RecordedClient(
+            _fixtures_for(settings, scenario), prompt_version=_prompt_version(settings)
+        )
     return LiteLLMClient(settings, settings.extractor_model)
 
 

@@ -9,9 +9,11 @@ from pathlib import Path
 
 import pytest
 
+from agent.llm.client import LLMResponseError
 from eval import harness as h
 
 ROOT = Path(__file__).resolve().parents[1]
+LLM_FIXTURES = ROOT / "data" / "fixtures" / "llm"
 
 
 def config_for(tmp_path: Path, **overrides: object) -> h.Config:
@@ -346,6 +348,44 @@ def test_offline_clients_read_recorded_answers(tmp_path: Path) -> None:
     assert explain.__class__.__name__ == "RecordedClient"
 
 
+def tamper_catalog(source: Path, target: Path, version: str) -> str:
+    """Копия каталога записанных ответов под другой версией промпта; возвращает id запроса."""
+    target.mkdir(parents=True, exist_ok=True)
+    request_id = ""
+    for item in sorted(source.glob("*.json")):
+        payload = json.loads(item.read_text(encoding="utf-8"))
+        payload["prompt_version"] = version
+        request_id = str(payload["request_id"])
+        (target / item.name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return request_id
+
+
+def test_offline_clients_refuse_answers_of_another_prompt(tmp_path: Path) -> None:
+    """Офлайн-пара читает каждый свой каталог, а не «любой файл с нужным id» (F-35).
+
+    Ответы экстрактора и объяснителя различаются только каталогом: `request_id` в обоих
+    выглядит правдоподобно. Если клиент не назовёт версию промпта, объяснение из
+    `explain-v1` начнёт обслуживать извлечение, и харнест этого не заметит.
+    """
+    fixtures = tmp_path / "llm"
+    extraction = tamper_catalog(
+        LLM_FIXTURES / "extract-v1" / "S3", fixtures / "extract-v1" / "S3", "extract-v9"
+    )
+    explanation = tamper_catalog(
+        LLM_FIXTURES / "explain-v1" / "S3", fixtures / "explain-v1" / "S3", "explain-v9"
+    )
+    config = config_for(tmp_path, fixtures_dir=fixtures, scenarios=["S3"])
+
+    extract, explain = h._clients(
+        config, h._registry(config), "deepseek-flash", offline=True, scenario="S3"
+    )
+
+    with pytest.raises(LLMResponseError, match="extract-v9"):
+        extract.json(system="s", user="u", schema={}, request_id=extraction)
+    with pytest.raises(LLMResponseError, match="explain-v9"):
+        explain.json(system="s", user="u", schema={}, request_id=explanation)
+
+
 # --- фикстуры ветки A ------------------------------------------------------
 
 
@@ -365,9 +405,8 @@ def test_recording_with_many_models_is_refused(tmp_path: Path) -> None:
     assert "по одной модели" in str(info.value)
 
 
-def test_live_llm_only_run_records_a_replayable_fixture(tmp_path: Path, monkeypatch) -> None:
-    import json
-
+def llm_only_recording(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> h.Config:
+    """Конфиг живой ветки A с заглушкой сети: прогон обязан записать ответ в песочницу."""
     import litellm
 
     monkeypatch.setattr(
@@ -378,9 +417,13 @@ def test_live_llm_only_run_records_a_replayable_fixture(tmp_path: Path, monkeypa
     monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
     config = config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"], repeats=1)
-    config = config.model_copy(
+    return config.model_copy(
         update={"record_fixtures": True, "fixtures_dir": tmp_path / "fixtures"}
     )
+
+
+def test_live_llm_only_run_records_a_replayable_fixture(tmp_path: Path, monkeypatch) -> None:
+    config = llm_only_recording(tmp_path, monkeypatch)
 
     h.run_matrix(config, offline=False)
 
@@ -395,3 +438,29 @@ def test_live_llm_only_run_records_a_replayable_fixture(tmp_path: Path, monkeypa
         config.model_copy(update={"record_fixtures": False}), offline=True, client=None
     )
     assert offline[0].metrics["schema_validity"] == 1.0
+
+
+def test_offline_llm_only_refuses_an_answer_of_another_prompt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ветка A офлайн читает только ответ своей подсказки (F-35).
+
+    Ответ в ветке A один на сценарий, и `request_id` у него всегда `llm-only:S2…`:
+    без сверки версии промпта ответ другой подсказки сошёл бы за свежий прогон.
+    Отказ доходит как `LLMResponseError` — то, как прогон его оформляет, разбор
+    кодов отказа (`P-18`), а не этой правки.
+    """
+    from eval.baselines.llm_only import PROMPT_VERSION
+
+    config = llm_only_recording(tmp_path, monkeypatch)
+    assert h.run_matrix(config, offline=False)
+    written = list((Path(config.fixtures_dir) / PROMPT_VERSION / "S2").glob("*.json"))
+    assert len(written) == 1
+    body = json.loads(written[0].read_text(encoding="utf-8"))
+    body["prompt_version"] = "llm-only-v9"
+    written[0].write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+
+    with pytest.raises(LLMResponseError, match="llm-only-v9"):
+        h.run_matrix(
+            config.model_copy(update={"record_fixtures": False}), offline=True, client=None
+        )

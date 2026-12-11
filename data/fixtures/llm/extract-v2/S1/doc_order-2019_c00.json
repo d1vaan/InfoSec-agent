@@ -1,5 +1,6 @@
 {
   "request_id": "doc:order-2019#c00",
+  "prompt_version": "extract-v2",
   "data": {
     "document_id": "doc:order-2019",
     "chunk_id": "doc:order-2019#c00",

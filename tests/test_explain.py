@@ -12,6 +12,7 @@ import pytest
 from agent import explain as explain_module
 from agent.build import build_scenario
 from agent.explain import (
+    PROMPT_VERSION,
     ExplainError,
     build_prompt,
     build_subgraph,
@@ -20,7 +21,7 @@ from agent.explain import (
     postcheck,
     unsupported_claim_rate,
 )
-from agent.llm.client import LlmResponse, RecordedClient
+from agent.llm.client import LlmResponse, LLMResponseError, RecordedClient
 from agent.models import Claim, Explanation, Finding
 from agent.settings import Settings
 from agent.store import compact_iri, open_store
@@ -357,8 +358,8 @@ class StubLiveClient:
         )
 
 
-def test_cli_record_saves_explanations_that_replay_offline(tmp_path: Path, monkeypatch) -> None:
-    """Живое объяснение обязано оставлять то, чем оно воспроизводится без сети (T-36)."""
+def s2_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Граф S2 и «живой» объяснитель в песочнице: ответы записываются в песочницу."""
     s2 = ROOT / "data" / "scenarios" / "S2"
     s2_fixtures = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S2"
     settings = Settings(
@@ -376,17 +377,47 @@ def test_cli_record_saves_explanations_that_replay_offline(tmp_path: Path, monke
     monkeypatch.setattr(explain_module, "load_settings", lambda **_: settings)
     monkeypatch.setattr(explain_module, "LiteLLMClient", StubLiveClient)
 
+
+def test_cli_record_saves_explanations_that_replay_offline(tmp_path: Path, monkeypatch) -> None:
+    """Живое объяснение обязано оставлять то, чем оно воспроизводится без сети (T-36)."""
+    s2_workspace(tmp_path, monkeypatch)
+
     live = main(["--scenario", "S2", "--record"])
     recorded = sorted((tmp_path / "data" / "fixtures" / "llm" / "explain-v1" / "S2").glob("*.json"))
     live_payload = json.loads(
         (tmp_path / "eval" / "results" / "S2-explain" / "explain.json").read_text(encoding="utf-8")
     )
 
+    assert live == 0
+    assert len(recorded) == len(live_payload["explanations"]) > 0
+    for item in recorded:
+        body = json.loads(item.read_text(encoding="utf-8"))
+        assert body["prompt_version"] == PROMPT_VERSION, "запись обязана знать свой промпт"
+
     replay = main(["--scenario", "S2"])
     replay_payload = json.loads(
         (tmp_path / "eval" / "results" / "S2-explain" / "explain.json").read_text(encoding="utf-8")
     )
 
-    assert live == 0 and replay == 0
-    assert len(recorded) == len(live_payload["explanations"]) > 0
+    assert replay == 0
     assert replay_payload["explanations"] == live_payload["explanations"]
+
+
+def test_cli_offline_refuses_explanations_recorded_for_another_prompt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Объяснение, записанное под другую подсказку, офлайн не принимается (F-35).
+
+    id находок повторяются между корпусами, поэтому чужой ответ выглядит правдоподобно:
+    отличает его только версия промпта рядом с `request_id`. Прогон обязан остановиться,
+    а не объяснять находки текстом из другой подсказки.
+    """
+    s2_workspace(tmp_path, monkeypatch)
+    assert main(["--scenario", "S2", "--record"]) == 0
+    for item in (tmp_path / "data" / "fixtures" / "llm" / "explain-v1" / "S2").glob("*.json"):
+        body = json.loads(item.read_text(encoding="utf-8"))
+        body["prompt_version"] = "explain-v9"
+        item.write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+
+    with pytest.raises(LLMResponseError, match="explain-v9"):
+        main(["--scenario", "S2"])

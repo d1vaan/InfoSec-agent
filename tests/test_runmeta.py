@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -351,6 +352,8 @@ def test_run_meta_rejects_empty_fields() -> None:
         "rules_version": "1",
         "ontology_version": "0.1.4",
         "started_at": NOW,
+        "max_output_tokens": 8192,
+        "reasoning_effort": None,
     }
 
     for name in ("run_id", "model", "model_version", "prompt_version", "corpus_hash"):
@@ -371,6 +374,8 @@ def test_run_meta_rejects_bad_hash_and_architecture() -> None:
         "rules_version": "1",
         "ontology_version": "0.1.4",
         "started_at": NOW,
+        "max_output_tokens": 8192,
+        "reasoning_effort": None,
     }
 
     with pytest.raises(RunMetaError):
@@ -381,3 +386,99 @@ def test_run_meta_rejects_bad_hash_and_architecture() -> None:
         RunMeta(**{**fields, "temperature": -0.1})  # type: ignore[arg-type]
     with pytest.raises(RunMetaError):
         RunMeta(**{**fields, "started_at": datetime(2026, 12, 9, 15, 30)})  # type: ignore[arg-type]
+
+
+# --- параметры генерации в паспорте (ADR-0017 § 4) --------------------------
+
+
+PASSPORT = {
+    "run_id",
+    "architecture",
+    "model",
+    "model_version",
+    "prompt_version",
+    "temperature",
+    "corpus_hash",
+    "rules_version",
+    "ontology_version",
+    "started_at",
+    "max_output_tokens",
+    "reasoning_effort",
+    "repeat",
+}
+
+
+def passport(**overrides: object) -> dict:
+    """Полный набор полей паспорта; поля вызова без дефолтов — часть набора (F-29)."""
+    fields: dict = {
+        "run_id": "20261209T153005Z__qwen3__graph__t0",
+        "architecture": "graph",
+        "model": "qwen3",
+        "model_version": "qwen3",
+        "prompt_version": "extract-v1",
+        "temperature": 0.0,
+        "corpus_hash": "a" * 64,
+        "rules_version": "1",
+        "ontology_version": "0.1.4",
+        "started_at": NOW,
+        "max_output_tokens": 8192,
+        "reasoning_effort": None,
+    }
+    fields.update(overrides)
+    return fields
+
+
+def test_passport_fields_are_a_closed_list() -> None:
+    """Состав паспорта — контракт: новое поле попадает в тест, а не «допишется потом».
+
+    `max_output_tokens` и `reasoning_effort` здесь обязательны: без них прогон
+    не повторяется, и молча потерять их в `run.json` — значит потерять повтор.
+    """
+    assert set(asdict(RunMeta(**passport()))) == PASSPORT
+
+
+@pytest.mark.parametrize("missing", ["max_output_tokens", "reasoning_effort"])
+def test_generation_parameters_have_no_default(missing: str) -> None:
+    """Забытый параметр вызова — это ошибка сборки паспорта, а не совпадение с дефолтом.
+
+    Пока у поля был дефолт (`8192`, `None`), паспорт прогона без параметра выглядел
+    как прогон с параметром по умолчанию, и отличить их было нельзя.
+    """
+    fields = passport()
+    fields.pop(missing)
+
+    with pytest.raises(TypeError, match=missing):
+        RunMeta(**fields)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("budget", [0, -1])
+def test_run_meta_rejects_a_nonsensical_token_budget(budget: int) -> None:
+    with pytest.raises(RunMetaError, match="max_output_tokens"):
+        RunMeta(**passport(max_output_tokens=budget))
+
+
+@pytest.mark.parametrize("effort", ["", "   "])
+def test_run_meta_rejects_an_empty_reasoning_effort(effort: str) -> None:
+    """Пустая строка — не «режим не задан»; для этого есть `None`."""
+    with pytest.raises(RunMetaError, match="reasoning_effort"):
+        RunMeta(**passport(reasoning_effort=effort))
+
+
+def test_build_run_meta_carries_generation_parameters(tmp_path: Path) -> None:
+    """Значения из настроек доходят до паспорта: и бюджет, и режим рассуждения (F-29)."""
+    directory = corpus(tmp_path)
+    settings = settings_for(max_output_tokens=4096, reasoning_effort="low")
+
+    meta = build_run_meta(settings, directory, architecture="graph", now=NOW)
+
+    assert (meta.max_output_tokens, meta.reasoning_effort) == (4096, "low")
+
+
+def test_build_run_meta_records_the_absent_reasoning_effort(tmp_path: Path) -> None:
+    """Прогон без режима рассуждения записывает `None`, а не выдуманное значение."""
+    directory = corpus(tmp_path)
+
+    meta = build_run_meta(settings_for(), directory, architecture="graph", now=NOW)
+
+    assert meta.reasoning_effort is None
+    assert asdict(meta)["reasoning_effort"] is None

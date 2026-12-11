@@ -1,5 +1,6 @@
 {
   "request_id": "doc:siem-export#c00",
+  "prompt_version": "extract-v2",
   "data": {
     "document_id": "doc:siem-export",
     "chunk_id": "doc:siem-export#c00",

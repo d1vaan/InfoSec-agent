@@ -18,7 +18,8 @@ from agent.store import open_store
 
 ROOT = Path(__file__).resolve().parents[1]
 S9 = ROOT / "data" / "scenarios" / "S9"
-FIXTURES = ROOT / "data" / "fixtures" / "llm" / "extract-v1" / "S9"
+LLM_FIXTURES = ROOT / "data" / "fixtures" / "llm"
+FIXTURES = LLM_FIXTURES / "extract-v1" / "S9"
 GOLDEN = ROOT / "data" / "fixtures" / "graph" / "S9.expected.ttl"
 GOLDEN_TRIPLES = 58
 RUN_DATE = date(2026, 12, 9)
@@ -37,6 +38,22 @@ def settings_for(root: Path, **overrides: Any) -> Settings:
     }
     values.update(overrides)
     return Settings(**values)
+
+
+def tamper_catalog(source: Path, target: Path, version: str) -> str:
+    """Копия каталога записанных ответов под другой версией промпта; возвращает id запроса.
+
+    Нужна для проверок «каталог назван версией промпта, а поле внутри врёт»:
+    править ответы в репозитории нельзя, а подменить версию другим способом нельзя.
+    """
+    target.mkdir(parents=True, exist_ok=True)
+    request_id = ""
+    for item in sorted(source.glob("*.json")):
+        payload = json.loads(item.read_text(encoding="utf-8"))
+        payload["prompt_version"] = version
+        request_id = str(payload["request_id"])
+        (target / item.name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return request_id
 
 
 class CountingClient:
@@ -172,6 +189,23 @@ def test_build_writes_graph_shacl_and_extractions(tmp_path: Path) -> None:
     assert meta["rules_version"] == "1"
     assert meta["ontology_version"] == "0.1.4"
     assert meta["corpus_hash"] == summary.corpus_hash
+    assert meta["max_output_tokens"] == 8192
+    assert meta["reasoning_effort"] is None
+
+
+def test_run_json_records_the_generation_parameters(tmp_path: Path) -> None:
+    """`run.json` обязан содержать бюджет ответа и режим рассуждения (ADR-0017 § 4, F-29).
+
+    Без этих двух полей прогон не повторяется: модель с другим бюджетом или другим
+    режимом рассуждения даёт другой ответ, а паспорт выглядит одинаково.
+    """
+    settings = settings_for(tmp_path, max_output_tokens=4096, reasoning_effort="low")
+
+    summary = build_scenario(S9, settings, RecordedClient(FIXTURES), run_date=RUN_DATE, now=NOW)
+
+    meta = json.loads(summary.run_meta_path.read_text(encoding="utf-8"))
+    assert meta["max_output_tokens"] == 4096
+    assert meta["reasoning_effort"] == "low"
 
 
 def test_build_run_meta_distinguishes_repeats(tmp_path: Path) -> None:
@@ -252,16 +286,47 @@ def test_record_dir_saves_answers_that_offline_replays(tmp_path: Path) -> None:
     )
     assert live.extracted == 6
     assert len(list(record.glob("*.json"))) == 6
+    written = json.loads(next(iter(record.glob("*.json"))).read_text(encoding="utf-8"))
+    assert written["prompt_version"] == "extract-v2", "запись обязана знать свой промпт"
 
     replay = build_scenario(
         S9,
         settings,
-        RecordedClient(record),
+        RecordedClient(record, prompt_version="extract-v2"),
         run_date=RUN_DATE,
         now=NOW + timedelta(hours=1),
+        use_cache=False,
     )
     assert (replay.triples, replay.statements) == (live.triples, live.statements)
     assert replay.quarantined_chunks == live.quarantined_chunks
+
+
+def test_replay_refuses_answers_recorded_for_another_prompt(tmp_path: Path) -> None:
+    """Записи `extract-v2` не годятся прогону с другим промптом: прогон недействителен (F-35).
+
+    Каждый чанк спотыкается о версию, карантин перевешивает порог, и `build` падает, а
+    не выдаёт граф, молча собранный из ответов другой подсказки. Кэш выключен: иначе
+    повтор получился бы из кэша первого прогона, а не из фикстур.
+    """
+    record = tmp_path / "extract-v2" / "S9"
+    build_scenario(
+        S9,
+        settings_for(tmp_path, prompt_version="v2"),
+        SelectiveClient(),
+        run_date=RUN_DATE,
+        now=NOW,
+        record_dir=record,
+    )
+
+    with pytest.raises(BuildInvalid, match="карантин"):
+        build_scenario(
+            S9,
+            settings_for(tmp_path, prompt_version="v2"),
+            RecordedClient(record, prompt_version="extract-v1"),
+            run_date=RUN_DATE,
+            now=NOW,
+            use_cache=False,
+        )
 
 
 def test_build_fails_when_quarantine_is_too_big(tmp_path: Path) -> None:
@@ -332,6 +397,25 @@ def test_cli_invalid_run_exits_3(workspace: Path, monkeypatch, capsys) -> None:
     fixtures = workspace / "data" / "fixtures" / "llm" / "extract-v1" / "S9"
     for item in fixtures.glob("*.json"):
         item.unlink()
+    monkeypatch.chdir(workspace)
+
+    code = main(["--scenario", "S9", "--offline"])
+
+    assert code == 3
+    assert "карантин" in capsys.readouterr().err
+
+
+def test_cli_offline_refuses_answers_recorded_for_another_prompt(
+    workspace: Path, monkeypatch, capsys
+) -> None:
+    """Офлайн-прогон не собирается из ответов, записанных под другую подсказку (F-35).
+
+    Каталог `extract-v1` — единственное, что отличает ответы разных версий промпта:
+    id чанков в сценариях общие. Без сверки версии такой прогон собрался бы и выглядел
+    как честный, поэтому отказать должен именно вызов офлайн-клиента.
+    """
+    fixtures = workspace / "data" / "fixtures" / "llm" / "extract-v1" / "S9"
+    tamper_catalog(fixtures, fixtures, "extract-v9")
     monkeypatch.chdir(workspace)
 
     code = main(["--scenario", "S9", "--offline"])

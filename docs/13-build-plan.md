@@ -217,8 +217,11 @@ class RecordedClient:     # llm_backend = recorded
 ```
 
 `RecordedClient` читает `<root>/<request_id>.json`; формат файла — `LlmResponse`
-плюс `request_id` для сверки. Для `extract` request_id = `chunk.id`, для
-`explain` — `finding_id`.
+плюс `request_id` и `prompt_version` для сверки. Для `extract` request_id = `chunk.id`,
+для `explain` — `finding_id`. Каталог фикстур назван версией промпта, а id чанков в
+сценариях общие, поэтому переложить файл между каталогами нельзя: если у клиента
+задан `prompt_version`, фикстура обязана нести то же значение, иначе
+`LLMResponseError`.
 **Вызов модели** (`LiteLLMClient`) идёт потоком (`stream=True`,
 `stream_options={"include_usage": True}`): шлюзы обрывают безстримовый ответ, пока
 модель молча генерирует. `reasoning_effort` и `max_output_tokens` берутся из
@@ -230,7 +233,9 @@ class RecordedClient:     # llm_backend = recorded
 лимите токенов (`finish_reason = length`): обрезанный вывод не «дочитывается».
 **Тесты:** `tests/test_llm_client.py` — `RecordedClient` отдаёт фикстуру;
 отсутствующий `request_id` → `LLMUnavailable`; мок litellm с исключением →
-`LLMUnavailable` (без ретраев внутри клиента); поток собирается в ответ,
+`LLMUnavailable` (без ретраев внутри клиента); фикстура с чужой `prompt_version` →
+`LLMResponseError`; враждебный `request_id` (`../../evil`) не выносит файл за каталог
+фикстур; поток собирается в ответ,
 `reasoning_effort` отправляется только когда задан, обрезанный ответ → отказ.
 **Acceptance:** `uv run pytest tests/test_llm_client.py -q`.
 **Пометка:** реальный вызов — только `@pytest.mark.llm`, в `make test` не входит.
@@ -763,7 +768,8 @@ warning `chunk_quarantined:<id>:<причина>`, прогон продолжа
 [--scenario-dir PATH] [--record]`. `--offline` собирает `Settings` без env-переменных
 и берёт `RecordedClient`. `--record` пишет ответы модели фикстурами в
 `data/fixtures/llm/extract-<версия>/<сценарий>` — живой прогон без записи
-невоспроизводим (кэш в `eval/results/` в git не попадает). Коды: `0` — собрано,
+невоспроизводим (кэш в `eval/results/` в git не попадает); в каждую запись попадает
+`prompt_version` этого прогона, поэтому офлайн её не подставить под другую подсказку. Коды: `0` — собрано,
 `2` — нет сценария / нет фикстур / конфиг не готов / `--record` вместе с
 `--offline`, `3` — `BuildInvalid`.
 **Тесты:** `tests/test_build.py` — summary описывает прогон, хэш совпадает с

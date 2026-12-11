@@ -360,6 +360,54 @@ def test_extract_on_real_s9_chunk_with_recorded_client() -> None:
     assert len(result.entities) == 3
 
 
+LIVE_S1 = ROOT / "data" / "scenarios" / "S1"
+LIVE_V2 = ROOT / "data" / "fixtures" / "llm" / "extract-v2" / "S1"
+LIVE_ANSWERS = sorted(path.name for path in LIVE_V2.glob("*.json"))
+
+
+@pytest.mark.parametrize("answer", LIVE_ANSWERS)
+def test_live_answer_of_the_current_prompt_still_passes_the_contract(answer: str) -> None:
+    """Живые ответы `extract-v2` прогоняются через валидатор: их не читал ни один тест (F-35).
+
+    Это единственный в круге срез, где проверяется ответ настоящей модели, а не
+    заготовленный: схема, цитаты и то, что запись относится к тому же чанку. Пока
+    тесты читали только `extract-v1`, круг ничего не говорил о промпте, которым
+    сейчас реально пользуются.
+    """
+    from agent.llm.client import RecordedClient
+
+    fixture = LIVE_V2 / answer
+    recorded = json.loads(fixture.read_text(encoding="utf-8"))
+    assert recorded["prompt_version"] == PROMPT_VERSION
+    chunks = {item.id: item for item in ingest_scenario(LIVE_S1).chunks}
+    chunk = chunks.get(recorded["request_id"])
+    assert chunk is not None, f"{answer}: чанк {recorded['request_id']} не найден в S1"
+
+    result = extract_chunk(
+        chunk,
+        RecordedClient(LIVE_V2, prompt_version=PROMPT_VERSION),
+        schema=extraction_schema(),
+        prompt_version=PROMPT_VERSION,
+    )
+
+    assert result.chunk_id == chunk.id
+    assert result.document_id == chunk.doc_id
+    lost = [word for word in result.warnings if word.startswith("quote_not_found")]
+    assert lost == [], f"{answer}: цитаты не находятся в чанке: {lost}"
+
+
+def test_every_live_answer_of_s1_is_covered() -> None:
+    """Ни один записанный ответ v2 не должен остаться без проверки."""
+    chunks = {item.id for item in ingest_scenario(LIVE_S1).chunks}
+    recorded = {
+        json.loads((LIVE_V2 / name).read_text(encoding="utf-8"))["request_id"]
+        for name in LIVE_ANSWERS
+    }
+
+    assert len(LIVE_ANSWERS) == 12
+    assert recorded == chunks, "записанные ответы и чанки S1 разошлись"
+
+
 def test_relations_limit_rejected() -> None:
     many = [relation("db_pdn_s2", "inZone", "zone_dmz") for _ in range(121)]
     client = StubClient(payload(relations=many), payload(relations=many))

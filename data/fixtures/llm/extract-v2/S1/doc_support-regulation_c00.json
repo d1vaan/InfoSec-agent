@@ -1,5 +1,6 @@
 {
   "request_id": "doc:support-regulation#c00",
+  "prompt_version": "extract-v2",
   "data": {
     "document_id": "doc:support-regulation",
     "chunk_id": "doc:support-regulation#c00",

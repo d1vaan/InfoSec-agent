@@ -322,12 +322,17 @@ def _one_llm_only(
     settings = _settings(config, model, offline=offline)
     if client is None:
         if offline:
-            client = RecordedClient(Path(config.fixtures_dir) / PROMPT_VERSION / scenario)
+            client = RecordedClient(
+                Path(config.fixtures_dir) / PROMPT_VERSION / scenario,
+                prompt_version=PROMPT_VERSION,
+            )
         else:
             client = LiteLLMClient(settings, _wire(registry, model))
             if config.record_fixtures:
                 client = RecordingClient(
-                    client, Path(config.fixtures_dir) / PROMPT_VERSION / scenario
+                    client,
+                    Path(config.fixtures_dir) / PROMPT_VERSION / scenario,
+                    prompt_version=PROMPT_VERSION,
                 )
     meter = MeteredClient(inner=client, registry=registry, model=model)
     try:
@@ -383,8 +388,12 @@ def _clients(
     settings = _settings(config, model, offline=offline)
     if offline:
         return (
-            RecordedClient(Path(config.fixtures_dir) / "extract-v1" / scenario),
-            RecordedClient(Path(config.fixtures_dir) / "explain-v1" / scenario),
+            RecordedClient(
+                Path(config.fixtures_dir) / "extract-v1" / scenario, prompt_version="extract-v1"
+            ),
+            RecordedClient(
+                Path(config.fixtures_dir) / "explain-v1" / scenario, prompt_version="explain-v1"
+            ),
         )
     # На провод уходит `api_id` провайдера; логическое имя модели остаётся
     # в `run_id` и в цене по реестру.

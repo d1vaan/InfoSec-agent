@@ -1,5 +1,6 @@
 {
   "request_id": "doc:policy-2025#c00",
+  "prompt_version": "extract-v2",
   "data": {
     "document_id": "doc:policy-2025",
     "chunk_id": "doc:policy-2025#c00",
