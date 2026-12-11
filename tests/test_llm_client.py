@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -211,6 +212,112 @@ def test_litellm_client_json_array_rejected(monkeypatch: pytest.MonkeyPatch) -> 
         LiteLLMClient(settings(), model="qwen3").json(
             system="s", user="u", schema=SCHEMA, request_id="r1"
         )
+
+
+class _FakeDelta:
+    def __init__(self, content: str | None = None) -> None:
+        self.content = content
+        self.reasoning_content = "рассуждение, которое в ответ не входит"
+
+
+class _FakeStreamChoice:
+    def __init__(self, content: str | None = None, finish_reason: str | None = None) -> None:
+        self.delta = _FakeDelta(content)
+        self.finish_reason = finish_reason
+
+
+class _FakeChunk:
+    def __init__(self, choice: _FakeStreamChoice | None = None, usage: object = None) -> None:
+        self.choices = [choice] if choice else []
+        self.usage = usage
+
+
+def _stream(*pieces: str, finish: str = "stop") -> Iterator[_FakeChunk]:
+    """Поток как у провайдера: части ответа, затем чанк с причиной и счётчиками."""
+    chunks = [_FakeChunk(_FakeStreamChoice(content=piece)) for piece in pieces]
+    chunks.append(_FakeChunk(_FakeStreamChoice(finish_reason=finish)))
+    chunks.append(_FakeChunk(usage=_FakeUsage()))
+    return iter(chunks)
+
+
+def test_litellm_client_reads_a_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Шлюз обрывает молчаливый безстримовый ответ — клиент читает поток (ADR-0017)."""
+    import litellm
+
+    seen: dict[str, object] = {}
+
+    def stream(**kwargs: object) -> Iterator[_FakeChunk]:
+        seen.update(kwargs)
+        half = len(json.dumps(PAYLOAD)) // 2
+        return _stream(json.dumps(PAYLOAD)[:half], json.dumps(PAYLOAD)[half:])
+
+    monkeypatch.setattr(litellm, "completion", stream)
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.002, raising=False)
+
+    response = LiteLLMClient(settings(reasoning_effort="low"), model="qwen3").json(
+        system="s", user="u", schema=SCHEMA, request_id="r1"
+    )
+
+    assert response.data == PAYLOAD
+    assert seen["stream"] is True
+    assert seen["stream_options"] == {"include_usage": True}
+    assert seen["reasoning_effort"] == "low"
+    assert (response.tokens_in, response.tokens_out) == (120, 30)
+
+
+def test_litellm_client_omits_reasoning_effort_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Параметр рассуждения отправляется только если он задан: не все модели его знают."""
+    import litellm
+
+    seen: dict[str, object] = {}
+
+    def capture(**kwargs: object) -> Iterator[_FakeChunk]:
+        seen.update(kwargs)
+        return _stream(json.dumps(PAYLOAD))
+
+    monkeypatch.setattr(litellm, "completion", capture)
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+
+    LiteLLMClient(settings(), model="qwen3").json(
+        system="s", user="u", schema=SCHEMA, request_id="r1"
+    )
+
+    assert "reasoning_effort" not in seen
+
+
+def test_litellm_client_stream_dying_midway_is_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Шлюз рвёт поток на середине генерации — это недоступность, а не битый вывод."""
+    import litellm
+
+    def dying_stream(**kwargs: object) -> Iterator[_FakeChunk]:
+        def parts() -> Iterator[_FakeChunk]:
+            yield _FakeChunk(_FakeStreamChoice(content='{"entities": ['))
+            raise ConnectionError("OpenAIException - Connection error")
+
+        return parts()
+
+    monkeypatch.setattr(litellm, "completion", dying_stream)
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+
+    with pytest.raises(LLMUnavailable):
+        LiteLLMClient(settings(), model="qwen3").json(
+            system="s", user="u", schema=SCHEMA, request_id="r1"
+        )
+
+
+def test_litellm_client_truncated_answer_is_a_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Обрезанный лимитом токенов ответ — отказ, а не попытка разобрать половина JSON."""
+    import litellm
+
+    monkeypatch.setattr(litellm, "completion", lambda **_: _stream('{"ents', finish="length"))
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+
+    with pytest.raises(LLMResponseError) as info:
+        LiteLLMClient(settings(), model="qwen3").json(
+            system="s", user="u", schema=SCHEMA, request_id="r1"
+        )
+
+    assert "обрезан" in str(info.value)
 
 
 def test_openai_compatible_endpoint_gets_provider_prefix(monkeypatch: pytest.MonkeyPatch) -> None:

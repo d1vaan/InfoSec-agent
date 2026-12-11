@@ -143,6 +143,47 @@ def provider_model(model: str, base_url: str | None) -> str:
     return model
 
 
+def _accumulate(result: Any, *, model: str) -> tuple[str, str | None, Any, Any]:
+    """Собрать ответ модели: текст, причину остановки, счётчики токенов, объект для цены.
+
+    Основной режим — стриминг (ADR-0017): шлюз обрывает безстримовый ответ, пока
+    модель молча генерирует, а по частям соединение живёт. Рассуждение
+    reasoning-моделей (`reasoning_content`) в ответ не входит: берётся только
+    `content`. Один объект ответа вместо потока тоже принимается.
+    """
+    if hasattr(result, "choices"):
+        choice = result.choices[0]
+        message = getattr(choice, "message", None)
+        content = str(getattr(message, "content", None) or "")
+        finish = getattr(choice, "finish_reason", None)
+        return content, finish, getattr(result, "usage", None), result
+
+    pieces: list[str] = []
+    finish: str | None = None
+    usage: Any = None
+    for chunk in result:
+        if getattr(chunk, "usage", None) is not None:
+            usage = chunk.usage
+        if not getattr(chunk, "choices", None):
+            continue
+        choice = chunk.choices[0]
+        finish = getattr(choice, "finish_reason", None) or finish
+        piece = getattr(choice.delta, "content", None)
+        if piece:
+            pieces.append(piece)
+    return "".join(pieces), finish, usage, _response_for_cost(model, usage)
+
+
+def _response_for_cost(model: str, usage: Any) -> Any:
+    """Ответ для `litellm.completion_cost`: из потока доживают только счётчики."""
+    try:
+        from litellm.types.utils import ModelResponse
+
+        return ModelResponse(model=model, usage=usage)
+    except Exception:  # noqa: BLE001 — цена best-effort, отсутствие объекта не ошибка прогона
+        return None
+
+
 class LiteLLMClient:
     """Один вызов модели через litellm. Ретраи — снаружи, в `extract`."""
 
@@ -172,27 +213,38 @@ class LiteLLMClient:
             "timeout": self._settings.timeout_s,
             "max_tokens": self._settings.max_output_tokens,
             "response_format": self._response_format(schema),
+            "stream": True,
+            "stream_options": {"include_usage": True},
         }
+        if self._settings.reasoning_effort:
+            kwargs["reasoning_effort"] = self._settings.reasoning_effort
         if self._settings.base_url:
             kwargs["api_base"] = self._settings.base_url
         if self._settings.api_key is not None:
             kwargs["api_key"] = self._settings.api_key.get_secret_value()
 
         try:
-            response = litellm.completion(**kwargs)
+            raw = litellm.completion(**kwargs)
+            # Поток рвётся и во время чтения: шлюз отдаёт ошибку в середине генерации.
+            # Такой отказ — недоступность, а не битый вывод: чанк уйдёт в карантин.
+            content, finish, usage, priced = _accumulate(raw, model=self._model)
         except Exception as exc:  # noqa: BLE001 — любая причина недоступности
             raise LLMUnavailable(f"{self._model}: {exc}") from exc
 
         seconds = time.monotonic() - started
-        content = response.choices[0].message.content or ""
+        if finish == "length":
+            # Обрезанный ответ неотличим от галлюцинации: молча чинить его нельзя.
+            raise LLMResponseError(
+                content,
+                f"ответ обрезан на лимите {self._settings.max_output_tokens} токенов",
+            )
         data = _parse_object(content)
-        usage = getattr(response, "usage", None)
         return LlmResponse(
             data=data,
             model=self._model,
             tokens_in=int(getattr(usage, "prompt_tokens", 0) or 0),
             tokens_out=int(getattr(usage, "completion_tokens", 0) or 0),
-            usd=_cost(response),
+            usd=_cost(priced),
             seconds=seconds,
         )
 

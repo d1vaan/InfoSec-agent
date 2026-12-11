@@ -55,6 +55,10 @@ class RunMeta:
     ontology_version: str
     started_at: datetime
     repeat: int = 0  # 0 — базовый прогон; N≥1 — повтор с суффиксом __rN в run_id
+    # параметры вызова, без которых прогон не повторить: бюджет ответа и режим
+    # рассуждения reasoning-моделей (ADR-0017)
+    max_output_tokens: int = 8192
+    reasoning_effort: str | None = None
 
     def __post_init__(self) -> None:
         for field in (
@@ -229,6 +233,8 @@ def build_run_meta(
         ontology_version=ontology_version(),
         started_at=started_at,
         repeat=repeat or 0,
+        max_output_tokens=settings.max_output_tokens,
+        reasoning_effort=settings.reasoning_effort,
     )
 
 

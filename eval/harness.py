@@ -90,6 +90,8 @@ class Config(BaseModel):
     results_dir: Path = ROOT / "eval" / "results"
     registry: Path = DEFAULT_REGISTRY
     record_fixtures: bool = False
+    # режим рассуждения reasoning-моделей (ADR-0017); None — не отправлять параметр
+    reasoning_effort: str | None = None
 
 
 @dataclass
@@ -193,6 +195,7 @@ def _settings(config: Config, model: str, *, offline: bool) -> Settings:
         runs_dir=config.results_dir,
         fixtures_dir=config.fixtures_dir,
         prompt_version=config.prompt_version,
+        reasoning_effort=config.reasoning_effort,
     )
 
 

@@ -85,8 +85,32 @@ def test_defaults_applied() -> None:
     assert settings.llm_backend == "local"
     assert settings.temperature == 0.0
     assert settings.timeout_s == 120.0
+    assert settings.max_output_tokens == 8192
+    assert settings.reasoning_effort is None
     assert settings.graph_dir == Path("data/graph")
     assert settings.prompt_version == "v1"
+
+
+def test_reasoning_effort_and_token_budget_come_from_env() -> None:
+    """Бюджет ответа и режим рассуждения фиксируются прогоном, а не кодом (ADR-0017)."""
+    env = {
+        "EXTRACTOR_MODEL": "a",
+        "EXPLAINER_MODEL": "b",
+        "MAX_OUTPUT_TOKENS": "4000",
+        "REASONING_EFFORT": "low",
+    }
+
+    settings = load_settings(env=env, env_file=None)
+
+    assert settings.max_output_tokens == 4000
+    assert settings.reasoning_effort == "low"
+
+
+def test_zero_token_budget_is_rejected() -> None:
+    env = {"EXTRACTOR_MODEL": "a", "EXPLAINER_MODEL": "b", "MAX_OUTPUT_TOKENS": "0"}
+
+    with pytest.raises(SettingsError):
+        load_settings(env=env, env_file=None)
 
 
 def test_api_key_is_secret() -> None:

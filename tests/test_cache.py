@@ -104,6 +104,49 @@ def test_cache_payload_includes_schema(tmp_path: Path) -> None:
     assert inner.calls == 2
 
 
+def test_generation_params_split_the_cache(tmp_path: Path) -> None:
+    """Ответ, полученный с `reasoning_effort`, не достаётся прогону без него (ADR-0017)."""
+    inner = _CountingClient()
+    common = {"model": "qwen3", "prompt_version": "extract-v1"}
+
+    low = CachedClient(
+        inner,
+        JsonCache(tmp_path),
+        **common,
+        generation={"temperature": 0, "max_output_tokens": 8192, "reasoning_effort": "low"},
+    )
+    plain = CachedClient(
+        inner,
+        JsonCache(tmp_path),
+        **common,
+        generation={"temperature": 0, "max_output_tokens": 8192},
+    )
+
+    low.json(system="s", user="u", schema={}, request_id="r1")
+    plain.json(system="s", user="u", schema={}, request_id="r1")
+
+    assert inner.calls == 2
+
+
+def test_unset_generation_param_is_the_same_request(tmp_path: Path) -> None:
+    """`None` — параметр не отправляли: это тот же запрос, кэш обязан попадать."""
+    inner = _CountingClient()
+    common = {"model": "qwen3", "prompt_version": "extract-v1"}
+
+    with_none = CachedClient(
+        inner,
+        JsonCache(tmp_path),
+        **common,
+        generation={"temperature": 0, "reasoning_effort": None},
+    )
+    without = CachedClient(inner, JsonCache(tmp_path), **common, generation={"temperature": 0})
+
+    with_none.json(system="s", user="u", schema={}, request_id="r1")
+    without.json(system="s", user="u", schema={}, request_id="r1")
+
+    assert inner.calls == 1
+
+
 def test_cache_file_is_valid_json(tmp_path: Path) -> None:
     cache = JsonCache(tmp_path)
     cache.put("f" * 32, {"a": "б"})
