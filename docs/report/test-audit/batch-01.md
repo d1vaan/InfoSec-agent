@@ -366,3 +366,28 @@ True.
 Финальное состояние: `git status --porcelain agent/models.py` — пусто;
 `git status --porcelain agent/models.py tests/test_models.py` — пусто; от мутаций ничего не
 осталось, `tests/` не изменялся.
+
+---
+
+## Поправка ведущего (срез `67e7461`)
+
+Проверка доказательства по пункту «это не гипотеза: `data/graph/S1.ttl` содержит 14 вхождений»
+дала два результата.
+
+1. **Числа невоспроизводимы, и原因 найдена.** `data/graph/*.ttl` не отслеживается git
+   (`.gitignore:7`), это локальный вывод сборки, и за время аудита он перезаписывался. На срезе
+   `67e7461`: в `S1.ttl` — 0 ID `ctl:auto*`, в `S9.ttl` — 2 (`ctl:auto2112a557`,
+   `ctl:auto865b84cb`), в отслеживаемых данных (`data/gold`, `data/fixtures`, `data/scenarios`) —
+   ни одного (`git grep -l ctl:auto` по им пуст). Формулировка «в закоммиченных графах лежат» в
+   своде исправлена на «их порождает конвейер в git-игнорируемый артефакт».
+2. **Сама находка остаётся и доказывается без артефакта — прямо по коду.**
+   `agent/resolve.py:117-121` строит `f"{prefix}:auto{separator}{digest}"`, где для `ctl`
+   сепаратора нет (`NO_HYPHEN_PREFIXES`), то есть `ctl:auto<hex>` — штатный вывод
+   `resolve`. А `rules/_schema.yaml`, `schemas/scenario.schema.json` и `rules/compile.py`
+   принимают только `^ctl:[A-Za-z]+$`. Расхождение двух слоёв regex — факт контрактов, а не
+   наблюдение над файлом; вызывается `_auto_id` из `resolve.py:369`.
+
+Команды повтора: `git check-ignore -v data/graph/S1.ttl`;
+`Select-String -Path data\graph\S9.ttl -Pattern 'ctl:auto' | Measure-Object`;
+`Select-String -Path agent\resolve.py -Pattern 'prefix:auto'`.
+
