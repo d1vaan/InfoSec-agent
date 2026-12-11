@@ -226,16 +226,14 @@ pathlib,re; t=pathlib.Path('agent/assess.py').read_text(encoding='utf-8');
   `agent/meta.py:124-134`, а `ontology/shapes.ttl:47` задаёт `sh:minCount 1` + `sh:in` без
   `sh:maxCount 1`). Проверка: `& .venv\Scripts\python.exe $env:TEMP\opencode\probe_conflict.py`
   и `probe_conflict2.py`. Как ведёт себя конвейер целиком (карантин U-10) — не проверял.
-* **Вне батча — пространство имён RDF не каноническое**: `agent/assess.py:56` объявляет
-  `PREFIX rdf: <http://www.w3.org/1999-02-22-rdf-syntax-ns#>`; та же форма в
-  `ontology/core.ttl:7`, `shapes.ttl:4`, `rules/compile.py:34`, `agent/meta.py:19` и в
-  фикстурах (`data/fixtures/graph/S9.expected.ttl:4`), и в установленном rdflib 7.6.0
-  (`_NS = Namespace("http://www.w3.org/1999-02-22-rdf-syntax-ns#")`). Внутри системы
-  согласованно (`store.NAMESPACES["rdf"]` совпадает, `justifiedBy` собирается), поэтому
-  **дефектом тестов U-12 не считаю** — но это не тот IRI, что у W3C, и внешний инструмент
-  (`rdf:type`/`rdf:subject`) эти графы не прочтёт. Проверка:
-  `& .venv\Scripts\python.exe -c "from rdflib.namespace import RDF, XSD; print(RDF, XSD)"`
-  (XSD/RDFS/OWL канонические, испорчен только RDF). Владельцам U-02/U-08/U-10.
+* ~~Вне батча — пространство имён RDF не каноническое~~ — **СНЯТО, находка была ложной.**
+  Батч 8 возразил, ведущий проверил побайтно: в `agent/assess.py:56`, `ontology/core.ttl:7`,
+  `shapes.ttl:4`, `rules/compile.py:34`, `agent/meta.py:19` префикс канонический и посимвольно
+  равен `str(rdflib.namespace.RDF)`; `git grep "1999-02-22"` по исходникам пуст. Моя первоначальная
+  проверка читала URL из вывода консоли, а в выводе `/` внутри `1999/02/22` отображается как `-`
+  — тот же слой порчи вывода, что подмешивает строки `target: …`. Проверка, не зависящая от
+  кодировки: `& .venv\Scripts\python.exe $env:TEMP\opencode\probe_ns_codes.py` (печатает только
+  `ord()`-коды и булевы сравнения). Правки в коде не требуется.
 
 Сквозные вопросы аудита в части этого батча:
 1. Кто проверяет запрет LLM/чтений в `assess` — **никто** (D-12 выше); код запрет соблюдает.
