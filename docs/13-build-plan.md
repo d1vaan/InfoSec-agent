@@ -956,8 +956,9 @@ naive-времени и пустых полях.
 
 | Инвариант | Где проверяется |
 |---|---|
-| LLM не вызывается вне `extract`/`explain` | `tests/test_boundaries.py`: AST-скан импортов `agent/assess.py`, `agent/graph.py`, `agent/meta.py`, `rules/compile.py` |
-| `assess` не читает документы | тот же тест: запрет `open(`, `Path.read_text`, импорта `agent.ingest` |
+| LLM не вызывается вне `extract`/`explain` | `tests/test_boundaries.py`: AST-скан импортов `agent/assess.py`, `agent/graph.py`, `agent/meta.py`, `rules/compile.py` (модель, текст, сеть; ловят и относительные, и динамические импорты) |
+| `assess` не читает документы | `tests/test_boundaries.py`: запрет `open(`, `Path.read_text`, `Path.open` в тех же четырёх модулях; исключения названы именами функций — `main` в оценке читает `--graph`, `_schema` и `load_rules` в компиляторе читают каталог правил |
+| ветка A не строит граф | `tests/test_boundaries.py`: запрет импорта `agent.graph`/`agent.store` в `eval/baselines/llm_only.py` |
 | цитата — подстрока чанка | `tests/test_extract.py::test_quote_not_in_chunk_becomes_ambiguous`, `test_whitespace_difference_is_forgiven` |
 | каждое `Finding` имеет `justifiedBy` | SHACL `FindingShape` + `tests/test_assess.py::test_justified` |
 | одинаковый вход → одинаковый результат | `tests/test_determinism.py`: два прогона, `canonical_hash` и JSON находок равны |
