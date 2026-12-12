@@ -888,7 +888,7 @@ naive-времени и пустых полях.
 |---|---|---|---|
 | U-18 dataset | `eval/dataset.py` | `load_expected(scenario) -> list[ExpectedFinding]`, `match(findings, expected) -> MatchReport` | `tests/test_dataset.py` |
 | U-19 metrics | `eval/metrics.py` | `entity_prf`, `relation_prf`, `finding_prf`, `citation_metrics`, `stability` | `tests/test_metrics.py` — на известных числах |
-| U-20 harness | `eval/harness.py` | `run_matrix(config) -> list[RunResult]`, `summary_csv(results) -> str` | `tests/test_harness.py` — OFFLINE на кэше |
+| U-20 harness | `eval/harness.py` | `run_matrix(config, *, offline=False) -> list[ScenarioRun]`, `summary_csv(runs) -> str` | `tests/test_harness.py` — офлайн на записанных ответах; кэш внутри матрицы выключен (повтор — независимое измерение, `docs/12`), учёт токенов и времени — по обеим веткам прогона, стоимость по реестру цен, а не по полю ответа |
 | U-21 baseline | `eval/baselines.py` | `llm_only(scenario, llm) -> AssessmentResult` — тот же пайплайн без графа и правил | `tests/test_baseline.py` |
 
 Пороги и дизайн — `docs/12-protocol.md`, не дублируются.

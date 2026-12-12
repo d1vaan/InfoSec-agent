@@ -87,6 +87,8 @@ def test_mature_scenario_keeps_extraction_metrics_and_undefined_assessment(
     assert row.value("finding_recall") is None
     assert "finding_recall" in row.metrics_undefined
     assert "citation_cov" in row.metrics_undefined
+    # Правилу есть что оценивать, поэтому покрытие — измеренная величина, а не «undefined».
+    assert "coverage" not in row.metrics_undefined
 
 
 def test_signals_scenario_matches_all_expected_findings(tmp_path: Path) -> None:
@@ -106,8 +108,9 @@ def test_traps_scenario_produces_findings_and_survives_failed_explanations(
 
     assert row.findings == 5
     assert row.metrics["finding_recall"] == 1.0
-    # Объяснения могут отказать (нет фикстуры) — прогон от этого не падает.
-    assert row.explanations_failed >= 0
+    # Объяснения могут отказать (нет фикстуры) — прогон от этого не падает. Здесь
+    # каталог `explain-v1/S3` есть, поэтому отказов обязан быть ровно ноль.
+    assert row.explanations_failed == 0
     for name in ("citation_cov", "unsupported_rate"):
         assert name in row.metrics or name in row.metrics_undefined
 
@@ -266,13 +269,22 @@ def test_run_matrix_writes_summary_and_per_run_files(tmp_path: Path) -> None:
 
 
 def test_offline_run_reports_registry_cost_and_real_latency_keys(tmp_path: Path) -> None:
-    (row,) = run(config_for(tmp_path))
+    """Стоимость прогона — тариф реестра на токенах прогона, а не поле `usd` ответа.
 
-    # Стоимость считается по реестру из токенов фикстур, а не берётся из ответа.
-    assert row.metrics["usd"] >= 0.0
-    assert row.metrics["tokens_in"] > 0
-    assert row.metrics["latency_p50_ms"] is not None
-    assert row.metrics["latency_p95_ms"] is not None
+    Поле `usd` в записанных ответах есть, и подставить в него 999 тривиально. Числа
+    ручные: 14 000 токенов на входе и 4 200 на выходе по тарифу deepseek-flash
+    (24,89 и 99,55 ₽/Мток, курс 83,7995) — 0,7666 ₽, то есть 0,009148 $.
+    """
+    fixtures = tmp_path / "llm"
+    copy_catalog(fixtures, "extract-v1", "S1", usd=999.0)
+
+    (row,) = run(config_for(tmp_path, fixtures_dir=fixtures))
+
+    assert row.metrics["tokens_in"] == 14000.0
+    assert row.metrics["tokens_out"] == 4200.0
+    assert row.metrics["usd"] == pytest.approx(0.009148, abs=1e-6)
+    assert row.metrics["latency_p50_ms"] == 3100.0
+    assert row.metrics["latency_p95_ms"] == 3100.0
 
 
 # --- живой путь: имя модели на проводе ------------------------------------
@@ -346,6 +358,46 @@ def test_offline_clients_read_recorded_answers(tmp_path: Path) -> None:
 
     assert extract.__class__.__name__ == "RecordedClient"
     assert explain.__class__.__name__ == "RecordedClient"
+
+
+def copy_catalog(
+    fixtures: Path,
+    catalog: str,
+    scenario: str,
+    *,
+    tokens_in: int | None = None,
+    tokens_out: int | None = None,
+    seconds: float | None = None,
+    usd: float | None = None,
+    blank: bool = False,
+    break_nth: int | None = None,
+) -> int:
+    """Копия каталога записанных ответов с известным учётом; возвращает число файлов.
+
+    Учёт нужен свой, а не настоящий: в `explain-v1` токены и время записаны нулями,
+    поэтому потерю ветки объяснений на боевых фикстурах не увидеть в принципе.
+    """
+    target = fixtures / catalog / scenario
+    target.mkdir(parents=True, exist_ok=True)
+    files = sorted((LLM_FIXTURES / catalog / scenario).glob("*.json"))
+    assert files, f"каталог {catalog}/{scenario} пуст"
+    for index, path in enumerate(files):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if tokens_in is not None:
+            payload["tokens_in"] = tokens_in
+        if tokens_out is not None:
+            payload["tokens_out"] = tokens_out
+        if seconds is not None:
+            payload["seconds"] = seconds
+        if usd is not None:
+            payload["usd"] = usd
+        if blank:
+            payload["data"]["entities"] = []
+            payload["data"]["relations"] = []
+        if break_nth == index:
+            payload["data"]["entities"] = "не список"
+        (target / path.name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return len(files)
 
 
 def tamper_catalog(source: Path, target: Path, version: str) -> str:
@@ -464,3 +516,114 @@ def test_offline_llm_only_refuses_an_answer_of_another_prompt(
         h.run_matrix(
             config.model_copy(update={"record_fixtures": False}), offline=True, client=None
         )
+
+
+# --- учёт прогона ----------------------------------------------------------
+
+
+def test_repeats_ask_the_model_again_rather_than_the_cache(tmp_path: Path) -> None:
+    """Повтор измерения обязан снова спросить модель, а не прочитать кэш прогона.
+
+    Кэш лежит в общем каталоге результатов, поэтому при включённом кэше второй повтор
+    ячейки получает ответ из кэша: нули в токенах и задержках при `stability == 1.0` —
+    копия первого ответа засчитывается как независимое измерение, набор зелёный.
+    """
+    rows = run(config_for(tmp_path, scenarios=["S2"], repeats=2))
+
+    assert [row.repeat for row in rows] == [1, 2]
+    for row in rows:
+        assert row.metrics["tokens_in"] == 9600.0, f"повтор {row.repeat}: ответ взят из кэша"
+        assert row.metrics["tokens_out"] == 2560.0
+        assert row.metrics["usd"] == pytest.approx(0.005893, abs=1e-6)
+        assert row.metrics["latency_p50_ms"] == 3400.0, "задержка повтора не потеряна"
+
+
+def test_run_meters_both_branches_of_the_graph(tmp_path: Path) -> None:
+    """Токены, время и цена объяснений входят в учёт наравне с извлечением.
+
+    Метр объяснений собирается отдельно и складывается с метром извлечения. Если
+    сложение убрать, в сводку попадут только токены извлечения — на боевых фикстурах
+    это не видно, потому что учёт в `explain-v1` записан нулями. Здесь учёт обеих
+    веток задан руками: 13 × 1000 токенов на входе и по 200 на каждое объяснение.
+    """
+    fixtures = tmp_path / "llm"
+    extracted = copy_catalog(
+        fixtures, "extract-v1", "S3", tokens_in=1000, tokens_out=100, seconds=1.0
+    )
+    copy_catalog(fixtures, "explain-v1", "S3", tokens_in=200, tokens_out=50, seconds=9.0)
+
+    (row,) = run(config_for(tmp_path, fixtures_dir=fixtures, scenarios=["S3"]))
+
+    assert row.findings == 5 and row.explanations_failed == 0
+    assert row.metrics["tokens_in"] == float(extracted * 1000 + row.findings * 200)
+    assert row.metrics["tokens_out"] == float(extracted * 100 + row.findings * 50)
+    assert row.metrics["latency_p95_ms"] == 9000.0, "в выборке нет времён объяснений"
+    assert row.metrics["usd"] == pytest.approx(0.006, abs=1e-6)
+
+
+def test_schema_retry_lowers_schema_validity(tmp_path: Path) -> None:
+    """Повтор после ошибки схемы виден в метрике, а не «всё прошло с первой попытки».
+
+    Один чанк отвечает невалидно: экстрактор повторяет вызов с тем же `request_id`,
+    получает ту же запись и отправляет чанк в карантин. Учёт видит 14 ответов на 13
+    запросов, и полнота схемы обязана провиснуть до 1 − 1/14.
+    """
+    fixtures = tmp_path / "llm"
+    copy_catalog(fixtures, "extract-v1", "S3", break_nth=2)
+
+    (row,) = run(config_for(tmp_path, fixtures_dir=fixtures, scenarios=["S3"]))
+
+    assert row.metrics["schema_validity"] == pytest.approx(1 - 1 / 14, abs=1e-4)
+    assert row.metrics["schema_validity"] < 1.0
+
+
+def test_missing_explanations_are_counted_as_failures(tmp_path: Path) -> None:
+    """Каталога объяснений нет — отказ каждой находки посчитан числом, а не «>= 0».
+
+    У S2 каталога `explain-v1` нет вовсе: объяснений ноль, и сводка обязана это
+    показать. Иначе `explanations_failed` остаётся колонкой, в которую может быть
+    записано что угодно.
+    """
+    (row,) = run(config_for(tmp_path, scenarios=["S2"]))
+
+    assert row.explanations_failed == row.findings == 9
+    assert row.value("citation_cov") is None
+    assert "citation_cov" in row.metrics_undefined
+
+
+def test_stability_is_computed_per_scenario(tmp_path: Path) -> None:
+    """Стабильность считается по повторам одной ячейки, а не по всей модели.
+
+    Два сценария по два повтора: внутри сценария повторы дают один и тот же набор
+    находок, поэтому 1.0. Если группировать только по модели и архитектуре, в одну
+    группу попадут прогоны S2 и S3 с разными наборами находок, и сводка покажет
+    нестабильность там, где её нет.
+    """
+    rows = run(config_for(tmp_path, scenarios=["S2", "S3"], repeats=2))
+
+    assert [(row.scenario, row.repeat) for row in rows] == [
+        ("S2", 1),
+        ("S2", 2),
+        ("S3", 1),
+        ("S3", 2),
+    ]
+    assert {row.findings for row in rows} == {5, 9}, "сценарии дают разные наборы находок"
+    for row in rows:
+        assert row.metrics["stability"] == 1.0, f"{row.scenario}: группа смешана с другим сценарием"
+
+
+def test_unassessed_contour_leaves_coverage_undefined(tmp_path: Path) -> None:
+    """Нечего оценивать — покрытие «не определено», а не 0%.
+
+    Корпус, из которого не извлечено ни одного факта: граф пустой, строк чек-листа
+    ноль. Ноль в сводке читался бы как «агент не закрыл ни одного требования», хотя
+    измерять было нечего.
+    """
+    fixtures = tmp_path / "llm"
+    copy_catalog(fixtures, "extract-v1", "S1", blank=True)
+
+    (row,) = run(config_for(tmp_path, fixtures_dir=fixtures))
+
+    assert row.findings == 0
+    assert "coverage" in row.metrics_undefined
+    assert row.value("coverage") is None
