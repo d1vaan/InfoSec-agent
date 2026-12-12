@@ -20,7 +20,7 @@ from agent.assess import assess
 from agent.llm.client import (
     LiteLLMClient,
     LLMClient,
-    LLMUnavailable,
+    LlmError,
     RecordedClient,
     RecordingClient,
 )
@@ -278,7 +278,9 @@ def explain(
             response = llm.json(
                 system=system, user=prompt, schema=response_schema(), request_id=finding.id
             )
-        except LLMUnavailable as exc:
+        except LlmError as exc:
+            # Недоступная модель, обрезанный ответ и битая или чужая фикстура — отказ по
+            # одной находке (ADR-0017 § 3): прогон обязан объяснить остальные.
             raise ExplainError(finding.id, str(exc)) from exc
         try:
             answer = validate_response(response.data)
