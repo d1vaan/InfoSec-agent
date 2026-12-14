@@ -10,9 +10,11 @@ from typing import Any
 
 import pytest
 
-from agent.build import BuildInvalid, BuildSummary, build_scenario, main
+from agent.build import BuildBudget, BuildInvalid, BuildSummary, build_scenario, main
+from agent.extract import build_prompt
 from agent.ingest import IngestError, ingest_scenario
 from agent.llm.client import LlmResponse, LLMUnavailable, RecordedClient
+from agent.pricing import SpendLedger, load_registry
 from agent.settings import Settings
 from agent.store import open_store
 
@@ -422,3 +424,326 @@ def test_cli_offline_refuses_answers_recorded_for_another_prompt(
 
     assert code == 3
     assert "карантин" in capsys.readouterr().err
+
+
+# --- потолок трат ----------------------------------------------------------
+
+MODEL = "deepseek-flash"
+LIVE_PROMPT = "extract-v1"
+TEST_CHARS_PER_TOKEN = 2
+"""Своя арифметика теста: 2 символа на токен. Тест сверяет поведение с этой оценкой,
+а не с константой из `agent/pricing.py`, иначе проверка повторяла бы код."""
+
+
+def live_settings(root: Path, **overrides: Any) -> Settings:
+    """Настройки живого прогона: цена берётся из реестра по логическому имени модели."""
+    values: dict[str, Any] = {
+        "llm_backend": "cloud",
+        "extractor_model": MODEL,
+        "explainer_model": MODEL,
+    }
+    values.update(overrides)
+    return settings_for(root, **values)
+
+
+class PricedClient(SelectiveClient):
+    """`SelectiveClient` с известными счётчиками токенов и лживым полем `usd`.
+
+    Трата прогона считается по тарифу реестра из счётчиков токенов; `usd` в ответе —
+    заведомо больше любого предела, чтобы подмена цены полем ответа стала видна.
+    """
+
+    def __init__(self, *, tokens_in: int, tokens_out: int, usd: float = 0.0) -> None:
+        super().__init__()
+        self.counter_in = tokens_in
+        self.counter_out = tokens_out
+        self.reported = usd
+
+    def json(self, *, system: str, user: str, schema: dict, request_id: str) -> LlmResponse:
+        self.calls += 1
+        return LlmResponse(
+            data={
+                "document_id": request_id.split("#")[0],
+                "chunk_id": request_id,
+                "entities": [],
+                "relations": [],
+                "warnings": [],
+            },
+            model="stub",
+            tokens_in=self.counter_in,
+            tokens_out=self.counter_out,
+            usd=self.reported,
+            seconds=0.0,
+        )
+
+
+def call_estimate_usd(prompt_chars: int, *, max_output_tokens: int) -> float:
+    """Оценка одного вызова своей арифметикой, независимо от `agent/pricing.py`.
+
+    Формула, продублированная в тесте, — шпунт: поменяют порядок (возьмут цену из
+    ответа модели или поделят на другой курс) — проверка покраснеет.
+    """
+    registry = load_registry()
+    price = registry[MODEL]
+    tokens_in = -(-prompt_chars // TEST_CHARS_PER_TOKEN)
+    return (
+        (tokens_in * price.rub_in + max_output_tokens * price.rub_out)
+        / 1_000_000
+        / registry.rub_per_usd
+    )
+
+
+def tokens_that_cost(usd: float) -> int:
+    """Токены входа, которые по тарифу реестра стоят больше `usd`.
+
+    Запас в тысячу токенов: стоимость округляется до микродоллара, и ровно посчитанное
+    число токенов дало бы сумму, равную `usd`, а не большую неё.
+    """
+    registry = load_registry()
+    price = registry[MODEL]
+    tokens = round(usd * 1_000_000 * registry.rub_per_usd / price.rub_in) + 1_000
+    assert registry.cost_usd(MODEL, tokens_in=tokens, tokens_out=0) > usd
+    return tokens
+
+
+def usd_for_input_tokens(tokens: int) -> float:
+    """Стоимость токенов входа по тарифу реестра — своя арифметика теста."""
+    registry = load_registry()
+    return tokens * registry[MODEL].rub_in / 1_000_000 / registry.rub_per_usd
+
+
+def first_prompt_chars(scenario: Path) -> int:
+    """Длина промпта первого чанка: из неё тест считает оценку вызова."""
+    chunk = ingest_scenario(scenario).chunks[0]
+    system, user = build_prompt(chunk, prompt_version=LIVE_PROMPT)
+    return len(system) + len(user)
+
+
+def test_live_build_refuses_before_the_first_call_when_the_budget_is_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`LIVE_BUDGET_USD=0` — живой прогон не делает ни одного вызова и называет сумму."""
+    monkeypatch.setenv("LIVE_BUDGET_USD", "0")
+    client = SelectiveClient()
+
+    with pytest.raises(BuildBudget) as error:
+        build_scenario(S9, live_settings(tmp_path), client, run_date=RUN_DATE)
+
+    assert client.calls == 0, f"прогон успел потратиться: {client.calls} вызовов"
+    message = str(error.value)
+    assert "$0.000000" in message, f"в отказе нет предела: {message}"
+    assert "сети" in message, f"отказ не объясняет, что сеть не тронута: {message}"
+
+
+def test_recorded_build_ignores_the_live_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Записанные ответы — не деньги: нулевой предел не ломает офлайн-сборку."""
+    monkeypatch.setenv("LIVE_BUDGET_USD", "0")
+    client = CountingClient(RecordedClient(FIXTURES))
+
+    summary = build_scenario(S9, settings_for(tmp_path), client, run_date=RUN_DATE)
+
+    assert summary.chunks > 0
+    assert client.calls > 0, "офлайн-сборка вообще не обратилась к записанным ответам"
+
+
+def test_default_limit_is_two_dollars_per_scenario_from_the_protocol(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Без переопределения предел — $2 на сценарий из `docs/12`, а не «сколько потратится».
+
+    Вызов стоит $1.485 по тарифу реестра: второй проходит (1.49 <= 2), третий обязан
+    быть остановлен, поэтому ожидаемое число вызовов — ровно два.
+    """
+    monkeypatch.delenv("LIVE_BUDGET_USD", raising=False)
+    scenario = bulk_scenario(tmp_path, blocks=20)
+    assert len(ingest_scenario(scenario).chunks) >= 3
+    client = PricedClient(tokens_in=1_000_000, tokens_out=1_000_000)
+
+    with pytest.raises(BuildBudget) as error:
+        build_scenario(scenario, live_settings(tmp_path), client, run_date=RUN_DATE)
+
+    assert client.calls == 2, f"предел $2 сработал на {client.calls}-м вызове"
+    assert "$2.000000" in str(error.value), f"в отказе нет предела протокола: {error.value}"
+
+
+def test_live_build_counts_the_registry_tariff_and_stops_at_the_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Потраченное — по тарифу реестра, а не по полю `usd` ответа; на пределе — стоп.
+
+    Ответ врёт: `usd=999`. Если учёт возьмёт это поле, отказ придёт на первом вызове
+    вместо третьего — тест видит это по числу вызовов.
+    """
+    max_output_tokens = 64
+    scenario = bulk_scenario(tmp_path, blocks=20)
+    prompt_chars = first_prompt_chars(scenario)
+    estimate = call_estimate_usd(prompt_chars, max_output_tokens=max_output_tokens)
+    monkeypatch.setenv("LIVE_BUDGET_USD", f"{2.5 * estimate:.10f}")
+    client = PricedClient(
+        tokens_in=-(-prompt_chars // TEST_CHARS_PER_TOKEN),
+        tokens_out=max_output_tokens,
+        usd=999.0,
+    )
+
+    with pytest.raises(BuildBudget) as error:
+        build_scenario(
+            scenario,
+            live_settings(tmp_path, max_output_tokens=max_output_tokens),
+            client,
+            run_date=RUN_DATE,
+        )
+
+    assert client.calls == 2, f"учёт не совпадает с тарифом реестра: {client.calls} вызовов"
+    assert "предел" in str(error.value), f"отказ не называет предел: {error.value}"
+
+
+def test_live_build_refuses_a_model_the_price_registry_does_not_know(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Нет модели в реестре цен — нет и живой сборки: цена не может быть неизвестной."""
+    monkeypatch.delenv("LIVE_BUDGET_USD", raising=False)
+    client = SelectiveClient()
+
+    with pytest.raises(BuildBudget) as error:
+        build_scenario(
+            S9, live_settings(tmp_path, extractor_model="gpt-4o"), client, run_date=RUN_DATE
+        )
+
+    assert client.calls == 0
+    assert "gpt-4o" in str(error.value), f"отказ не называет модель: {error.value}"
+
+
+def test_cli_live_refusal_exits_two_without_a_paid_request(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """CLI живого прогона за пределом — код 2 и сумма в stderr, а не сетевой таймаут.
+
+    `BASE_URL` смотрит на закрытый порт: если guard отключат, прогон уйдёт в сеть и
+    покажет код 3 («прогон недействителен»), а не отказ по бюджету.
+    """
+    monkeypatch.chdir(workspace)
+    monkeypatch.setenv("LLM_BACKEND", "cloud")
+    monkeypatch.setenv("EXTRACTOR_MODEL", MODEL)
+    monkeypatch.setenv("EXPLAINER_MODEL", MODEL)
+    monkeypatch.setenv("API_KEY", "sk-test")
+    monkeypatch.setenv("BASE_URL", "http://127.0.0.1:9/v1")
+    monkeypatch.setenv("LIVE_BUDGET_USD", "0")
+
+    code = main(["--scenario", "S9", "--run-date", "2026-12-09"])
+
+    err = capsys.readouterr().err
+    assert code == 2, f"это не отказ по бюджету: код {code}, stderr {err!r}"
+    assert "$0.000000" in err, f"в stderr нет предела: {err}"
+
+
+@pytest.mark.parametrize("value", ["две тысячи", "-1", "nan", "inf", "-inf", "1e999"])
+def test_bogus_live_budget_refuses_the_live_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    """Перебитый предел — отказ с именем переменной, а не тихий ноль и не «без предела».
+
+    `float()` понимает `nan`, `inf` и `1e999`; пропустить их означало бы молча потратить
+    столько, сколько попросит модель. Ноль при этом легален: это «не тратить ни цента».
+    """
+    monkeypatch.setenv("LIVE_BUDGET_USD", value)
+    client = SelectiveClient()
+
+    with pytest.raises(BuildBudget) as error:
+        build_scenario(S9, live_settings(tmp_path), client, run_date=RUN_DATE)
+
+    assert client.calls == 0, f"предел не разобран, но прогон тратится: {client.calls} вызовов"
+    assert "LIVE_BUDGET_USD" in str(error.value), f"отказ не называет переменную: {error.value}"
+
+
+def test_blank_live_budget_falls_back_to_the_protocol_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Пустое `LIVE_BUDGET_USD` — «не задано», а не «ноль»: предел остаётся $2."""
+    monkeypatch.setenv("LIVE_BUDGET_USD", "   ")
+    scenario = bulk_scenario(tmp_path, blocks=20)
+    client = PricedClient(tokens_in=1_000_000, tokens_out=1_000_000)
+
+    with pytest.raises(BuildBudget) as error:
+        build_scenario(scenario, live_settings(tmp_path), client, run_date=RUN_DATE)
+
+    assert client.calls == 2, f"пустой предел обнулил лимит: {client.calls} вызовов"
+    assert "$2.000000" in str(error.value), f"в отказе нет предела протокола: {error.value}"
+
+
+def test_a_call_whose_answer_ceiling_exceeds_the_limit_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Оценка вызова обязана учитывать потолок ответа, а не только длину промпта.
+
+    Модель ещё не ответила, а деньги уже могут быть дороже предела: потолок ответа —
+    `max_output_tokens`. Здесь он 200 000 токенов, счётчики ответа обнулены, поэтому
+    фактическая трата прогона — ноль. Предел вчетверо больше оценки одного входа: если
+    потолок ответа в оценку не входит, прогон спокойно проходит все шесть чанков.
+    """
+    prompt_chars = first_prompt_chars(S9)
+    input_only = call_estimate_usd(prompt_chars, max_output_tokens=0)
+    monkeypatch.setenv("LIVE_BUDGET_USD", f"{4 * input_only:.10f}")
+    client = PricedClient(tokens_in=0, tokens_out=0)
+
+    with pytest.raises(BuildBudget) as error:
+        build_scenario(
+            S9, live_settings(tmp_path, max_output_tokens=200_000), client, run_date=RUN_DATE
+        )
+
+    message = str(error.value)
+    assert client.calls == 0, f"потолок ответа не учтён: прогон сделал {client.calls} вызовов"
+    assert "оценён в $" in message, f"отказ не называет оценку: {message}"
+    assert f"${4 * input_only:.6f}" in message, f"в отказе нет предела: {message}"
+
+
+def test_the_estimate_of_the_prompt_is_conservative(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Оценка входа не оптимистичнее фактической длины промпта: 2 символа на токен.
+
+    Предел — 80 % от оценки, которую тест считает сам. Потолок ответа сброшен до одного
+    токена, счётчики ответа обнулены, поэтому прогон тратит ровно ноль: остановить его
+    может только верхняя оценка входа. Захочется считать «4 символа на токен» — прогон
+    уйдёт в сеть, потому что оценка станет вдвое меньше того, что возьмёт провайдер.
+    """
+    estimate = call_estimate_usd(first_prompt_chars(S9), max_output_tokens=1)
+    monkeypatch.setenv("LIVE_BUDGET_USD", f"{0.8 * estimate:.10f}")
+    client = PricedClient(tokens_in=0, tokens_out=0)
+
+    with pytest.raises(BuildBudget) as error:
+        build_scenario(S9, live_settings(tmp_path, max_output_tokens=1), client, run_date=RUN_DATE)
+
+    assert client.calls == 0, f"оценка оптимистичнее фактической длины: {client.calls} вызовов"
+    assert "S9" in str(error.value), f"отказ не называет остановленный прогон: {error.value}"
+
+
+def test_a_live_answer_from_the_cache_is_not_paid_for_twice(tmp_path: Path) -> None:
+    """Повтор из кэша — не трата и не отказ: обёртка предела стоит под кэшем.
+
+    Первый прогон платит за шесть чанков по доллару, и предел выставлен впритык — ровно
+    на эти шесть вызовов с половиной оценки одного вызова. Второй прогон обязан
+    обслужиться кэшем: модель не зовётся, денег не тратится, лимит уже выбран. Обёртка
+    над кэшем проверяла бы предел и на попаданиях — и отказала бы на первом же чанке
+    повтора, хотя сети там нет.
+    """
+    per_call = usd_for_input_tokens(tokens_that_cost(1.0))
+    estimate = call_estimate_usd(first_prompt_chars(S9), max_output_tokens=8192)
+    settings = live_settings(tmp_path)
+    client = PricedClient(tokens_in=tokens_that_cost(1.0), tokens_out=0)
+    budget = SpendLedger(
+        limit_usd=6 * per_call + estimate / 2, label="прогон S9 (тест: шесть вызовов)"
+    )
+
+    first = build_scenario(S9, settings, client, run_date=RUN_DATE, budget=budget)
+    spent = budget.spent_usd
+    calls = client.calls
+
+    second = build_scenario(S9, settings, client, run_date=RUN_DATE, budget=budget)
+
+    assert calls == 6, f"первый прогон звал модель {calls} раз"
+    assert spent == pytest.approx(6 * per_call, abs=1e-4), f"зачёт не по тарифу: ${spent}"
+    assert client.calls == calls, "кэш не обслужил повтор"
+    assert budget.spent_usd == spent, "повтор из кэша снова списал бюджет"
+    assert second.canonical_hash == first.canonical_hash

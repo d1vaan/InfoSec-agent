@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from agent.llm.client import LLMResponseError
+from agent.llm.client import LLMClient, LlmResponse, LLMResponseError, RecordedClient
+from agent.pricing import load_registry
 from eval import harness as h
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -627,3 +628,220 @@ def test_unassessed_contour_leaves_coverage_undefined(tmp_path: Path) -> None:
     assert row.findings == 0
     assert "coverage" in row.metrics_undefined
     assert row.value("coverage") is None
+
+
+# --- потолок трат ----------------------------------------------------------
+
+LIVE_MODEL = "deepseek-flash"
+
+
+class _Usage:
+    def __init__(self, prompt_tokens: int, completion_tokens: int) -> None:
+        self.prompt_tokens = prompt_tokens
+        self.completion_tokens = completion_tokens
+
+
+class _Reply:
+    def __init__(self, content: str, usage: _Usage) -> None:
+        self.choices = [_FakeChoice(content)]
+        self.usage = usage
+
+
+class ExplainCounter:
+    """Счётчик вызовов объяснений: за пределом бюджета до них дойти не должно."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def json(self, *, system: str, user: str, schema: dict, request_id: str) -> LlmResponse:
+        self.calls += 1
+        raise AssertionError(f"объяснение ушло в сеть за пределом бюджета: {request_id}")
+
+
+class AnswerCounter:
+    """Обёртка офлайн-клиента: считает вызовы, ответы отдаёт как есть."""
+
+    def __init__(self, inner: LLMClient) -> None:
+        self.inner = inner
+        self.calls = 0
+
+    def json(self, *, system: str, user: str, schema: dict, request_id: str) -> LlmResponse:
+        self.calls += 1
+        return self.inner.json(system=system, user=user, schema=schema, request_id=request_id)
+
+
+def fake_provider(
+    monkeypatch: pytest.MonkeyPatch, *, tokens_in: int, tokens_out: int
+) -> list[dict[str, object]]:
+    """Подмена `litellm.completion`: в списке — каждый реально ушедший запрос."""
+    import litellm
+
+    seen: list[dict[str, object]] = []
+
+    def completion(**kwargs: object) -> _Reply:
+        seen.append(kwargs)
+        return _Reply(live_answer(), _Usage(tokens_in, tokens_out))
+
+    monkeypatch.setattr(litellm, "completion", completion)
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_: 0.0, raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    return seen
+
+
+def tokens_for_usd(usd: float) -> int:
+    """Токены входа, которые делают вызов дороже `usd`.
+
+    Запас в тысячу токенов: `cost_usd` округляет до микродоллара, и ровно посчитанное
+    число токенов дало бы стоимость, равную `usd`, а не большую неё.
+    """
+    registry = load_registry()
+    price = registry[LIVE_MODEL]
+    tokens = round(usd * 1_000_000 * registry.rub_per_usd / price.rub_in) + 1_000
+    assert registry.cost_usd(LIVE_MODEL, tokens_in=tokens, tokens_out=0) > usd
+    return tokens
+
+
+def test_live_matrix_refuses_before_the_first_request_when_the_budget_is_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`LIVE_BUDGET_USD=0` — матрица не отправляет ни одного запроса и называет сумму."""
+    seen = fake_provider(monkeypatch, tokens_in=1_000, tokens_out=64)
+    monkeypatch.setenv("LIVE_BUDGET_USD", "0")
+
+    with pytest.raises(h.HarnessError) as error:
+        h.run_matrix(
+            config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"]), offline=False
+        )
+
+    assert seen == [], f"матрица успела потратиться: {len(seen)} запросов"
+    assert "$0.000000" in str(error.value), f"в отказе нет предела: {error.value}"
+
+
+def test_nonsense_budget_stops_the_live_matrix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Неразобранное `LIVE_BUDGET_USD` — отказ, а не тихий ноль и не «считаем без предела»."""
+    seen = fake_provider(monkeypatch, tokens_in=1_000, tokens_out=64)
+    monkeypatch.setenv("LIVE_BUDGET_USD", "две тысячи")
+
+    with pytest.raises(h.HarnessError) as error:
+        h.run_matrix(
+            config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"]), offline=False
+        )
+
+    assert seen == [], "предел не разобран, но запросы ушли в сеть"
+    assert "LIVE_BUDGET_USD" in str(error.value), f"отказ не называет переменную: {error.value}"
+
+
+def test_live_matrix_stops_at_the_experiment_budget_of_the_protocol(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Предел на прогон перебит, но бюджет эксперимента $50 из `docs/12` держится.
+
+    Один прогон стоит больше $60: он проходит (предел на прогон поднят до $100),
+    второй обязан быть остановлен — и отказ обязан назвать, чей предел кончился.
+    """
+    seen = fake_provider(monkeypatch, tokens_in=tokens_for_usd(60.0), tokens_out=0)
+    monkeypatch.setenv("LIVE_BUDGET_USD", "100")
+
+    with pytest.raises(h.HarnessError) as error:
+        h.run_matrix(
+            config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"], repeats=2),
+            offline=False,
+        )
+
+    assert len(seen) == 1, f"бюджет эксперимента сработал на {len(seen)}-м запросе"
+    assert "эксперимент" in str(error.value), f"отказ не называет предел: {error.value}"
+
+
+def test_live_explanations_pay_from_the_same_budget_as_extraction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Объяснения платят из того же бюджета прогона, что и извлечение: отдельного счёта нет.
+
+    Каждый чанк засчитан по $2, предел — «столько, сколько потрачено до последнего чанка,
+    плюс $1». Тогда извлечение проходит весь (перед последним чанком до предела не хватает
+    доллара, а вызов оценён в цент), а объяснение обязано быть остановлено: к его моменту
+    счётчик уже на $2 выше предела. Если бы у объяснения был свой отдельный счётчик, оно
+    прошло бы (цент меньше предела в $20+) — на этом различии тест и ловит.
+
+    Клиентов подменяет фабрика харнеста: публичного способа подставить пару клиентов
+    ветки `graph` нет, а проверять нужно именно учёт стадий, а не сборку клиентов.
+    """
+    fixtures = tmp_path / "llm"
+    chunks = copy_catalog(fixtures, "extract-v1", "S2", tokens_in=tokens_for_usd(2.0), tokens_out=0)
+    per_call = load_registry().cost_usd(LIVE_MODEL, tokens_in=tokens_for_usd(2.0), tokens_out=0)
+    extract = AnswerCounter(
+        RecordedClient(fixtures / "extract-v1" / "S2", prompt_version="extract-v1")
+    )
+    explain = ExplainCounter()
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    monkeypatch.setenv("LIVE_BUDGET_USD", f"{(chunks - 1) * per_call + 1.0:.6f}")
+    monkeypatch.setattr(h, "_clients", lambda *args, **kwargs: (extract, explain))
+
+    with pytest.raises(h.HarnessError) as error:
+        h.run_matrix(config_for(tmp_path, fixtures_dir=fixtures, scenarios=["S2"]), offline=False)
+
+    assert extract.calls == chunks, f"извлечение остановилось раньше: {extract.calls} вызовов"
+    message = str(error.value)
+    assert "fnd:" in message, f"остановлено не объяснение, а извлечение: {message}"
+    assert "предел" in message, f"отказ не называет предел: {message}"
+    assert "эксперимент" not in message, f"сработал не тот предел: {message}"
+
+
+def test_live_graph_run_pays_into_the_experiment_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ветка `graph` тоже платит в бюджет эксперимента $50, а не только в свой лимит.
+
+    Предел на прогон поднят до $100, каждый чанк засчитан по $12. На шестом чанке
+    траты матрицы выходят за $50, и остановиться прогон обязан по пределу эксперимента:
+    если ветка `graph` в него не платит, «бюджет эксперимента» существует только для
+    ветки A, а её в боевой матрице меньшинство.
+    """
+    fixtures = tmp_path / "llm"
+    copy_catalog(fixtures, "explain-v1", "S3", tokens_in=0, tokens_out=0)
+    copy_catalog(fixtures, "extract-v1", "S3", tokens_in=tokens_for_usd(12.0), tokens_out=0)
+    extract = AnswerCounter(
+        RecordedClient(fixtures / "extract-v1" / "S3", prompt_version="extract-v1")
+    )
+    explain = AnswerCounter(
+        RecordedClient(fixtures / "explain-v1" / "S3", prompt_version="explain-v1")
+    )
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    monkeypatch.setenv("LIVE_BUDGET_USD", "100")
+    monkeypatch.setattr(h, "_clients", lambda *args, **kwargs: (extract, explain))
+
+    with pytest.raises(h.HarnessError) as error:
+        h.run_matrix(config_for(tmp_path, fixtures_dir=fixtures, scenarios=["S3"]), offline=False)
+
+    assert extract.calls == 5, f"предел эксперимента сработал на {extract.calls}-м чанке"
+    assert explain.calls == 0, "объяснения начались после отказа"
+    assert "эксперимент" in str(error.value), f"отказ не по бюджету эксперимента: {error.value}"
+
+
+def test_offline_matrix_ignores_the_live_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Записанные ответы — не деньги: нулевой предел не ломает офлайн-матрицу.
+
+    Проверяются обе точки, где офлайн-клиент проходит рядом с обёрткой предела: объяснения
+    граф-ветки и ветка A. Навесь обёртку ещё и на `recorded` — и нулевой `LIVE_BUDGET_USD`
+    убьёт прогон, в котором тратить нечего, а офлайн контур и есть штатная `make eval`.
+    """
+    monkeypatch.setenv("LIVE_BUDGET_USD", "0")
+
+    graph = run(config_for(tmp_path, scenarios=["S3"]))[0]
+    stub = Stub(baseline_answer(baseline_finding()))
+    branch_a = h.run_matrix(
+        config_for(tmp_path, architectures=["llm_only"], scenarios=["S2"]),
+        offline=True,
+        client=stub,
+    )[0]
+
+    assert (graph.findings, graph.explanations_failed) == (5, 0), (
+        f"граф-прогон не дошёл до объяснений: {graph.findings} находок, "
+        f"отказов {graph.explanations_failed}"
+    )
+    assert stub.calls == 1, f"ветка A не дошла до модели: {stub.calls} вызовов"
+    assert branch_a.architecture == "llm_only" and branch_a.metrics

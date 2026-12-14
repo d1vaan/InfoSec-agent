@@ -23,6 +23,14 @@ from agent.llm.client import (
     RecordingClient,
 )
 from agent.models import AdmissionStats, ExtractionResult
+from agent.pricing import (
+    BudgetedClient,
+    PricingError,
+    Registry,
+    SpendLedger,
+    live_budget_usd,
+    load_registry,
+)
 from agent.resolve import AliasTable, ResolveError, resolve
 from agent.runmeta import RunMetaError, build_run_meta
 from agent.settings import Settings, SettingsError, load_settings
@@ -46,6 +54,10 @@ class BuildError(Exception):
 
 class BuildInvalid(BuildError):
     """Прогон недействителен по правилу протокола (карантин выше порога)."""
+
+
+class BuildBudget(BuildError):
+    """Живой прогон не запускается: цена выше предела `docs/12` или её нельзя узнать."""
 
 
 class BuildSummary(BaseModel):
@@ -80,6 +92,37 @@ class BuildSummary(BaseModel):
 def _prompt_version(settings: Settings) -> str:
     """Версия промпта экстрактора вместе с префиксом, как имя каталога фикстур."""
     return f"extract-{settings.prompt_version}"
+
+
+def _paid_client(
+    llm: LLMClient,
+    settings: Settings,
+    *,
+    scenario_id: str,
+    budget: SpendLedger | None,
+    price_registry: Registry | None,
+) -> LLMClient:
+    """Обернуть клиента в потолок трат: вызов за пределом не должен дойти до сети.
+
+    `recorded` и `local` не оборачиваются: записанные ответы и локальный сервер денег
+    не стоят, а модели локального сервера нет в реестре цен облака.
+    """
+    if settings.llm_backend != "cloud":
+        return llm
+    ledger = (
+        budget
+        if budget is not None
+        else SpendLedger(limit_usd=live_budget_usd(), label=f"прогон {scenario_id} (docs/12)")
+    )
+    registry = price_registry if price_registry is not None else load_registry()
+    price = registry[settings.extractor_model]
+    return BudgetedClient(
+        llm,
+        registry=registry,
+        model=price.name,
+        ledger=ledger,
+        max_output_tokens=settings.max_output_tokens,
+    )
 
 
 def _extract_all(
@@ -133,6 +176,8 @@ def build_scenario(
     repeat: int | None = None,
     use_cache: bool = True,
     record_dir: Path | None = None,
+    budget: SpendLedger | None = None,
+    price_registry: Registry | None = None,
 ) -> BuildSummary:
     """Собрать граф сценария и записать граф, отчёт SHACL, извлечения и паспорт.
 
@@ -142,6 +187,11 @@ def build_scenario(
     куда складывать ответы модели в формате фикстур (живой прогон без такой записи
     невоспроизводим: кэш лежит в `eval/results/` и в git не попадает). Первый ответ
     фикстуры не перезаписывается.
+
+    Живой прогон (`llm_backend=cloud`) останавливается до первого обращения к сети,
+    если следующий вызов выводит его за предел `docs/12`: `budget` — счётчик более
+    крупного контура (его передаёт харнест, чтобы объяснения платили из того же
+    бюджета), `price_registry` — реестр цен этого прогона, а не дефолтный файл.
     """
     scenario_dir = Path(scenario_dir)
     ingested = ingest_scenario(scenario_dir)
@@ -157,9 +207,19 @@ def build_scenario(
     )
 
     prompt_version = _prompt_version(settings)
+    try:
+        paid = _paid_client(
+            llm,
+            settings,
+            scenario_id=scenario_id,
+            budget=budget,
+            price_registry=price_registry,
+        )
+    except PricingError as exc:
+        raise BuildBudget(scenario_id, str(exc)) from exc
     cache = JsonCache(settings.runs_dir / "cache")
     client = CachedClient(
-        llm,
+        paid,
         cache,
         model=settings.extractor_model,
         prompt_version=prompt_version,
@@ -170,12 +230,15 @@ def build_scenario(
         },
     )
     if not use_cache:
-        client = llm
+        client = paid
     if record_dir is not None:
         client = RecordingClient(client, record_dir, prompt_version=prompt_version)
-    extractions, quarantined, warnings, admission = _extract_all(
-        ingested.chunks, client, prompt_version=prompt_version
-    )
+    try:
+        extractions, quarantined, warnings, admission = _extract_all(
+            ingested.chunks, client, prompt_version=prompt_version
+        )
+    except PricingError as exc:
+        raise BuildBudget(scenario_id, str(exc)) from exc
     warnings.extend(f"ingest:{item}" for item in ingested.warnings)
 
     total = len(ingested.chunks)

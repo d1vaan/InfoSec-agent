@@ -730,10 +730,16 @@ def build_scenario(
     *,
     run_date: date | None = None,  # None → date.today()
     now: datetime | None = None,   # метка времени прогона, None → текущий UTC
+    repeat: int | None = None,     # номер повтора, чтобы повторы не перетёрли друг друга
+    use_cache: bool = True,        # False — живой повтор: каждый вызов идёт в провайдера
+    record_dir: Path | None = None,  # каталог записи ответов в формате фикстур
+    budget: SpendLedger | None = None,  # счётчик более крупного контура (U-20)
+    price_registry: Registry | None = None,
 ) -> BuildSummary: ...
 
 class BuildError(Exception):  # сценарий не собран: вход или окружение
 class BuildInvalid(BuildError):  # прогон недействителен (карантин выше порога)
+class BuildBudget(BuildError):  # упёрся в потолок трат docs/12; платного запроса не было
 
 class BuildSummary(BaseModel):
     scenario_id: str
@@ -772,7 +778,15 @@ quarantine → запись. Кэш ключуется версией промп
 warning `chunk_quarantined:<id>:<причина>`, прогон продолжается; карантин
 > 20% чанков → `BuildInvalid` и **ни один** файл не пишется; повторный прогон на
 кэше не зовёт модель и даёт тот же `canonical_hash`; `corpus_hash` не зависит от
-метки времени, `run_id` — зависит.
+метки времени, `run_id` — зависит. Живой бэкенд (`LLM_BACKEND=cloud`) оборачивается
+в потолок трат `agent/pricing.py` **под кэшем**: перед каждым вызовом проверяется
+верхняя оценка (вход — по длине промпта с запасом, выход — потолок
+`max_output_tokens`), после — списывается фактическая стоимость по тарифу реестра, а
+не по полю `usd` ответа. Следующий вызов вышел бы за `LIVE_BUDGET_USD` (по умолчанию
+$2 на сценарий, `docs/12`) или за переданный счётчик → `BuildBudget` до обращения к
+сети. `recorded` и `local` не оборачиваются: они не стоят денег. `LIVE_BUDGET_USD` —
+переменная окружения процесса, из `.env` она не читается (`.env` разбирает только
+`Settings`; `docs/09`, Т18).
 **CLI:** `python -m agent.build --scenario S9 [--offline] [--run-date YYYY-MM-DD]
 [--scenario-dir PATH] [--record]`. `--offline` собирает `Settings` без env-переменных
 и берёт `RecordedClient`. `--record` пишет ответы модели фикстурами в
@@ -780,12 +794,16 @@ warning `chunk_quarantined:<id>:<причина>`, прогон продолжа
 невоспроизводим (кэш в `eval/results/` в git не попадает); в каждую запись попадает
 `prompt_version` этого прогона, поэтому офлайн её не подставить под другую подсказку. Коды: `0` — собрано,
 `2` — нет сценария / нет фикстур / конфиг не готов / `--record` вместе с
-`--offline`, `3` — `BuildInvalid`.
+`--offline` / потолок трат исчерпан (`BuildBudget`: в тексте — потраченное и предел),
+`3` — `BuildInvalid`.
 **Тесты:** `tests/test_build.py` — summary описывает прогон, хэш совпадает с
 `data/fixtures/graph/S9.expected.ttl`, записаны граф/SHACL/extractions, повтор на
 кэше без вызовов модели, карантин одного чанка из ≥ 5 проходит, карантин всех
 чанков → `BuildInvalid` без файла, запись фикстур воспроизводится офлайн-клиентом,
-CLI: `--offline` → 0, нет сценария → 2, нет фикстур → 3, `--record --offline` → 2.
+живой прогон: нулевой предел — отказ до первого вызова, предел $2 по умолчанию,
+мусорный `LIVE_BUDGET_USD` → отказ, трата по тарифу реестра, повтор из кэша не
+платит, CLI: `--offline` → 0, нет сценария → 2, нет фикстур → 3,
+`--record --offline` → 2, отказ по бюджету → 2.
 **Acceptance:** `make graph S=S9` — код 0, файл непустой; `make demo S=S9`
 проходит build → assess → explain.
 
@@ -888,7 +906,7 @@ naive-времени и пустых полях.
 |---|---|---|---|
 | U-18 dataset | `eval/dataset.py` | `load_expected(scenario) -> list[ExpectedFinding]`, `match(findings, expected) -> MatchReport` | `tests/test_dataset.py` |
 | U-19 metrics | `eval/metrics.py` | `entity_prf`, `relation_prf`, `finding_prf`, `citation_metrics`, `stability` | `tests/test_metrics.py` — на известных числах |
-| U-20 harness | `eval/harness.py` | `run_matrix(config, *, offline=False) -> list[ScenarioRun]`, `summary_csv(runs) -> str` | `tests/test_harness.py` — офлайн на записанных ответах; кэш внутри матрицы выключен (повтор — независимое измерение, `docs/12`), учёт токенов и времени — по обеим веткам прогона, стоимость по реестру цен, а не по полю ответа |
+| U-20 harness | `eval/harness.py` | `run_matrix(config, *, offline=False) -> list[ScenarioRun]`, `summary_csv(runs) -> str` | `tests/test_harness.py` — офлайн на записанных ответах; кэш внутри матрицы выключен (повтор — независимое измерение, `docs/12`), учёт токенов и времени — по обеим веткам прогона, стоимость по реестру цен, а не по полю ответа; живая матрица останавливает прогон до обращения к сети на пределе `docs/12` ($2 на сценарий, $50 на эксперимент), извлечение и объяснения платят из одного счётчика прогона |
 | U-21 baseline | `eval/baselines.py` | `llm_only(scenario, llm) -> AssessmentResult` — тот же пайплайн без графа и правил | `tests/test_baseline.py` |
 
 Пороги и дизайн — `docs/12-protocol.md`, не дублируются.
