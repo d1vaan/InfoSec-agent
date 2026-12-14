@@ -12,13 +12,19 @@ OFFLINE ?= --offline
 # иначе результат живого измерения не воспроизводится (кэш в .gitignore).
 RECORD ?=
 
-.PHONY: setup test lint fmt graph assess explain demo eval ui clean
+.PHONY: setup test lint fmt graph assess explain demo eval eval-live ui clean
 
 setup:
 	uv sync
 
 test:
 	uv run pytest
+
+# Живой слой (`@pytest.mark.llm`) в `make test` не входит и запускается явно: отбор по
+# маркеру плюс флаг `--live`, иначе прогон начал бы дёргать модель и тратить деньги.
+# Ключи живых моделей — см. шапку eval/configs/models.yaml (docs/09, Т17).
+eval-live:
+	uv run pytest -m llm --live
 
 lint:
 	uv run ruff check .
