@@ -1,0 +1,123 @@
+{
+  "request_id": "doc:backup-regulation#c00",
+  "prompt_version": "extract-v2",
+  "data": {
+    "document_id": "doc:backup-regulation",
+    "chunk_id": "doc:backup-regulation#c00",
+    "entities": [
+      {
+        "local_id": "sys_reestr_obrasheniy",
+        "type": "System",
+        "name": "Реестр обращений",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "«Реестра обращений»"
+        }
+      },
+      {
+        "local_id": "db_s1",
+        "type": "Database",
+        "name": "asset:db-s1",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "базы данных `asset:db-s1`"
+        }
+      },
+      {
+        "local_id": "host_bkp_s1",
+        "type": "Host",
+        "name": "asset:bkp-s1",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "на сервере `asset:bkp-s1`"
+        }
+      },
+      {
+        "local_id": "zone_backup",
+        "type": "Zone",
+        "name": "зона резервного копирования",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "в зоне\nрезервного копирования"
+        }
+      },
+      {
+        "local_id": "ctl_backup",
+        "type": "Control",
+        "name": "Резервное копирование",
+        "attributes": {
+          "code": "ctl:Backup"
+        },
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных"
+        }
+      },
+      {
+        "local_id": "ci_backup_db_s1",
+        "type": "ControlImplementation",
+        "name": "Резервное копирование asset:db-s1",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "Резервное копирование выполняется ежесуточно, полная копия еженедельно, восстановление проверяется ежеквартально, акт за 2025 год приложен"
+        },
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно"
+        }
+      },
+      {
+        "local_id": "ev_restore_act_2025",
+        "type": "Evidence",
+        "name": "ev:restore-act-2025",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "приложен как доказательство `ev:restore-act-2025`"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "host_bkp_s1",
+        "predicate": "inZone",
+        "to": "zone_backup",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "хранится на сервере `asset:bkp-s1` в зоне"
+        }
+      },
+      {
+        "from": "ci_backup_db_s1",
+        "predicate": "instanceOf",
+        "to": "ctl_backup",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно"
+        }
+      },
+      {
+        "from": "ci_backup_db_s1",
+        "predicate": "protects",
+        "to": "db_s1",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Резервное копирование базы данных `asset:db-s1` выполняется ежесуточно"
+        }
+      },
+      {
+        "from": "ci_backup_db_s1",
+        "predicate": "evidencedBy",
+        "to": "ev_restore_act_2025",
+        "source": {
+          "doc": "doc:backup-regulation",
+          "quote": "Акт за 2025 год"
+        }
+      }
+    ]
+  },
+  "model": "aisafe-large-llm",
+  "tokens_in": 3348,
+  "tokens_out": 2559,
+  "usd": 0.0,
+  "seconds": 1.1637334000552073
+}

@@ -108,11 +108,12 @@
 
 ```bash
 make setup     # uv sync + pre-commit
-make test      # pytest
+make test      # pytest (тесты с маркером llm отсечены addopts)
 make lint      # ruff
 make graph     # собрать граф из корпуса сценария
 make assess    # прогнать правила, выдать findings
 make eval      # прогон метрик по датасету
+make eval-live # живые тесты: pytest -m llm --live, тратят деньги и требуют ключей
 make ui        # Streamlit
 ```
 

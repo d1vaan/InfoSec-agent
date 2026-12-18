@@ -17,8 +17,15 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from agent.assess import assess
-from agent.llm.client import LLMClient, LLMUnavailable, RecordedClient
+from agent.llm.client import (
+    LiteLLMClient,
+    LLMClient,
+    LlmError,
+    RecordedClient,
+    RecordingClient,
+)
 from agent.models import Claim, Explanation, Finding
+from agent.settings import SettingsError, load_settings
 from agent.store import Triple, compact_iri, expand_iri, open_store
 from rules.compile import compile_file
 
@@ -271,7 +278,9 @@ def explain(
             response = llm.json(
                 system=system, user=prompt, schema=response_schema(), request_id=finding.id
             )
-        except LLMUnavailable as exc:
+        except LlmError as exc:
+            # Недоступная модель, обрезанный ответ и битая или чужая фикстура — отказ по
+            # одной находке (ADR-0017 § 3): прогон обязан объяснить остальные.
             raise ExplainError(finding.id, str(exc)) from exc
         try:
             answer = validate_response(response.data)
@@ -307,6 +316,15 @@ def _aggregate_rate(explanations: list[Explanation]) -> float:
     return round(dropped / total, 4) if total else 0.0
 
 
+def _offline_client(fixtures: Path) -> RecordedClient:
+    """Клиент офлайн-прогона: ответы читаются под версией промпта этого CLI.
+
+    Каталог назван `explain-v1`, но файл в него может лечь и от другой подсказки —
+    id находок повторяются между корпусами. Версия в фикстуре обязана совпадать.
+    """
+    return RecordedClient(fixtures, prompt_version=PROMPT_VERSION)
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI: граф сценария → объяснения находок в explain.json."""
     parser = argparse.ArgumentParser(prog="python -m agent.explain")
@@ -318,6 +336,17 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=None,
         help="каталог записанных объяснений; по умолчанию explain-v1/<сценарий>",
+    )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="объяснять живым вызовом модели; нужны настройки провайдера в окружении",
+    )
+    parser.add_argument(
+        "--record",
+        action="store_true",
+        help="объяснять живым вызовом и записать ответы фикстурами — иначе живой "
+        "прогон не воспроизвести офлайн",
     )
     parser.add_argument("--rules", type=Path, default=DEFAULT_RULES)
     args = parser.parse_args(argv)
@@ -334,11 +363,24 @@ def main(argv: list[str] | None = None) -> int:
     store = open_store(backend="memory")
     store.load(graph_path.read_text(encoding="utf-8"))
     report = assess(store, compile_file(args.rules), scenario_id=args.scenario)
-    # Контрольный сценарий без находок объяснять нечего: каталог фикстур ему не нужен.
-    if report.findings and not fixtures.is_dir():
-        print(f"нет каталога фикстур: {fixtures}", file=sys.stderr)
+    if args.live and args.record:
+        print("--record уже объясняет живым вызовом, --live с ним не нужен", file=sys.stderr)
         return 2
-    client = RecordedClient(fixtures)
+    if args.live or args.record:
+        try:
+            settings = load_settings()
+        except SettingsError as exc:
+            print(f"конфигурация не готова: {exc}", file=sys.stderr)
+            return 2
+        client: LLMClient = LiteLLMClient(settings, settings.explainer_model)
+        if args.record:
+            client = RecordingClient(client, fixtures, prompt_version=PROMPT_VERSION)
+    else:
+        # Контрольный сценарий без находок объяснять нечего: каталог фикстур ему не нужен.
+        if report.findings and not fixtures.is_dir():
+            print(f"нет каталога фикстур: {fixtures}", file=sys.stderr)
+            return 2
+        client = _offline_client(fixtures)
 
     explanations: list[Explanation] = []
     for finding in report.findings:

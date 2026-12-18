@@ -1,5 +1,6 @@
 {
   "request_id": "doc:access-order#c00",
+  "prompt_version": "extract-v1",
   "model": "recorded",
   "tokens_in": 1200,
   "tokens_out": 320,
@@ -78,6 +79,41 @@
           "doc": "doc:access-order",
           "quote": "Прямой доступ к базе заявителей `asset:db-pdn-s2` с рабочих станций запрещён;"
         }
+      },
+      {
+        "local_id": "ad_s2",
+        "type": "Service",
+        "name": "Служба каталога",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Помимо выгрузки в SIEM, служба каталога `asset:ad-s2` передаёт журналы"
+        }
+      },
+      {
+        "local_id": "ctl_central_logging",
+        "type": "Control",
+        "name": "Централизованный сбор журналов",
+        "attributes": {},
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Помимо выгрузки в SIEM, служба каталога `asset:ad-s2` передаёт журналы"
+        }
+      },
+      {
+        "local_id": "ci_logs_ad_archive",
+        "type": "ControlImplementation",
+        "name": "Передача журналов аутентификации во временный архив",
+        "attributes": {
+          "status": "implemented"
+        },
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "аутентификации во временный архив на 30 суток. Порядок доступа к архиву и"
+        }
       }
     ],
     "relations": [
@@ -110,10 +146,31 @@
           "doc": "doc:access-order",
           "quote": "Журнал учёта носителей приложен к приказу как доказательство `ev:media-log-2025`."
         }
+      },
+      {
+        "from": "ci_logs_ad_archive",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Помимо выгрузки в SIEM, служба каталога `asset:ad-s2` передаёт журналы"
+        }
+      },
+      {
+        "from": "ci_logs_ad_archive",
+        "predicate": "protects",
+        "to": "ad_s2",
+        "confidence": "EXTRACTED",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "аутентификации во временный архив на 30 суток. Порядок доступа к архиву и"
+        }
       }
     ],
     "warnings": [
-      "перечень допущенных лиц к приказу не приложен"
+      "перечень допущенных лиц к приказу не приложен",
+      "порядок доступа к архиву журналов и подтверждение передачи не оформлены"
     ]
   }
 }

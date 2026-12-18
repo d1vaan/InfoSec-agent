@@ -65,15 +65,17 @@ def control(
     control: str = "ctl:MFA",
     slug: str = "mfa-01",
     protects: str = "asset:db01",
-    status: str = "implemented",
+    status: str | None = "implemented",
     evidence: tuple[str, ...] = (),
 ) -> str:
+    """Внедрение меры; `status=None` — узла `sec:status` нет вовсе, как после плохого извлечения."""
+    state = f'    sec:status "{status}" ;' if status is not None else ""
     links = "".join(f"    sec:evidencedBy {item} ;\n" for item in evidence)
     return (
         f"ci:{slug} a sec:ControlImplementation ;"
         f"    sec:instanceOf {control} ;"
         f"    sec:protects {protects} ;"
-        f'    sec:status "{status}" ;'
+        f"{state}"
         f"{links}"
         f'    sec:confidence "EXTRACTED" .'
     )
@@ -182,6 +184,54 @@ def test_failed_uses_on_fail() -> None:
     assert report.findings[0].severity == "high"
 
 
+@pytest.mark.parametrize(
+    "status",
+    [None, "", "in-review", "implimented", "активна", "unconfirmed"],
+    ids=["нет-узла", "пустая-строка", "in-review", "implimented", "не-из-словаря", "unconfirmed"],
+)
+def test_any_status_outside_the_dictionary_is_unconfirmed(status: str | None) -> None:
+    """Статус не из словаря — `unconfirmed`, а не `compliant`: опечатка не завышает покрытие.
+
+    Доказательство приложено намеренно: только с ним видно разницу между «мусорный статус —
+    это недоказанность» и «мусорный статус — это выполненная мера». Без доказательства
+    `unconfirmed` даёт и то, и другое, и проверка становится вакуумной.
+    """
+    report = only(
+        "FSTEC17-IAF.1", store_of(asset(), control(status=status, evidence=("ev:policy-1",)))
+    )
+
+    row = report.checklist[0]
+    assert row.status == "unconfirmed"
+    assert row.score == 0.5
+    assert row.ci_id == "ci:mfa-01"
+    assert [(item.type, item.severity) for item in report.findings] == [
+        ("unconfirmed_control", "medium")
+    ]
+    assert report.coverage.coverage == 0.5
+
+
+def test_garbage_status_is_unconfirmed_when_evidence_is_optional() -> None:
+    """Где доказательство не требуется, мусорный статус тоже не становится соответствием."""
+    store = store_of(
+        asset(slug="adm-01", type_name="Account", zone="zone:admin", privileges=("admin",)),
+        control(
+            control="ctl:UniqueAccounts",
+            slug="uniq-01",
+            protects="asset:adm-01",
+            status="in-review",
+        ),
+    )
+
+    report = only("FSTEC17-IAF.2", store)
+
+    assert report.checklist[0].status == "unconfirmed"
+    assert report.checklist[0].score == 0.5
+    # у IAF.2 нет `on_partial`, поэтому находка приходит из `on_fail`
+    assert [(item.type, item.severity) for item in report.findings] == [
+        ("missing_control", "medium")
+    ]
+
+
 def test_evidence_optional_rule_is_compliant_without_evidence() -> None:
     store = store_of(
         asset(slug="adm-01", type_name="Account", zone="zone:admin", privileges=("admin",)),
@@ -235,6 +285,25 @@ def test_compliant_wins_and_others_are_alternatives() -> None:
     assert row.alternatives == ["ci:mfa-01"]
 
 
+def test_evidence_beats_the_implementation_without_it() -> None:
+    """Пара «доказанное + недоказанное» — случай реального извлечения: решает доказательство."""
+    store = store_of(
+        asset(),
+        control(slug="mfa-01", status="implemented"),
+        control(slug="mfa-02", evidence=("ev:policy-2",)),
+    )
+
+    report = only("FSTEC17-IAF.1", store)
+
+    row = report.checklist[0]
+    assert row.status == "compliant"
+    assert row.score == 1.0
+    assert row.ci_id == "ci:mfa-02"
+    assert row.alternatives == ["ci:mfa-01"]
+    assert row.evidence == ["ev:policy-2"]
+    assert report.findings == []
+
+
 def test_unconfirmed_beats_planned() -> None:
     store = store_of(
         asset(),
@@ -248,6 +317,63 @@ def test_unconfirmed_beats_planned() -> None:
     assert row.status == "unconfirmed"
     assert row.ci_id == "ci:mfa-02"
     assert row.alternatives == ["ci:mfa-01"]
+
+
+def test_best_implementation_wins_even_if_another_one_failed() -> None:
+    """В чек-листе лучшее из внедрений актива: `planned` перекрывает `failed` того же актива.
+
+    `PRIORITY` упорядочен от соответствия к пробелу в данных, поэтому выигрывает наименее
+    плохое внедрение. То, что просроченное внедрение при этом не даёт отдельной находки,
+    — вопрос к продукту (`docs/09`, Т15); тест фиксирует фактический контракт.
+    """
+    store = store_of(
+        asset(),
+        control(slug="mfa-01", status="planned"),
+        control(slug="mfa-02", status="failed"),
+    )
+
+    report = only("FSTEC17-IAF.1", store)
+
+    row = report.checklist[0]
+    assert row.status == "planned"
+    assert row.score == 0.5
+    assert row.ci_id == "ci:mfa-01"
+    assert row.alternatives == ["ci:mfa-02"]
+    assert [(item.type, item.severity) for item in report.findings] == [
+        ("unconfirmed_control", "medium")
+    ]
+
+
+# --- правило без on_partial ------------------------------------------------
+
+#: Боевое правило без `on_partial` (таких в каталоге 7 из 10): частичные статусы обязаны
+#: получать находку из `on_fail`, иначе внедрение попадёт в отчёт без находки.
+FALLBACK_RULE = "FSTEC17-UPD.1"
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [("planned", "planned"), ("implemented", "unconfirmed"), ("in-review", "unconfirmed")],
+    ids=["planned", "без-доказательства", "не-из-словаря"],
+)
+def test_rule_without_on_partial_falls_back_to_on_fail(
+    compiled, status: str, expected: str
+) -> None:
+    """Частичный статус правила без `on_partial` даёт находку из `on_fail`, а не пустоту."""
+    rule = next(item.rule for item in compiled if item.id == FALLBACK_RULE)
+    assert rule.on_partial is None, (
+        f"{FALLBACK_RULE} обзавелось on_partial — тест проверяет уже не фолбэк"
+    )
+
+    report = only(
+        FALLBACK_RULE,
+        store_of(asset(), control(control="ctl:LeastPrivilege", slug="lp-01", status=status)),
+    )
+
+    assert report.checklist[0].status == expected
+    assert [(item.type, item.severity) for item in report.findings] == [("missing_control", "high")]
+    assert [item.status for item in report.findings] == [expected]
+    assert [item.id for item in report.findings] == [f"fnd:{FALLBACK_RULE}-db01"]
 
 
 # --- только одно правило --------------------------------------------------

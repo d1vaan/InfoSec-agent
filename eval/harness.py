@@ -22,7 +22,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from agent.assess import assess
-from agent.build import build_scenario
+from agent.build import BuildBudget, build_scenario
 from agent.explain import ExplainError, build_subgraph, explain
 from agent.llm.client import (
     LiteLLMClient,
@@ -32,7 +32,16 @@ from agent.llm.client import (
     RecordingClient,
 )
 from agent.models import Explanation, ExtractionResult, Finding
-from agent.pricing import PricingError, Registry, load_registry
+from agent.pricing import (
+    DEFAULT_REGISTRY,
+    EXPERIMENT_BUDGET_USD,
+    BudgetedClient,
+    PricingError,
+    Registry,
+    SpendLedger,
+    live_budget_usd,
+    load_registry,
+)
 from agent.runmeta import RULES_PATH
 from agent.settings import Settings
 from agent.store import GraphStore, open_store
@@ -43,7 +52,6 @@ from rules.compile import compile_file
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "eval" / "configs" / "default.yaml"
-DEFAULT_REGISTRY = ROOT / "eval" / "configs" / "models.yaml"
 
 SUMMARY_COLUMNS = (
     "run_id",
@@ -90,6 +98,8 @@ class Config(BaseModel):
     results_dir: Path = ROOT / "eval" / "results"
     registry: Path = DEFAULT_REGISTRY
     record_fixtures: bool = False
+    # режим рассуждения reasoning-моделей (ADR-0017); None — не отправлять параметр
+    reasoning_effort: str | None = None
 
 
 @dataclass
@@ -193,6 +203,7 @@ def _settings(config: Config, model: str, *, offline: bool) -> Settings:
         runs_dir=config.results_dir,
         fixtures_dir=config.fixtures_dir,
         prompt_version=config.prompt_version,
+        reasoning_effort=config.reasoning_effort,
     )
 
 
@@ -201,6 +212,48 @@ def _registry(config: Config) -> Registry:
         return load_registry(config.registry)
     except PricingError as exc:
         raise HarnessError(f"реестр цен: {exc}") from exc
+
+
+def _budget_limit() -> float | None:
+    """Предел на прогон из `LIVE_BUDGET_USD` или `docs/12`; `None` — считать нечем."""
+    try:
+        return live_budget_usd()
+    except PricingError as exc:
+        raise HarnessError(f"потолок трат: {exc}") from exc
+
+
+def _cell_ledger(
+    limit_usd: float | None,
+    parent: SpendLedger | None,
+    *,
+    scenario: str,
+    model: str,
+) -> SpendLedger | None:
+    """Счётчик одного прогона: свой предел и бюджет эксперимента родителем."""
+    if limit_usd is None:
+        return None
+    return SpendLedger(
+        limit_usd=limit_usd, label=f"прогон {scenario} / {model} (docs/12)", parent=parent
+    )
+
+
+def _guarded(
+    client: LLMClient,
+    registry: Registry,
+    model: str,
+    ledger: SpendLedger | None,
+    settings: Settings,
+) -> LLMClient:
+    """Потолок трат поверх клиента LLM; без счётчика (`None`) вызовы не считаются."""
+    if ledger is None:
+        return client
+    return BudgetedClient(
+        client,
+        registry=registry,
+        model=model,
+        ledger=ledger,
+        max_output_tokens=settings.max_output_tokens,
+    )
 
 
 def _base_url(config: Config) -> str:
@@ -314,26 +367,36 @@ def _one_llm_only(
     repeat: int | None,
     offline: bool,
     client: LLMClient | None,
+    budget_limit: float | None = None,
+    experiment: SpendLedger | None = None,
 ) -> ScenarioRun:
     """Прогон ветки A: один запрос на сценарий, метрики без графа (`docs/05`)."""
     settings = _settings(config, model, offline=offline)
     if client is None:
         if offline:
-            client = RecordedClient(Path(config.fixtures_dir) / PROMPT_VERSION / scenario)
+            client = RecordedClient(
+                Path(config.fixtures_dir) / PROMPT_VERSION / scenario,
+                prompt_version=PROMPT_VERSION,
+            )
         else:
             client = LiteLLMClient(settings, _wire(registry, model))
             if config.record_fixtures:
                 client = RecordingClient(
-                    client, Path(config.fixtures_dir) / PROMPT_VERSION / scenario
+                    client,
+                    Path(config.fixtures_dir) / PROMPT_VERSION / scenario,
+                    prompt_version=PROMPT_VERSION,
                 )
     meter = MeteredClient(inner=client, registry=registry, model=model)
+    cell = _cell_ledger(budget_limit, experiment, scenario=scenario, model=model)
     try:
         run = run_llm_only(
             Path(config.scenarios_dir) / scenario,
             settings,
-            meter,
+            _guarded(meter, registry, model, cell, settings),
             repeat=repeat,
         )
+    except PricingError as exc:
+        raise HarnessError(f"{scenario}: потолок трат: {exc}") from exc
     except BaselineError as exc:
         if offline and "фикстуры" in exc.reason:
             raise HarnessError(
@@ -380,8 +443,12 @@ def _clients(
     settings = _settings(config, model, offline=offline)
     if offline:
         return (
-            RecordedClient(Path(config.fixtures_dir) / "extract-v1" / scenario),
-            RecordedClient(Path(config.fixtures_dir) / "explain-v1" / scenario),
+            RecordedClient(
+                Path(config.fixtures_dir) / "extract-v1" / scenario, prompt_version="extract-v1"
+            ),
+            RecordedClient(
+                Path(config.fixtures_dir) / "explain-v1" / scenario, prompt_version="explain-v1"
+            ),
         )
     # На провод уходит `api_id` провайдера; логическое имя модели остаётся
     # в `run_id` и в цене по реестру.
@@ -399,6 +466,8 @@ def _one(
     repeat: int | None,
     offline: bool,
     client: LLMClient | None = None,
+    budget_limit: float | None = None,
+    experiment: SpendLedger | None = None,
 ) -> ScenarioRun:
     if architecture not in ARCHITECTURES:
         raise HarnessError(f"архитектура {architecture}: допустимо {'|'.join(ARCHITECTURES)}")
@@ -411,29 +480,44 @@ def _one(
             repeat=repeat,
             offline=offline,
             client=client,
+            budget_limit=budget_limit,
+            experiment=experiment,
         )
     settings = _settings(config, model, offline=offline)
     extract_client, explain_client = _clients(
         config, registry, model, offline=offline, scenario=scenario
     )
+    # Один счётчик на весь прогон: объяснения платят из того же бюджета, что и извлечение.
+    cell = _cell_ledger(budget_limit, experiment, scenario=scenario, model=model)
 
     meter = MeteredClient(inner=extract_client, registry=registry, model=model)
-    summary = build_scenario(
-        Path(config.scenarios_dir) / scenario,
-        settings,
-        meter,
-        repeat=repeat,
-        # Кэш выключается всегда: повтор измерения должен снова спросить модель,
-        # иначе второй и третий повтор — это копия первого (нулевые токены и время).
-        use_cache=False,
-    )
+    try:
+        summary = build_scenario(
+            Path(config.scenarios_dir) / scenario,
+            settings,
+            meter,
+            repeat=repeat,
+            # Кэш выключается всегда: повтор измерения должен снова спросить модель,
+            # иначе второй и третий повтор — это копия первого (нулевые токены и время).
+            use_cache=False,
+            budget=cell,
+            price_registry=registry,
+        )
+    except BuildBudget as exc:
+        raise HarnessError(f"{scenario}: {exc.reason}") from exc
 
     store = _store(summary.graph_path.read_text(encoding="utf-8"))
     result = assess(store, compile_file(RULES_PATH), scenario_id=scenario)
     explain_meter = MeteredClient(inner=explain_client, registry=registry, model=model)
-    explanations, failed = _explain_all(
-        store, result.findings, explain_meter, prompt_version=config.prompt_version
-    )
+    try:
+        explanations, failed = _explain_all(
+            store,
+            result.findings,
+            _guarded(explain_meter, registry, model, cell, settings),
+            prompt_version=config.prompt_version,
+        )
+    except PricingError as exc:
+        raise HarnessError(f"{scenario}: потолок трат: {exc}") from exc
 
     combined = MeteredClient(inner=extract_client, registry=registry, model=model)
     combined.calls = meter.calls + explain_meter.calls
@@ -476,6 +560,11 @@ def run_matrix(
 
     `client` — подмена клиента для прогонов ветки `llm_only` (тесты и офлайн-стабы):
     ветка A делает один запрос на сценарий, и подменить его там нечем другим.
+
+    Живая матрица идёт под потолком трат `docs/12`: предел на прогон из
+    `LIVE_BUDGET_USD` (по умолчанию $2) и общий бюджет эксперимента; превышение
+    останавливает матрицу до обращения к сети. Офлайн считается по записанным ответам
+    и денег не тратит, поэтому пределы к нему не применяются.
     """
     registry = _registry(config)
     for model in config.models:
@@ -490,6 +579,13 @@ def run_matrix(
             "запись фикстур — по одной модели за прогон: имя файла не содержит модель, "
             "иначе ответы разных моделей смешаются в одном каталоге"
         )
+
+    budget_limit = _budget_limit() if not offline else None
+    experiment = (
+        None
+        if budget_limit is None
+        else SpendLedger(limit_usd=EXPERIMENT_BUDGET_USD, label="бюджет эксперимента (docs/12)")
+    )
 
     repeats: list[int | None] = (
         [None] if config.repeats == 1 else list(range(1, config.repeats + 1))
@@ -509,6 +605,8 @@ def run_matrix(
                             repeat=repeat,
                             offline=offline,
                             client=client,
+                            budget_limit=budget_limit,
+                            experiment=experiment,
                         )
                     )
 

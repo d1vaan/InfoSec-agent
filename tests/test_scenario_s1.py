@@ -151,10 +151,15 @@ def test_s1_pdn_assets_have_exactly_one_zone(tmp_path: Path) -> None:
 
 
 def test_s1_is_deterministic(tmp_path: Path) -> None:
-    first, _, _ = built(tmp_path)
-    second, _, _ = built(tmp_path)
+    """Повтор прогона даёт те же байты; межпроцессная проверка — в test_determinism.py."""
+    first, _, first_result = built(tmp_path)
+    graph = first.graph_path.read_bytes()
+    assessment = first_result.model_dump_json(indent=2)
+    second, _, second_result = built(tmp_path)
 
     assert first.canonical_hash == second.canonical_hash
+    assert second.graph_path.read_bytes() == graph, "граф собрался другими байтами"
+    assert second_result.model_dump_json(indent=2) == assessment, "оценка собралась другими байтами"
 
 
 def test_s1_explain_runs_without_fixtures_when_there_is_nothing_to_explain(
