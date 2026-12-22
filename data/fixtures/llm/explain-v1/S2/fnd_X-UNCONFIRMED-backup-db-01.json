@@ -1,0 +1,32 @@
+{
+  "request_id": "fnd:X-UNCONFIRMED-backup-db-01",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Находка fnd:X-UNCONFIRMED-backup-db-01 подтверждена подграфом обоснования.",
+    "claims": [
+      {
+        "text": "Актив ci:backup-db-01 присутствует в подграфе обоснования.",
+        "cites": [
+          "ci:backup-db-01"
+        ]
+      },
+      {
+        "text": "Актив ci:backup-db-01 размещён в зоне zone:dmz.",
+        "cites": [
+          "ci:backup-db-01",
+          "zone:dmz"
+        ]
+      },
+      {
+        "text": "Факт подтверждён утверждением stmt:1c2858e0e910bb86.",
+        "cites": [
+          "stmt:1c2858e0e910bb86"
+        ]
+      }
+    ]
+  }
+}

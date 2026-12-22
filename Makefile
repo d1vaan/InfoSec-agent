@@ -9,7 +9,7 @@ R ?=
 # Живой прогон: `make graph S=S2 OFFLINE=`.
 OFFLINE ?= --offline
 
-.PHONY: setup test lint fmt graph assess explain demo eval ui clean
+.PHONY: setup test lint fmt graph assess explain demo eval ui ui-streamlit web-build clean
 
 setup:
 	uv sync
@@ -42,8 +42,15 @@ demo:
 explain:
 	uv run python -m agent.explain --scenario $(S)
 
-ui:
-	uv run streamlit run ui/app.py
+web-build:
+	@test -x ui/web/node_modules/.bin/vite || npm --prefix ui/web ci --no-audit --no-fund
+	npm --prefix ui/web run build
+
+ui: web-build
+	UI_SCENARIO="$(S)" uv run uvicorn eval.demo_api:app --host 127.0.0.1 --port 8765
+
+ui-streamlit:
+	uv run python -m eval.ui_demo "$(S)"
 
 clean:
 	rm -rf data/graph/*.ttl eval/results/*/ eval/results/*.json

@@ -13,3 +13,6 @@ eval/results/*
 
 # локальная конфигурация harness с ключами (в т.ч. примеры — в них тоже бывают живые ключи)
 opencode*.json
+
+ui/web/node_modules/
+ui/web/dist/

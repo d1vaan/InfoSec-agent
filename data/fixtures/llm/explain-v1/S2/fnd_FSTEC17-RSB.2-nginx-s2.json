@@ -1,0 +1,32 @@
+{
+  "request_id": "fnd:FSTEC17-RSB.2-nginx-s2",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Находка fnd:FSTEC17-RSB.2-nginx-s2 подтверждена подграфом обоснования.",
+    "claims": [
+      {
+        "text": "Актив asset:nginx-s2 присутствует в подграфе обоснования.",
+        "cites": [
+          "asset:nginx-s2"
+        ]
+      },
+      {
+        "text": "Актив asset:nginx-s2 размещён в зоне zone:dmz.",
+        "cites": [
+          "asset:nginx-s2",
+          "zone:dmz"
+        ]
+      },
+      {
+        "text": "Факт подтверждён утверждением stmt:1b8238e2afcae78f.",
+        "cites": [
+          "stmt:1b8238e2afcae78f"
+        ]
+      }
+    ]
+  }
+}

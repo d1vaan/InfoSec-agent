@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import date, datetime
 from pathlib import Path
@@ -126,6 +127,7 @@ def build_scenario(
     now: datetime | None = None,
     repeat: int | None = None,
     use_cache: bool = True,
+    progress: Callable[[str, str], None] | None = None,
 ) -> BuildSummary:
     """Собрать граф сценария и записать граф, отчёт SHACL, извлечения и паспорт.
 
@@ -134,7 +136,10 @@ def build_scenario(
     чтобы они не перезаписывали каталог прогона друг друга.
     """
     scenario_dir = Path(scenario_dir)
+    notify = progress or (lambda stage, detail: None)
+    notify("read", "")
     ingested = ingest_scenario(scenario_dir)
+    notify("extract", f"{len(ingested.documents)} док. · {len(ingested.chunks)} фрагм.")
     scenario_id = ingested.manifest.id
     today = run_date or date.today()
     meta = build_run_meta(
@@ -166,13 +171,16 @@ def build_scenario(
         )
 
     documents = {document.id: document for document in ingested.documents}
+    notify("resolve", f"Извлечено {len(extractions)} из {total} фрагментов")
     resolved = resolve(extractions, ingested.manifest, AliasTable.load())
     warnings.extend(f"resolve:{item}" for item in resolved.warnings)
 
     store = open_store()
+    notify("graph", "Сущности сопоставлены")
     stats = materialize(resolved, documents, ingested.manifest, store, run_date=today)
     warnings.extend(f"graph:{item}" for item in stats.warnings)
 
+    notify("validate", "Граф построен")
     report = validate(store)
     clean = apply_quarantine(store, report)
 

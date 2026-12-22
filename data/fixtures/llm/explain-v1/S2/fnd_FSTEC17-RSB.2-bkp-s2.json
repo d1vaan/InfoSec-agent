@@ -1,0 +1,32 @@
+{
+  "request_id": "fnd:FSTEC17-RSB.2-bkp-s2",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Находка fnd:FSTEC17-RSB.2-bkp-s2 подтверждена подграфом обоснования.",
+    "claims": [
+      {
+        "text": "Актив asset:bkp-s2 присутствует в подграфе обоснования.",
+        "cites": [
+          "asset:bkp-s2"
+        ]
+      },
+      {
+        "text": "Актив asset:bkp-s2 размещён в зоне zone:lan.",
+        "cites": [
+          "asset:bkp-s2",
+          "zone:lan"
+        ]
+      },
+      {
+        "text": "Факт подтверждён утверждением stmt:07606862898b0f9d.",
+        "cites": [
+          "stmt:07606862898b0f9d"
+        ]
+      }
+    ]
+  }
+}
