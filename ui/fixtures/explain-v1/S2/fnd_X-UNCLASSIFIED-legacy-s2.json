@@ -1,0 +1,26 @@
+{
+  "request_id": "fnd:X-UNCLASSIFIED-legacy-s2",
+  "prompt_version": "explain-v1",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Находка fnd:X-UNCLASSIFIED-legacy-s2 подтверждена подграфом обоснования.",
+    "claims": [
+      {
+        "text": "Актив asset:legacy-s2 присутствует в подграфе обоснования.",
+        "cites": [
+          "asset:legacy-s2"
+        ]
+      },
+      {
+        "text": "Факт подтверждён утверждением stmt:3aa782253c2ef7e0.",
+        "cites": [
+          "stmt:3aa782253c2ef7e0"
+        ]
+      }
+    ]
+  }
+}

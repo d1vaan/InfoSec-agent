@@ -22,7 +22,9 @@ R&D-прототип AI-агента, который оценивает защи
 uv sync                 # окружение
 cp .env.example .env    # ключи LLM
 make test               # тесты
-make demo               # сквозной прогон S2 + UI
+make demo               # сквозной прогон S2
+make ui S=S2            # React + FastAPI, http://127.0.0.1:8765 (Node.js 22+, npm)
+make ui-streamlit S=S2  # прежний просмотрщик S1, S2, S3 и S9
 ```
 
 ## Карта документации
@@ -104,7 +106,8 @@ data/
 eval/             [+] dataset, metrics, harness, baseline llm_only (U-18..U-21)
   configs/models.yaml [+] три модели, цены в ₽ и курсе (T-03)
   results/          [ ] результаты прогонов — каталог пуст, матрица не прогнана (T-25)
-ui/               [ ] Streamlit-приложение (U-17)
+ui/               [+] React (web/), Streamlit (app.py), API в eval/demo_api.py
+  fixtures/         [+] демо-объяснения S2, включая синтетический пример logs-ad-02. В оценке моделей не используются.
 
 tests/            [+] models, smoke, settings, store_contract, rules_compile, llm_client,
                       cache, ingest, extract, resolve, graph, shacl, assess, explain,

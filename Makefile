@@ -12,7 +12,7 @@ OFFLINE ?= --offline
 # иначе результат живого измерения не воспроизводится (кэш в .gitignore).
 RECORD ?=
 
-.PHONY: setup test lint fmt graph assess explain demo eval eval-live ui clean
+.PHONY: setup test lint fmt graph assess explain demo eval eval-live ui ui-streamlit web-build clean
 
 setup:
 	uv sync
@@ -51,8 +51,15 @@ demo:
 explain:
 	uv run python -m agent.explain --scenario $(S)
 
-ui:
-	uv run streamlit run ui/app.py
+web-build:
+	@test -x ui/web/node_modules/.bin/vite || npm --prefix ui/web ci --no-audit --no-fund
+	npm --prefix ui/web run build
+
+ui: web-build
+	UI_SCENARIO="$(S)" uv run uvicorn eval.demo_api:app --host 127.0.0.1 --port 8765
+
+ui-streamlit:
+	uv run python -m eval.ui_demo "$(S)"
 
 clean:
 	rm -rf data/graph/*.ttl eval/results/*/ eval/results/*.json

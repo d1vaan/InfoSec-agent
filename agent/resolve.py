@@ -56,8 +56,12 @@ CANONICAL_PREFIXES = frozenset({"zone", "cat", "ctl", "req"})
 # Экстрактор переносит такую строку в `name` целиком, поэтому ID ищется в тексте.
 _ID_TOKEN = re.compile(r"\b(asset|zone|ctl|cat|req|ci|ev):([A-Za-z0-9][A-Za-z0-9._-]*)")
 
-_QUOTES = str.maketrans({char: None for char in "«»„“”\"‘’'`"})
+_QUOTES = str.maketrans({char: None for char in "«»„\"'''`"})
 _WORST = {"EXTRACTED": 0, "INFERRED": 1, "AMBIGUOUS": 2}
+# Trailing slug: last whitespace-separated token that looks like a machine ID
+# (ASCII, starts with a letter, contains at least one hyphen/dot/underscore).
+# Matches "Веб-интерфейс web-s1" → "web-s1", but not "база данных реестра".
+_TRAILING_SLUG = re.compile(r"(?:^|\s)([A-Za-z][A-Za-z0-9]*(?:[-._][A-Za-z0-9]+)+)$")
 
 
 class ResolveError(Exception):
@@ -96,6 +100,17 @@ def name_variants(name: str) -> list[str]:
         if inside and inside != normalized:
             variants.append(inside)
     return variants
+
+
+def trailing_slug(name: str) -> str | None:
+    """Машиночитаемый ID в конце имени: «Веб-интерфейс web-s1» → «web-s1».
+
+    Модель дописывает к описанию слаг из документа. Русское слово с дефисом
+    («рабочая-станция») под паттерн не попадает: слаг — ASCII и начинается
+    с буквы.
+    """
+    match = _TRAILING_SLUG.search(name.strip())
+    return match.group(1) if match is not None else None
 
 
 def split_id(name: str, type_: str) -> tuple[str, str | None]:
@@ -235,6 +250,20 @@ class AliasTable(BaseModel):
             return canonical
         return None
 
+    def canonical_for_slug(self, slug: str) -> str | None:
+        """Канонический ID для машиночитаемого слага без учёта типа.
+
+        Используется, когда модель дописывает слаг к описанию («База данных
+        db-s1», «Веб-интерфейс web-s1»), но объявляет неверный тип. Поиск идёт
+        по всем типам из `ASSET_TYPES`; возвращает первое совпадение.
+        """
+        normalized = normalize_name(slug)
+        for type_ in ASSET_TYPES:
+            hit = self._index.get((normalized, type_))
+            if hit is not None:
+                return hit
+        return None
+
 
 class ResolvedRelation(BaseModel):
     """Связь с каноническими концами; ещё не утверждение графа."""
@@ -361,6 +390,13 @@ def resolve(
                     explicit = min(hits.items())[0]
                 if explicit is None:
                     explicit = aliases.canonical_by_prefix(name, entity.type)
+                # «База данных db-s1», «Веб-интерфейс web-s1» — модель дописывает
+                # слаг к описанию и порой объявляет неверный тип. Ищем слаг по
+                # всем asset-типам, не ограничиваясь объявленным.
+                if explicit is None and entity.type in ASSET_TYPES:
+                    slug = trailing_slug(name)
+                    if slug is not None:
+                        explicit = aliases.canonical_for_slug(slug)
             entity_id = explicit if explicit is not None else index.get(key)
             if entity_id is not None:
                 from_name = False

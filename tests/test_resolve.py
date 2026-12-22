@@ -836,3 +836,37 @@ def test_implementation_of_a_control_type_is_instance_of(
         ("instanceOf", "ctl:MFA"),
     ]
     assert not [item for item in result.warnings if item.startswith("predicate_")]
+
+
+# --- trailing slug в имени -----------------------------------------------
+# Живой прогон S1 (deepseek-flash, extract-v2): модель пишет «База данных
+# db-s1», «Веб-интерфейс web-s1» и порой объявляет неверный тип (web-s1 как
+# Host, хотя алиас зарегистрирован под Application). Без разбора слага такие
+# имена уходили в auto-ID и плодили дубли активов в графе.
+
+
+def test_trailing_slug_is_extracted_from_description() -> None:
+    from agent.resolve import trailing_slug
+
+    assert trailing_slug("База данных db-s1") == "db-s1"
+    assert trailing_slug("Веб-интерфейс web-s1") == "web-s1"
+    assert trailing_slug("Хост перехода jump-s1") == "jump-s1"
+
+
+def test_trailing_slug_requires_ascii_machine_id() -> None:
+    from agent.resolve import trailing_slug
+
+    # Русские слова с дефисом — не слаг.
+    assert trailing_slug("АРМ администратора") is None
+    assert trailing_slug("рабочая станция") is None
+    # Голый слаг без описания — тоже слаг.
+    assert trailing_slug("db-s1") == "db-s1"
+
+
+def test_slug_resolves_across_asset_types() -> None:
+    table = AliasTable.load()
+    # web-s1 — Application, но модель назвала его Host.
+    assert table.canonical_for_slug("web-s1") == "asset:web-s1"
+    assert table.canonical_for_slug("db-s1") == "asset:db-s1"
+    assert table.canonical_for_slug("bkp-s1") == "asset:bkp-s1"
+    assert table.canonical_for_slug("unknown-slug-9") is None

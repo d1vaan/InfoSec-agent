@@ -1,0 +1,33 @@
+{
+  "request_id": "fnd:X-UNCONFIRMED-logs-bkp-01",
+  "prompt_version": "explain-v1",
+  "model": "recorded",
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "usd": 0.0,
+  "seconds": 0.0,
+  "data": {
+    "summary": "Находка fnd:X-UNCONFIRMED-logs-bkp-01 подтверждена подграфом обоснования.",
+    "claims": [
+      {
+        "text": "Актив ci:logs-bkp-01 присутствует в подграфе обоснования.",
+        "cites": [
+          "ci:logs-bkp-01"
+        ]
+      },
+      {
+        "text": "Актив ci:logs-bkp-01 размещён в зоне zone:lan.",
+        "cites": [
+          "ci:logs-bkp-01",
+          "zone:lan"
+        ]
+      },
+      {
+        "text": "Факт подтверждён утверждением stmt:07606862898b0f9d.",
+        "cites": [
+          "stmt:07606862898b0f9d"
+        ]
+      }
+    ]
+  }
+}
