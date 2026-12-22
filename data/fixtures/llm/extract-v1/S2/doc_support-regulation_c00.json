@@ -1,5 +1,6 @@
 {
   "request_id": "doc:support-regulation#c00",
+  "prompt_version": "extract-v1",
   "model": "recorded",
   "tokens_in": 0,
   "tokens_out": 0,

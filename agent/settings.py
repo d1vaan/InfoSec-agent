@@ -17,6 +17,8 @@ _ENV_KEYS = (
     "API_KEY",
     "TEMPERATURE",
     "TIMEOUT_S",
+    "MAX_OUTPUT_TOKENS",
+    "REASONING_EFFORT",
     "GRAPH_DIR",
     "RUNS_DIR",
     "FIXTURES_DIR",
@@ -44,6 +46,9 @@ class Settings(BaseModel):
     temperature: float = 0.0
     timeout_s: float = 120.0
     max_output_tokens: int = 8192
+    # для reasoning-моделей: minimal | low | medium | high. Без него модель тратит
+    # весь бюджет ответа на рассуждение и до JSON не доходит (ADR-0017)
+    reasoning_effort: str | None = None
     graph_dir: Path = Path("data/graph")
     runs_dir: Path = Path("eval/results")
     fixtures_dir: Path = Path("data/fixtures/llm")
@@ -97,6 +102,8 @@ def load_settings(
             api_key=_opt(merged.get("API_KEY")),
             temperature=float(merged.get("TEMPERATURE") or 0.0),
             timeout_s=float(merged.get("TIMEOUT_S") or 120.0),
+            max_output_tokens=int(merged.get("MAX_OUTPUT_TOKENS") or 8192),
+            reasoning_effort=_opt(merged.get("REASONING_EFFORT")),
             graph_dir=Path(merged.get("GRAPH_DIR") or "data/graph"),
             runs_dir=Path(merged.get("RUNS_DIR") or "eval/results"),
             fixtures_dir=Path(merged.get("FIXTURES_DIR") or "data/fixtures/llm"),
@@ -108,6 +115,10 @@ def load_settings(
     if settings.llm_backend == "recorded" and not settings.fixtures_dir.is_dir():
         raise SettingsError(
             f"LLM_BACKEND=recorded, но каталог фикстур не найден: {settings.fixtures_dir}"
+        )
+    if settings.max_output_tokens < 1:
+        raise SettingsError(
+            f"MAX_OUTPUT_TOKENS должен быть положительным: {settings.max_output_tokens}"
         )
     return settings
 

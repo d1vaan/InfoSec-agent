@@ -79,6 +79,25 @@ def test_s2_no_findings_on_covered_assets(tmp_path: Path) -> None:
     assert ("FSTEC17-RSB.2", "asset:ad-s2") in compliant
 
 
+def test_s2_proven_implementation_covers_the_unproven_one(tmp_path: Path) -> None:
+    """Два внедрения одной меры: чек-лист закрывает доказанное, недоказанное видно отдельно."""
+    _, _, result = built(tmp_path)
+    findings = {item.id for item in result.findings}
+
+    row = next(
+        item
+        for item in result.checklist
+        if item.rule_id == "FSTEC17-RSB.2" and item.asset_id == "asset:ad-s2"
+    )
+    assert row.status == "compliant"
+    assert row.score == 1.0
+    assert row.ci_id == "ci:logs-ad-01"
+    assert row.evidence == ["ev:siem-export-2025"]
+    assert row.alternatives == ["ci:logs-ad-02"]
+    assert "fnd:FSTEC17-RSB.2-ad-s2" not in findings
+    assert "fnd:X-UNCONFIRMED-logs-ad-02" in findings
+
+
 def test_s2_warnings_are_attributed_and_do_not_block_build(tmp_path: Path) -> None:
     summary, _, result = built(tmp_path)
 
@@ -98,7 +117,12 @@ def test_s2_coverage_and_data_coverage(tmp_path: Path) -> None:
 
 
 def test_s2_is_deterministic(tmp_path: Path) -> None:
-    first, _, _ = built(tmp_path)
-    second, _, _ = built(tmp_path)
+    """Повтор прогона даёт те же байты; межпроцессная проверка — в test_determinism.py."""
+    first, _, first_result = built(tmp_path)
+    graph = first.graph_path.read_bytes()
+    assessment = first_result.model_dump_json(indent=2)
+    second, _, second_result = built(tmp_path)
 
     assert first.canonical_hash == second.canonical_hash
+    assert second.graph_path.read_bytes() == graph, "граф собрался другими байтами"
+    assert second_result.model_dump_json(indent=2) == assessment, "оценка собралась другими байтами"

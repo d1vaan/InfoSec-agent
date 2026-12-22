@@ -13,7 +13,7 @@ def test_ui_smoke(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         prepare(s, tmp_path / s)
     app = AppTest.from_file(str(Path("ui/app.py").resolve()), default_timeout=20).run()
     assert not app.exception
-    assert len([b for b in app.button if b.key.startswith("fnd:")]) == 8
+    assert len([b for b in app.button if b.key.startswith("fnd:")]) == 9
     assert any("<mark>" in m.value for m in app.markdown)
     links = [b for b in app.button if b.key.startswith("jump-")]
     assert links

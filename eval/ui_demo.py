@@ -12,6 +12,13 @@ from agent.llm.client import RecordedClient
 from agent.settings import Settings
 
 
+def demo_explanations(scenario: str) -> Path:
+    """Демо-ответы S2 не участвуют в измерениях eval."""
+    root = Path(__file__).resolve().parents[1]
+    base = "ui/fixtures" if scenario == "S2" else "data/fixtures/llm"
+    return root / base / explain.PROMPT_VERSION / scenario
+
+
 def prepare(scenario: str, out: Path) -> None:
     corpus = Path("data/scenarios") / scenario
     fixtures = Path("data/fixtures/llm")
@@ -24,12 +31,16 @@ def prepare(scenario: str, out: Path) -> None:
         graph_dir=out,
         runs_dir=out,
     )
-    result = build_scenario(corpus, settings, RecordedClient(fixtures / "extract-v1" / scenario))
+    result = build_scenario(
+        corpus,
+        settings,
+        RecordedClient(fixtures / "extract-v1" / scenario, prompt_version="extract-v1"),
+    )
     args = ["--scenario", scenario, "--graph", str(result.graph_path), "--out"]
     if assess.main([*args, str(out / "assess.json")]):
         raise SystemExit("Ошибка оценки")
-    if (fixtures / "explain-v1" / scenario).is_dir() and explain.main(
-        [*args, str(out / "explain.json")]
+    if demo_explanations(scenario).is_dir() and explain.main(
+        [*args, str(out / "explain.json"), "--fixtures", str(demo_explanations(scenario))]
     ):
         raise SystemExit("Ошибка объяснения")
 

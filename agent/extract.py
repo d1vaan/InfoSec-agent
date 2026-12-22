@@ -38,7 +38,10 @@ _RETRY_HEADER = """
 """
 
 _SEC = "https://uniit.ru/ontology/sec#"
-_PREDICATE_IRIS = {
+# Порядок здесь — порядок в промпте. Это должны быть кортежи, а не множества:
+# обход `set` зависит от PYTHONHASHSEED, из-за чего промпт менялся между процессами
+# и ни кэш, ни повтор прогона не совпадали (см. tests/test_extract.py).
+_PREDICATE_IRIS = (
     "hosts",
     "runsOn",
     "inZone",
@@ -51,8 +54,8 @@ _PREDICATE_IRIS = {
     "protects",
     "evidencedBy",
     "derivedFrom",
-}
-_ENTITY_TYPE_IRI_NAMES = {
+)
+_ENTITY_TYPE_IRI_NAMES = (
     "System",
     "Zone",
     "Host",
@@ -68,7 +71,7 @@ _ENTITY_TYPE_IRI_NAMES = {
     "ControlImplementation",
     "Evidence",
     "Risk",
-}
+)
 _STATUS_DEFINITIONS = {
     "implemented": "мера внедрена и подтверждена доказательством",
     "planned": "мера запланирована, но ещё не реализована",

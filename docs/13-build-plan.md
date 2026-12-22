@@ -217,13 +217,26 @@ class RecordedClient:     # llm_backend = recorded
 ```
 
 `RecordedClient` читает `<root>/<request_id>.json`; формат файла — `LlmResponse`
-плюс `request_id` для сверки. Для `extract` request_id = `chunk.id`, для
-`explain` — `finding_id`.
+плюс `request_id` и `prompt_version` для сверки. Для `extract` request_id = `chunk.id`,
+для `explain` — `finding_id`. Каталог фикстур назван версией промпта, а id чанков в
+сценариях общие, поэтому переложить файл между каталогами нельзя: если у клиента
+задан `prompt_version`, фикстура обязана нести то же значение, иначе
+`LLMResponseError`.
+**Вызов модели** (`LiteLLMClient`) идёт потоком (`stream=True`,
+`stream_options={"include_usage": True}`): шлюзы обрывают безстримовый ответ, пока
+модель молча генерирует. `reasoning_effort` и `max_output_tokens` берутся из
+`Settings` (`REASONING_EFFORT`, `MAX_OUTPUT_TOKENS`) и попадают в паспорт прогона;
+без сниженного рассуждения reasoning-модель на промпте экстрактора до JSON не
+доходит. Подробности и замеры — ADR-0017.
 **Ошибки:** `LLMUnavailable(reason)` — сеть, таймаут, отсутствующая фикстура;
-`LLMResponseError(raw, reason)` — провайдер вернул не-JSON.
+`LLMResponseError(raw, reason)` — провайдер вернул не-JSON или оборвал ответ на
+лимите токенов (`finish_reason = length`): обрезанный вывод не «дочитывается».
 **Тесты:** `tests/test_llm_client.py` — `RecordedClient` отдаёт фикстуру;
 отсутствующий `request_id` → `LLMUnavailable`; мок litellm с исключением →
-`LLMUnavailable` (без ретраев внутри клиента).
+`LLMUnavailable` (без ретраев внутри клиента); фикстура с чужой `prompt_version` →
+`LLMResponseError`; враждебный `request_id` (`../../evil`) не выносит файл за каталог
+фикстур; поток собирается в ответ,
+`reasoning_effort` отправляется только когда задан, обрезанный ответ → отказ.
 **Acceptance:** `uv run pytest tests/test_llm_client.py -q`.
 **Пометка:** реальный вызов — только `@pytest.mark.llm`, в `make test` не входит.
 
@@ -241,14 +254,20 @@ class JsonCache:
     def put(self, key: str, value: dict) -> None: ...
 
 class CachedClient:               # обёртка над LiteLLMClient
-    def __init__(self, inner: LLMClient, cache: JsonCache, *, model: str, prompt_version: str) -> None: ...
+    def __init__(self, inner: LLMClient, cache: JsonCache, *, model: str,
+                 prompt_version: str, generation: Mapping[str, Any] | None = None) -> None: ...
 ```
 
-**Инварианты:** `key = sha256(f"{model}|{prompt_version}|{payload}")[:32]`; запись
-атомарна (`*.tmp` + `os.replace`); битый файл — промах кэша + `logger.warning`,
-не исключение.
+**Инварианты:** `key = sha256(f"{model}|{prompt_version}|{payload}")[:32]`, где
+`payload` — `{system, user, schema, generation}`; `generation` — параметры,
+меняющие ответ модели (`temperature`, `max_output_tokens`, `reasoning_effort`),
+`None`-значения в payload не попадают: «параметр не отправляли» и «параметра нет»
+— один и тот же запрос. Без них в ключе ответ, полученный с `reasoning_effort=low`,
+доставался бы прогону без него (ADR-0017). Запись атомарна (`*.tmp` + `os.replace`);
+битый файл — промах кэша + `logger.warning`, не исключение.
 **Тесты:** `tests/test_cache.py` — промах/попадание; битый JSON → промах;
-одинаковый payload разных моделей → разные ключи.
+одинаковый payload разных моделей → разные ключи; разные параметры генерации →
+разные ключи; `None`-параметр → тот же ключ.
 **Acceptance:** `uv run pytest tests/test_cache.py -q`.
 
 ### U-05. ingest
@@ -667,18 +686,32 @@ ID сущности (`asset:`, `zone:`, `cat:`, `ctl:`, `req:`, `ci:`, `ev:`, `d
 **Инварианты:** сумма `len(claims)+len(dropped)` сохраняется при постпроверке;
 `unsupported_claim_rate = len(dropped)/max(1, len(claims)+len(dropped))`;
 пустой подграф → `ExplainError` (объяснять нечего).
-**Ошибки:** `LLMUnavailable` → `ExplainError(finding_id, reason)`; CLI продолжает
-остальные находки и пишет `status: "failed"` для неудачной.
+**Ошибки:** любая ошибка клиента (`LlmError`) → `ExplainError(finding_id, reason)`: модель
+недоступна, ответ обрезан на лимите (ADR-0017 § 3), фикстура бита или записана под другую
+подсказку. CLI продолжает остальные находки и пишет `status: "failed"` для неудачной.
+Повторяется только провал валидации ответа — при недоступности модели второго вызова нет,
+иначе живой прогон платил бы за заведомо мёртвый шлюз.
 **CLI:** `python -m agent.explain --scenario S9 [--graph PATH] [--fixtures PATH]
-[--out PATH] [--rules PATH]` — гоняет `assess` по графу, объясняет каждую
-находку записанными ответами (`data/fixtures/llm/explain-v1`), пишет
-`eval/results/<S>-explain/explain.json` со списком объяснений и агрегированным
-`unsupported_claim_rate`; нет графа или каталога фикстур → код 2.
-**Тесты:** `tests/test_explain.py` — подграф: состав, отсутствие чужих активов,
-детерминизм, лимит троек; ссылка вне подграфа отброшена; пустой `cites`
-отброшен; валидное объяснение не меняется; сохранение суммы; записанный ответ
-даёт 2 утверждения из 3; 1 retry при невалидном ответе; CLI с частичными
-фикстурами.
+[--out PATH] [--rules PATH] [--live | --record]` — гоняет `assess` по графу, объясняет
+каждую находку и пишет `eval/results/<S>-explain/explain.json` со списком объяснений
+и агрегированным `unsupported_claim_rate`. По умолчанию ответы берутся записанными
+(`data/fixtures/llm/explain-v1/<сценарий>`); `--live` зовёт модель из настроек
+окружения, `--record` зовёт модель и дописывает ответы в каталог фикстур — без такой
+записи живое объяснение невоспроизводимо (кэш в `eval/results/` в git не попадает).
+Коды: `0` — записано, `2` — нет графа / нет каталога фикстур / конфиг не готов /
+`--live` вместе с `--record`.
+**Тесты:** `tests/test_explain.py` — подграф: состав, отсутствие чужих активов, лимит
+троек (и `MAX_TRIPLES == 40` как контракт ADR-0006), состав при остановке на лимите и
+эталонный состав всего подграфа — в том числе в чистом процессе с другим `PYTHONHASHSEED`;
+`allowed_ids` без классов онтологии и литералов, блок «Допустимые ID» в промпте равняется
+этому перечню; пустой подграф → отказ без вызова модели; ссылка вне подграфа отброшена;
+пустой `cites` отброшен; валидное объяснение не меняется; сохранение суммы; записанный
+ответ даёт 2 утверждения из 3; 1 retry при невалидном ответе, и во втором промпте лежит
+перечень ошибок валидации; при недоступной модели ровно один вызов; битый или обрезанный
+ответ — отказ одной находки (`status: "failed"`), остальные объясняются; агрегированный
+`unsupported_claim_rate` в `explain.json` равняется доле отброшенных; CLI: нет каталога
+ответов при находках → 2, `--record` пишет фикстуры, офлайн-повтор даёт тот же
+`explain.json`, `--live --record` → 2.
 **Acceptance:** `uv run pytest tests/test_explain.py -q`. Проверка руками до
 `U-14`: `uv run python -m agent.explain --scenario S9
 --graph data/fixtures/graph/S9.expected.ttl` (4 находки без фикстур дают
@@ -697,10 +730,16 @@ def build_scenario(
     *,
     run_date: date | None = None,  # None → date.today()
     now: datetime | None = None,   # метка времени прогона, None → текущий UTC
+    repeat: int | None = None,     # номер повтора, чтобы повторы не перетёрли друг друга
+    use_cache: bool = True,        # False — живой повтор: каждый вызов идёт в провайдера
+    record_dir: Path | None = None,  # каталог записи ответов в формате фикстур
+    budget: SpendLedger | None = None,  # счётчик более крупного контура (U-20)
+    price_registry: Registry | None = None,
 ) -> BuildSummary: ...
 
 class BuildError(Exception):  # сценарий не собран: вход или окружение
 class BuildInvalid(BuildError):  # прогон недействителен (карантин выше порога)
+class BuildBudget(BuildError):  # упёрся в потолок трат docs/12; платного запроса не было
 
 class BuildSummary(BaseModel):
     scenario_id: str
@@ -739,16 +778,32 @@ quarantine → запись. Кэш ключуется версией промп
 warning `chunk_quarantined:<id>:<причина>`, прогон продолжается; карантин
 > 20% чанков → `BuildInvalid` и **ни один** файл не пишется; повторный прогон на
 кэше не зовёт модель и даёт тот же `canonical_hash`; `corpus_hash` не зависит от
-метки времени, `run_id` — зависит.
+метки времени, `run_id` — зависит. Живой бэкенд (`LLM_BACKEND=cloud`) оборачивается
+в потолок трат `agent/pricing.py` **под кэшем**: перед каждым вызовом проверяется
+верхняя оценка (вход — по длине промпта с запасом, выход — потолок
+`max_output_tokens`), после — списывается фактическая стоимость по тарифу реестра, а
+не по полю `usd` ответа. Следующий вызов вышел бы за `LIVE_BUDGET_USD` (по умолчанию
+$2 на сценарий, `docs/12`) или за переданный счётчик → `BuildBudget` до обращения к
+сети. `recorded` и `local` не оборачиваются: они не стоят денег. `LIVE_BUDGET_USD` —
+переменная окружения процесса, из `.env` она не читается (`.env` разбирает только
+`Settings`; `docs/09`, Т18).
 **CLI:** `python -m agent.build --scenario S9 [--offline] [--run-date YYYY-MM-DD]
-[--scenario-dir PATH]`. `--offline` собирает `Settings` без env-переменных и
-берёт `RecordedClient`. Коды: `0` — собрано, `2` — нет сценария / нет фикстур /
-конфиг не готов, `3` — `BuildInvalid`.
+[--scenario-dir PATH] [--record]`. `--offline` собирает `Settings` без env-переменных
+и берёт `RecordedClient`. `--record` пишет ответы модели фикстурами в
+`data/fixtures/llm/extract-<версия>/<сценарий>` — живой прогон без записи
+невоспроизводим (кэш в `eval/results/` в git не попадает); в каждую запись попадает
+`prompt_version` этого прогона, поэтому офлайн её не подставить под другую подсказку. Коды: `0` — собрано,
+`2` — нет сценария / нет фикстур / конфиг не готов / `--record` вместе с
+`--offline` / потолок трат исчерпан (`BuildBudget`: в тексте — потраченное и предел),
+`3` — `BuildInvalid`.
 **Тесты:** `tests/test_build.py` — summary описывает прогон, хэш совпадает с
 `data/fixtures/graph/S9.expected.ttl`, записаны граф/SHACL/extractions, повтор на
 кэше без вызовов модели, карантин одного чанка из ≥ 5 проходит, карантин всех
-чанков → `BuildInvalid` без файла, CLI: `--offline` → 0, нет сценария → 2,
-нет фикстур → 3.
+чанков → `BuildInvalid` без файла, запись фикстур воспроизводится офлайн-клиентом,
+живой прогон: нулевой предел — отказ до первого вызова, предел $2 по умолчанию,
+мусорный `LIVE_BUDGET_USD` → отказ, трата по тарифу реестра, повтор из кэша не
+платит, CLI: `--offline` → 0, нет сценария → 2, нет фикстур → 3,
+`--record --offline` → 2, отказ по бюджету → 2.
 **Acceptance:** `make graph S=S9` — код 0, файл непустой; `make demo S=S9`
 проходит build → assess → explain.
 
@@ -851,7 +906,7 @@ naive-времени и пустых полях.
 |---|---|---|---|
 | U-18 dataset | `eval/dataset.py` | `load_expected(scenario) -> list[ExpectedFinding]`, `match(findings, expected) -> MatchReport` | `tests/test_dataset.py` |
 | U-19 metrics | `eval/metrics.py` | `entity_prf`, `relation_prf`, `finding_prf`, `citation_metrics`, `stability` | `tests/test_metrics.py` — на известных числах |
-| U-20 harness | `eval/harness.py` | `run_matrix(config) -> list[RunResult]`, `summary_csv(results) -> str` | `tests/test_harness.py` — OFFLINE на кэше |
+| U-20 harness | `eval/harness.py` | `run_matrix(config, *, offline=False) -> list[ScenarioRun]`, `summary_csv(runs) -> str` | `tests/test_harness.py` — офлайн на записанных ответах; кэш внутри матрицы выключен (повтор — независимое измерение, `docs/12`), учёт токенов и времени — по обеим веткам прогона, стоимость по реестру цен, а не по полю ответа; живая матрица останавливает прогон до обращения к сети на пределе `docs/12` ($2 на сценарий, $50 на эксперимент), извлечение и объяснения платят из одного счётчика прогона |
 | U-21 baseline | `eval/baselines.py` | `llm_only(scenario, llm) -> AssessmentResult` — тот же пайплайн без графа и правил | `tests/test_baseline.py` |
 
 Пороги и дизайн — `docs/12-protocol.md`, не дублируются.
@@ -934,11 +989,12 @@ naive-времени и пустых полях.
 
 | Инвариант | Где проверяется |
 |---|---|
-| LLM не вызывается вне `extract`/`explain` | `tests/test_boundaries.py`: AST-скан импортов `agent/assess.py`, `agent/graph.py`, `agent/meta.py`, `rules/compile.py` |
-| `assess` не читает документы | тот же тест: запрет `open(`, `Path.read_text`, импорта `agent.ingest` |
+| LLM не вызывается вне `extract`/`explain` | `tests/test_boundaries.py`: AST-скан импортов `agent/assess.py`, `agent/graph.py`, `agent/meta.py`, `rules/compile.py` (модель, текст, сеть; ловят и относительные, и динамические импорты) |
+| `assess` не читает документы | `tests/test_boundaries.py`: запрет `open(`, `Path.read_text`, `Path.open` в тех же четырёх модулях; исключения названы именами функций — `main` в оценке читает `--graph`, `_schema` и `load_rules` в компиляторе читают каталог правил |
+| ветка A не строит граф | `tests/test_boundaries.py`: запрет импорта `agent.graph`/`agent.store` в `eval/baselines/llm_only.py` |
 | цитата — подстрока чанка | `tests/test_extract.py::test_quote_not_in_chunk_becomes_ambiguous`, `test_whitespace_difference_is_forgiven` |
 | каждое `Finding` имеет `justifiedBy` | SHACL `FindingShape` + `tests/test_assess.py::test_justified` |
-| одинаковый вход → одинаковый результат | `tests/test_determinism.py`: два прогона, `canonical_hash` и JSON находок равны |
+| одинаковый вход → одинаковый результат | `tests/test_determinism.py`: повтор в чистом процессе с другим `PYTHONHASHSEED` и сравнение байтов `graph.ttl`, `assess.json`, `resolve.json` и `extractions.json`; порядок входа `resolve` и порядок вставки троек не влияют на вывод |
 | схема ответа LLM не нарушена | `tests/test_extract.py::test_fixture_and_schema_agree_on_rejection` |
 | контракт сценария не нарушен | `tests/test_ingest.py::test_manifest_schema` |
 | секретов в репозитории нет | `make lint` + `git grep -nE "sk-[A-Za-z0-9]{16,}"` |

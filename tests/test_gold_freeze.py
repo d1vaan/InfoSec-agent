@@ -1,4 +1,4 @@
-"""Датасет `gold-v1`: состав зафиксирован манифестом с хэшами (T-22).
+"""Замороженный датасет (`gold-v3`): состав зафиксирован манифестом с хэшами (T-22).
 
 Смысл манифеста — сделать заморозку проверяемой: правка эталона после тега
 должна ронять тест, а не проходить незамеченной. Поэтому здесь сверяются состав,
@@ -104,15 +104,15 @@ def test_manifest_counts_match_expected_findings() -> None:
     composition = manifest()["composition"]
     positive, forbidden = expected_asserts()
 
-    assert composition["asserts_positive"] == positive == 13
-    assert composition["asserts_forbidden"] == forbidden == 27
-    assert composition["asserts"] == positive + forbidden == 40
+    assert composition["asserts_positive"] == positive == 14
+    assert composition["asserts_forbidden"] == forbidden == 28
+    assert composition["asserts"] == positive + forbidden == 42
 
 
 def test_manifest_version_matches_protocol() -> None:
     payload = manifest()
 
-    assert payload["version"] == payload["tag"] == "gold-v2"
+    assert payload["version"] == payload["tag"] == "gold-v3"
     match = re.search(r"^Версия (\S+)", PROTOCOL.read_text(encoding="utf-8"), re.MULTILINE)
     assert match is not None, "в протоколе нет строки «Версия …»"
     assert payload["protocol"] == match.group(1), "датасет заморожен против другой версии протокола"

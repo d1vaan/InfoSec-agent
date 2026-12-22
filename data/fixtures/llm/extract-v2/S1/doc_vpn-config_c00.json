@@ -1,0 +1,178 @@
+{
+  "request_id": "doc:vpn-config#c00",
+  "prompt_version": "extract-v2",
+  "data": {
+    "document_id": "doc:vpn-config",
+    "chunk_id": "doc:vpn-config#c00",
+    "entities": [
+      {
+        "local_id": "vpn_s1",
+        "type": "NetworkDevice",
+        "name": "VPN-шлюз asset:vpn-s1",
+        "attributes": {
+          "auth_method": "ldap",
+          "session_timeout": "30m",
+          "admin_group": "vpn-admins"
+        },
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Фрагмент конфигурации `asset:vpn-s1` от 05.03.2025."
+        }
+      },
+      {
+        "local_id": "fw_s1",
+        "type": "NetworkDevice",
+        "name": "Межсетевой экран asset:fw-s1",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Шлюз развёрнут на межсетевом экране `asset:fw-s1`."
+        }
+      },
+      {
+        "local_id": "ev_vpn_config_2025",
+        "type": "Evidence",
+        "name": "Выгрузка конфигурации VPN-шлюза от 05.03.2025",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Выгрузка конфигурации зарегистрирована как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "local_id": "vpn_admins",
+        "type": "Account",
+        "name": "vpn-admins",
+        "attributes": {
+          "hasPrivilege": "admin"
+        },
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "admin_group: vpn-admins"
+        }
+      },
+      {
+        "local_id": "siem_s1",
+        "type": "Host",
+        "name": "SIEM siem-s1",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "log_target: siem-s1"
+        }
+      },
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "MFA",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "mfa: required"
+        }
+      },
+      {
+        "local_id": "ctl_central_logging",
+        "type": "Control",
+        "name": "Централизованное журналирование",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "log_target: siem-s1"
+        }
+      },
+      {
+        "local_id": "ci_mfa_vpn",
+        "type": "ControlImplementation",
+        "name": "MFA (TOTP) на VPN-шлюзе",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "Второй фактор обязателен для всех учётных записей шлюза",
+          "mfa_provider": "totp"
+        },
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Второй фактор обязателен для всех учётных записей шлюза."
+        }
+      },
+      {
+        "local_id": "ci_logging_vpn",
+        "type": "ControlImplementation",
+        "name": "Централизованное журналирование на VPN-шлюзе",
+        "attributes": {
+          "status": "implemented",
+          "status_text": "log_target: siem-s1, log_events: auth, admin, error"
+        },
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "log_events: auth, admin, error"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "fw_s1",
+        "predicate": "hosts",
+        "to": "vpn_s1",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Шлюз развёрнут на межсетевом экране `asset:fw-s1`."
+        }
+      },
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "mfa: required"
+        }
+      },
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "protects",
+        "to": "vpn_s1",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Второй фактор обязателен для всех учётных записей шлюза."
+        }
+      },
+      {
+        "from": "ci_mfa_vpn",
+        "predicate": "evidencedBy",
+        "to": "ev_vpn_config_2025",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Выгрузка конфигурации зарегистрирована как доказательство `ev:vpn-config-2025`."
+        }
+      },
+      {
+        "from": "ci_logging_vpn",
+        "predicate": "instanceOf",
+        "to": "ctl_central_logging",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "log_target: siem-s1"
+        }
+      },
+      {
+        "from": "ci_logging_vpn",
+        "predicate": "protects",
+        "to": "vpn_s1",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "log_events: auth, admin, error"
+        }
+      },
+      {
+        "from": "ci_logging_vpn",
+        "predicate": "evidencedBy",
+        "to": "ev_vpn_config_2025",
+        "source": {
+          "doc": "doc:vpn-config",
+          "quote": "Выгрузка конфигурации зарегистрирована как доказательство `ev:vpn-config-2025`."
+        }
+      }
+    ]
+  },
+  "model": "aisafe-large-llm",
+  "tokens_in": 3339,
+  "tokens_out": 4038,
+  "usd": 0.0,
+  "seconds": 1.1664425000781193
+}

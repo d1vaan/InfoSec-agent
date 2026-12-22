@@ -1,5 +1,6 @@
 {
   "request_id": "fnd:ISO-A.8.13-db-pdn-s2",
+  "prompt_version": "explain-v1",
   "model": "recorded",
   "tokens_in": 0,
   "tokens_out": 0,

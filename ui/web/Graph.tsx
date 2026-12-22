@@ -32,6 +32,9 @@ function relations(
     if (!map.has(k)) map.set(k, { source, target, verb, refs: [] });
     if (fact) map.get(k)!.refs.push(fact);
   }
+  const unconfirmed = new Set(
+    rows.filter((r) => r.rule_id === "X-UNCONFIRMED").map((r) => r.subject),
+  );
   for (const f of facts) {
     const state = checks.find(
       (x) => x.ci_id === f.source && x.asset_id === f.target,
@@ -41,7 +44,7 @@ function relations(
         ? "запланировано для"
         : state === "compliant"
           ? "защищает"
-          : state === "unconfirmed"
+          : state === "unconfirmed" || unconfirmed.has(f.source)
             ? "заявлено для"
             : "объект защиты";
     add(

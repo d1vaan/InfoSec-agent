@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -51,16 +52,26 @@ class CachedClient:
     """Обёртка над клиентом: попадание в кэш не вызывает модель."""
 
     def __init__(
-        self, inner: LLMClient, cache: JsonCache, *, model: str, prompt_version: str
+        self,
+        inner: LLMClient,
+        cache: JsonCache,
+        *,
+        model: str,
+        prompt_version: str,
+        generation: Mapping[str, Any] | None = None,
     ) -> None:
         self._inner = inner
         self._cache = cache
         self._model = model
         self._prompt_version = prompt_version
+        # Параметры генерации входят в ключ: `reasoning_effort` и бюджет ответа
+        # меняют вывод, поэтому ответ, полученный с ними, не должен доставаться
+        # прогону без них (ADR-0017). `None` = параметр не отправляли = то же самое.
+        self._generation = {k: v for k, v in (generation or {}).items() if v is not None}
 
     def _key(self, *, system: str, user: str, schema: dict[str, Any]) -> str:
         payload = json.dumps(
-            {"system": system, "user": user, "schema": schema},
+            {"system": system, "user": user, "schema": schema, "generation": self._generation},
             ensure_ascii=False,
             sort_keys=True,
         )

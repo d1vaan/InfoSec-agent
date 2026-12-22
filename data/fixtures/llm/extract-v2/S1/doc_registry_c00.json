@@ -1,0 +1,340 @@
+{
+  "request_id": "doc:registry#c00",
+  "prompt_version": "extract-v2",
+  "data": {
+    "document_id": "doc:registry",
+    "chunk_id": "doc:registry#c00",
+    "entities": [
+      {
+        "local_id": "sys_registry",
+        "type": "System",
+        "name": "Реестр обращений",
+        "attributes": {
+          "registry_owner": "служба эксплуатации",
+          "revision": "15.01.2025"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Система `sys-registry` обрабатывает обращения сотрудников, категория данных — персональные данные (ПДн)."
+        }
+      },
+      {
+        "local_id": "zone_lan",
+        "type": "Zone",
+        "name": "zone:lan",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`zone:lan`"
+        }
+      },
+      {
+        "local_id": "zone_admin",
+        "type": "Zone",
+        "name": "zone:admin",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`zone:admin`"
+        }
+      },
+      {
+        "local_id": "zone_internet_facing",
+        "type": "Zone",
+        "name": "zone:internet-facing",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`zone:internet-facing`"
+        }
+      },
+      {
+        "local_id": "zone_monitoring",
+        "type": "Zone",
+        "name": "zone:monitoring",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`zone:monitoring`"
+        }
+      },
+      {
+        "local_id": "zone_backup",
+        "type": "Zone",
+        "name": "zone:backup",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`zone:backup`"
+        }
+      },
+      {
+        "local_id": "asset_web_s1",
+        "type": "Application",
+        "name": "asset:web-s1",
+        "attributes": {
+          "description": "Веб-интерфейс реестра обращений, ПДн"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:web-s1` | Application | `zone:lan` | Веб-интерфейс реестра обращений, ПДн"
+        }
+      },
+      {
+        "local_id": "asset_app_s1",
+        "type": "Service",
+        "name": "asset:app-s1",
+        "attributes": {
+          "description": "Сервер приложений реестра, обработка обращений"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:app-s1` | Service | `zone:lan` | Сервер приложений реестра, обработка обращений"
+        }
+      },
+      {
+        "local_id": "asset_db_s1",
+        "type": "Database",
+        "name": "asset:db-s1",
+        "attributes": {
+          "description": "База данных обращений, ПДн сотрудников"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:db-s1` | Database | `zone:lan` | База данных обращений, ПДн сотрудников"
+        }
+      },
+      {
+        "local_id": "asset_admws_s1",
+        "type": "Host",
+        "name": "asset:admws-s1",
+        "attributes": {
+          "description": "АРМ администратора реестра"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:admws-s1` | Host | `zone:admin` | АРМ администратора реестра"
+        }
+      },
+      {
+        "local_id": "asset_fw_s1",
+        "type": "NetworkDevice",
+        "name": "asset:fw-s1",
+        "attributes": {
+          "description": "Межсетевой экран на границе контура"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:fw-s1` | NetworkDevice | `zone:internet-facing` | Межсетевой экран на границе контура"
+        }
+      },
+      {
+        "local_id": "asset_siem_s1",
+        "type": "Service",
+        "name": "asset:siem-s1",
+        "attributes": {
+          "description": "Сбор и хранение журналов"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:siem-s1` | Service | `zone:monitoring` | Сбор и хранение журналов"
+        }
+      },
+      {
+        "local_id": "asset_bkp_s1",
+        "type": "Service",
+        "name": "asset:bkp-s1",
+        "attributes": {
+          "description": "Сервер резервного копирования, копии с ПДн"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:bkp-s1` | Service | `zone:backup` | Сервер резервного копирования, копии с ПДн"
+        }
+      },
+      {
+        "local_id": "asset_ad_s1",
+        "type": "Service",
+        "name": "asset:ad-s1",
+        "attributes": {
+          "description": "Служба каталога контура"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:ad-s1` | Service | `zone:admin` | Служба каталога контура"
+        }
+      },
+      {
+        "local_id": "asset_vpn_s1",
+        "type": "Service",
+        "name": "asset:vpn-s1",
+        "attributes": {
+          "description": "Шлюз удалённого доступа"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:vpn-s1` | Service | `zone:internet-facing` | Шлюз удалённого доступа"
+        }
+      },
+      {
+        "local_id": "asset_jump_s1",
+        "type": "Host",
+        "name": "asset:jump-s1",
+        "attributes": {
+          "description": "Хост перехода в административный сегмент"
+        },
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:jump-s1` | Host | `zone:admin` | Хост перехода в административный сегмент"
+        }
+      },
+      {
+        "local_id": "dc_pdn",
+        "type": "DataCategory",
+        "name": "Персональные данные (ПДн)",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "категория данных — персональные данные (ПДн)"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "asset_web_s1",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:web-s1` | Application | `zone:lan`"
+        }
+      },
+      {
+        "from": "asset_app_s1",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:app-s1` | Service | `zone:lan`"
+        }
+      },
+      {
+        "from": "asset_db_s1",
+        "predicate": "inZone",
+        "to": "zone_lan",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:db-s1` | Database | `zone:lan`"
+        }
+      },
+      {
+        "from": "asset_admws_s1",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:admws-s1` | Host | `zone:admin`"
+        }
+      },
+      {
+        "from": "asset_fw_s1",
+        "predicate": "inZone",
+        "to": "zone_internet_facing",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:fw-s1` | NetworkDevice | `zone:internet-facing`"
+        }
+      },
+      {
+        "from": "asset_siem_s1",
+        "predicate": "inZone",
+        "to": "zone_monitoring",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:siem-s1` | Service | `zone:monitoring`"
+        }
+      },
+      {
+        "from": "asset_bkp_s1",
+        "predicate": "inZone",
+        "to": "zone_backup",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:bkp-s1` | Service | `zone:backup`"
+        }
+      },
+      {
+        "from": "asset_ad_s1",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:ad-s1` | Service | `zone:admin`"
+        }
+      },
+      {
+        "from": "asset_vpn_s1",
+        "predicate": "inZone",
+        "to": "zone_internet_facing",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:vpn-s1` | Service | `zone:internet-facing`"
+        }
+      },
+      {
+        "from": "asset_jump_s1",
+        "predicate": "inZone",
+        "to": "zone_admin",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "`asset:jump-s1` | Host | `zone:admin`"
+        }
+      },
+      {
+        "from": "sys_registry",
+        "predicate": "processes",
+        "to": "dc_pdn",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "категория данных — персональные данные (ПДн)"
+        }
+      },
+      {
+        "from": "asset_web_s1",
+        "predicate": "processes",
+        "to": "dc_pdn",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Веб-интерфейс `asset:web-s1` обрабатывает персональные данные сотрудников."
+        }
+      },
+      {
+        "from": "asset_app_s1",
+        "predicate": "processes",
+        "to": "dc_pdn",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Сервер приложений `asset:app-s1` обрабатывает персональные данные обращений."
+        }
+      },
+      {
+        "from": "asset_db_s1",
+        "predicate": "processes",
+        "to": "dc_pdn",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "База данных `asset:db-s1` хранит персональные данные сотрудников."
+        }
+      },
+      {
+        "from": "asset_bkp_s1",
+        "predicate": "processes",
+        "to": "dc_pdn",
+        "source": {
+          "doc": "doc:registry",
+          "quote": "Сервер `asset:bkp-s1` хранит копии базы обращений, то есть копии персональных данных."
+        }
+      }
+    ],
+    "warnings": []
+  },
+  "model": "aisafe-large-llm",
+  "tokens_in": 3648,
+  "tokens_out": 3237,
+  "usd": 0.0,
+  "seconds": 2.3933903001016006
+}

@@ -89,6 +89,14 @@
   forbidden: false
   notes: "Мера ctl:Backup помечена implemented, доказательства нет"
 
+- id: fnd:X-UNCONFIRMED-logs-ad-02
+  rule: X-UNCONFIRMED
+  asset: ci:logs-ad-02
+  severity: medium
+  required_evidence: []
+  forbidden: false
+  notes: "Второе внедрение ctl:CentralLogging на службе каталога: журналы в архив, подтверждения передачи нет"
+
 - id: fnd:X-UNCONFIRMED-logs-bkp-01
   rule: X-UNCONFIRMED
   asset: ci:logs-bkp-01
@@ -98,6 +106,14 @@
   notes: "Мера ctl:CentralLogging помечена implemented, доказательства нет"
 
 # Ложные срабатывания, которые сценарий специально проверяет.
+- id: fnd:FSTEC17-RSB.2-ad-s2
+  rule: FSTEC17-RSB.2
+  asset: asset:ad-s2
+  severity: medium
+  required_evidence: []
+  forbidden: true
+  notes: "Два внедрения ctl:CentralLogging на ad-s2: доказанное ci:logs-ad-01 закрывает строку, недоказанное видно только в X-UNCONFIRMED-logs-ad-02"
+
 - id: fnd:FSTEC17-RSB.1-admws-s2
   rule: FSTEC17-RSB.1
   asset: asset:admws-s2

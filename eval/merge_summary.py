@@ -53,11 +53,7 @@ def main() -> int:
     # Агрегат по (model, scenario)
     agg_cols = [c for c in ("entity_f1", "relation_f1") if c in merged.columns]
     if agg_cols:
-        pivot = (
-            merged.groupby(["model", "scenario"])[agg_cols]
-            .mean()
-            .round(4)
-        )
+        pivot = merged.groupby(["model", "scenario"])[agg_cols].mean().round(4)
         print("\n=== Среднее по (model, scenario) ===")
         print(pivot.to_string())
 

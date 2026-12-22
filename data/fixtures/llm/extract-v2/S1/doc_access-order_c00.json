@@ -1,0 +1,269 @@
+{
+  "request_id": "doc:access-order#c00",
+  "prompt_version": "extract-v2",
+  "data": {
+    "document_id": "doc:access-order",
+    "chunk_id": "doc:access-order#c00",
+    "entities": [
+      {
+        "local_id": "zone_admin_segment",
+        "type": "Zone",
+        "name": "Административный сегмент",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "административному сегменту"
+        }
+      },
+      {
+        "local_id": "host_admws_s1",
+        "type": "Host",
+        "name": "АРМ администратора asset:admws-s1",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "АРМ администратора"
+        }
+      },
+      {
+        "local_id": "host_jump_s1",
+        "type": "Host",
+        "name": "Хост перехода asset:jump-s1",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "хосте перехода `asset:jump-s1`"
+        }
+      },
+      {
+        "local_id": "ctl_unique_accounts",
+        "type": "Control",
+        "name": "Уникальные учётные записи",
+        "attributes": {
+          "code": "ctl:UniqueAccounts"
+        },
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "общие учётные записи\nзапрещены"
+        }
+      },
+      {
+        "local_id": "ctl_removable_media",
+        "type": "Control",
+        "name": "Контроль съёмных носителей",
+        "attributes": {
+          "code": "ctl:RemovableMedia"
+        },
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей"
+        }
+      },
+      {
+        "local_id": "ctl_mfa",
+        "type": "Control",
+        "name": "Второй фактор аутентификации",
+        "attributes": {
+          "code": "ctl:MFA"
+        },
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "вторым фактором"
+        }
+      },
+      {
+        "local_id": "ci_unique_accounts",
+        "type": "ControlImplementation",
+        "name": "Уникальные учётные записи на АРМ и хосте перехода",
+        "attributes": {
+          "status": "unconfirmed",
+          "status_text": "Уникальные учётные записи заведены, но доказательство в документах не указано"
+        },
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора"
+        }
+      },
+      {
+        "local_id": "ci_removable_media_admws",
+        "type": "ControlImplementation",
+        "name": "Съёмные носители на АРМ с регистрацией в журнале",
+        "attributes": {
+          "status": "implemented"
+        },
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "разрешено только с регистрацией в журнале"
+        }
+      },
+      {
+        "local_id": "ci_removable_media_jump",
+        "type": "ControlImplementation",
+        "name": "Съёмные носители отключены на хосте перехода",
+        "attributes": {
+          "status": "unconfirmed",
+          "status_text": "Съёмные носители отключены, но доказательство в документах не указано"
+        },
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "съёмные носители отключены"
+        }
+      },
+      {
+        "local_id": "ci_mfa_admin",
+        "type": "ControlImplementation",
+        "name": "Второй фактор для административного доступа",
+        "attributes": {
+          "status": "implemented"
+        },
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором"
+        }
+      },
+      {
+        "local_id": "ev_media_log_2025",
+        "type": "Evidence",
+        "name": "Журнал учёта носителей за 2025 год",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Журнал учёта носителей за 2025 год приложен как"
+        }
+      },
+      {
+        "local_id": "ev_access_order_2025",
+        "type": "Evidence",
+        "name": "Порядок выдачи токенов",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "порядок выдачи токенов\nприложен к приказу как доказательство"
+        }
+      }
+    ],
+    "relations": [
+      {
+        "from": "host_admws_s1",
+        "predicate": "inZone",
+        "to": "zone_admin_segment",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора"
+        }
+      },
+      {
+        "from": "host_jump_s1",
+        "predicate": "inZone",
+        "to": "zone_admin_segment",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "на хосте перехода `asset:jump-s1`"
+        }
+      },
+      {
+        "from": "ci_unique_accounts",
+        "predicate": "instanceOf",
+        "to": "ctl_unique_accounts",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены"
+        }
+      },
+      {
+        "from": "ci_unique_accounts",
+        "predicate": "protects",
+        "to": "host_admws_s1",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Уникальные учётные записи заведены на АРМ администратора"
+        }
+      },
+      {
+        "from": "ci_unique_accounts",
+        "predicate": "protects",
+        "to": "host_jump_s1",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "и на хосте перехода `asset:jump-s1`"
+        }
+      },
+      {
+        "from": "ci_removable_media_admws",
+        "predicate": "instanceOf",
+        "to": "ctl_removable_media",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ администратора"
+        }
+      },
+      {
+        "from": "ci_removable_media_admws",
+        "predicate": "protects",
+        "to": "host_admws_s1",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Использование съёмных носителей на АРМ администратора"
+        }
+      },
+      {
+        "from": "ci_removable_media_admws",
+        "predicate": "evidencedBy",
+        "to": "ev_media_log_2025",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Журнал учёта носителей за 2025 год приложен как"
+        }
+      },
+      {
+        "from": "ci_removable_media_jump",
+        "predicate": "instanceOf",
+        "to": "ctl_removable_media",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "На хосте перехода `asset:jump-s1`"
+        }
+      },
+      {
+        "from": "ci_removable_media_jump",
+        "predicate": "protects",
+        "to": "host_jump_s1",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "На хосте перехода `asset:jump-s1`"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "instanceOf",
+        "to": "ctl_mfa",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "protects",
+        "to": "zone_admin_segment",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "Административный доступ защищён вторым фактором"
+        }
+      },
+      {
+        "from": "ci_mfa_admin",
+        "predicate": "evidencedBy",
+        "to": "ev_access_order_2025",
+        "source": {
+          "doc": "doc:access-order",
+          "quote": "приложен к приказу как доказательство `ev:access-order-2025`"
+        }
+      }
+    ],
+    "warnings": [
+      "Доказательство ev:access-order-2025 описывает порядок выдачи токенов, а не факт активности MFA; связь evidencedBy для ci_mfa_admin может быть неточной.",
+      "Для ci_unique_accounts и ci_removable_media_jump статус unconfirmed, так как в тексте нет явной ссылки на доказательство, хотя меры заявлены как действующие."
+    ]
+  },
+  "model": "aisafe-large-llm",
+  "tokens_in": 3443,
+  "tokens_out": 4834,
+  "usd": 0.0,
+  "seconds": 1.182851399993524
+}

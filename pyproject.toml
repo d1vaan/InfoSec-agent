@@ -37,7 +37,9 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+# Живые тесты (маркер `llm`) в обычный прогон не входят: они тратят деньги и зависят
+# от сети. Отдельная команда — `make eval-live`; держит tests/test_network_guard.py.
+addopts = '-q -m "not llm"'
 pythonpath = ["."]
 markers = [
     "llm: обращается к реальной модели, в make test не входит",

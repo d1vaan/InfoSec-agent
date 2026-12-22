@@ -43,12 +43,12 @@ def expected_s2():
 
 
 def test_expected_counts_match_the_frozen_manifest() -> None:
-    """40 ассертов: 13 положительных и 27 запрещающих (`data/gold/manifest.yaml`)."""
+    """42 ассерта: 14 положительных и 28 запрещающих (`data/gold/manifest.yaml`)."""
     total = [item for scenario in ("S1", "S2", "S3") for item in load_expected(scenario)]
 
-    assert len(total) == 40
-    assert sum(1 for item in total if not item.forbidden) == 13
-    assert sum(1 for item in total if item.forbidden) == 27
+    assert len(total) == 42
+    assert sum(1 for item in total if not item.forbidden) == 14
+    assert sum(1 for item in total if item.forbidden) == 28
 
 
 def test_s1_is_a_control_group_without_positive_asserts() -> None:
@@ -58,13 +58,27 @@ def test_s1_is_a_control_group_without_positive_asserts() -> None:
     assert all(item.forbidden for item in items)
 
 
-def test_s2_has_eight_positive_and_six_forbidden() -> None:
+def test_s2_has_nine_positive_and_seven_forbidden() -> None:
     items = expected_s2()
 
-    assert len(items) == 14
-    assert sum(1 for item in items if item.forbidden) == 6
+    assert len(items) == 16
+    assert sum(1 for item in items if item.forbidden) == 7
     assert {item.asset for item in items if item.id == "fnd:X-UNCONFIRMED-backup-db-01"} == {
         "ci:backup-db-01"
+    }
+
+
+def test_s2_pins_the_pair_of_implementations() -> None:
+    """Пара внедрений одной меры (ADR-0018): недоказанное видно, строка актива закрыта."""
+    pair = {
+        item.id: item.forbidden
+        for item in expected_s2()
+        if item.id in {"fnd:X-UNCONFIRMED-logs-ad-02", "fnd:FSTEC17-RSB.2-ad-s2"}
+    }
+
+    assert pair == {
+        "fnd:X-UNCONFIRMED-logs-ad-02": False,
+        "fnd:FSTEC17-RSB.2-ad-s2": True,
     }
 
 
@@ -127,12 +141,12 @@ def test_perfect_cell_matches_every_positive() -> None:
     )
 
     assert isinstance(report, MatchReport)
-    assert len(report.matched) == 8
+    assert len(report.matched) == 9
     assert report.missed == []
     assert report.unexpected == []
     assert report.forbidden_hits == []
-    assert report.expected_positive == 8
-    assert report.produced == 8
+    assert report.expected_positive == 9
+    assert report.produced == 9
 
 
 def test_forbidden_assert_is_a_false_positive_not_a_match() -> None:
@@ -171,7 +185,7 @@ def test_missed_expectation_is_reported_by_id() -> None:
     report = match(produced, expected)
 
     assert report.missed == ["fnd:FSTEC17-ANZ.1-portal-s2"]
-    assert len(report.matched) == 7
+    assert len(report.matched) == 8
 
 
 def test_severity_and_status_are_compared_only_where_asserted() -> None:

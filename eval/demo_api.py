@@ -23,6 +23,7 @@ from agent.ingest import ingest_scenario
 from agent.llm.client import RecordedClient
 from agent.settings import Settings
 from agent.store import NAMESPACES, compact_iri, open_store
+from eval.ui_demo import demo_explanations
 from rules.compile import compile_file
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,7 +87,7 @@ def audit(code: Scenario, progress: Callable[[str, str], None]) -> dict:
         summary = build_scenario(
             ROOT / "data/scenarios" / code,
             settings,
-            RecordedClient(FIX / "extract-v1" / code),
+            RecordedClient(FIX / "extract-v1" / code, prompt_version="extract-v1"),
             progress=progress,
         )
         progress("assess", f"{summary.statements} утверждений")
@@ -95,7 +96,7 @@ def audit(code: Scenario, progress: Callable[[str, str], None]) -> dict:
         compiled = compile_file(DEFAULT_RULES)
         report = assess(store, compiled, scenario_id=code)
         answers = {}
-        client = RecordedClient(FIX / "explain-v1" / code)
+        client = RecordedClient(demo_explanations(code), prompt_version="explain-v1")
         count = len(report.findings)
         progress("explain", f"Проверено строк: {len(report.checklist)}")
         for i, item in enumerate(report.findings, 1):
